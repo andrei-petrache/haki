@@ -221,3 +221,120 @@ def test_food_lists_take_the_same_queries_however_many_copies(
         add(item_id)
 
     assert queries(6) == one
+
+
+# Entries
+
+DAY = "2026-11-12"  # The day log() logs on
+
+
+def copy_lunch(client: TestClient, headers: Headers, to_day: str) -> Any:
+    body = {
+        "from_day": DAY,
+        "from_meal": "lunch",
+        "to_day": to_day,
+        "to_meal": "lunch",
+    }
+    response = client.post("/entries/copy", json=body, headers=headers)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_an_entry_of_an_estimate_is_estimated_on_every_answer(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    food = soup_copy(client, auth_headers, session)
+
+    logged = log(client, auth_headers, food["id"], 300)
+    changed = client.put(
+        f"/entries/{logged['id']}",
+        json={"grams": 250, "meal_type": "lunch"},
+        headers=auth_headers,
+    ).json()
+
+    assert logged["estimated"] is True
+    assert changed["estimated"] is True
+    listed = get(client, auth_headers, "/entries", date=DAY)
+    assert [entry["estimated"] for entry in listed] == [True]
+    copies = copy_lunch(client, auth_headers, "2026-11-13")
+    assert [entry["estimated"] for entry in copies] == [True]
+
+
+def test_other_entries_are_not_estimated(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    feta = copy_food(client, auth_headers, catalog_food_id(session, FETA), "en")
+    by_hand = create_food(client, auth_headers)
+    log(client, auth_headers, feta["id"], 40)
+    log(client, auth_headers, by_hand["id"], 40)
+    quick = {"eaten_on": DAY, "meal_type": "lunch", "calories": 100}
+    quick_logged = client.post("/entries/quick", json=quick, headers=auth_headers)
+
+    listed = get(client, auth_headers, "/entries", date=DAY)
+    copies = copy_lunch(client, auth_headers, "2026-11-13")
+
+    assert quick_logged.json()["estimated"] is False
+    assert [entry["estimated"] for entry in listed] == [False] * 3
+    assert [entry["estimated"] for entry in copies] == [False] * 3
+
+
+def test_an_entry_follows_its_foods_values_not_its_name(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    # An entry's calories are computed from the food as it is now
+    food = soup_copy(client, auth_headers, session)
+    log(client, auth_headers, food["id"], 300)
+
+    renamed = edit(client, auth_headers, food, name="Ciorba mamei")
+    after_name = get(client, auth_headers, "/entries", date=DAY)
+    edit(client, auth_headers, renamed, calories_per_100g=60)
+    after_values = get(client, auth_headers, "/entries", date=DAY)
+
+    assert [entry["estimated"] for entry in after_name] == [True]
+    assert [entry["estimated"] for entry in after_values] == [False]
+
+
+def test_entry_lists_take_the_same_queries_however_many_copies(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    def add(item_id: int) -> None:
+        food = copy_food(client, auth_headers, item_id)
+        log(client, auth_headers, food["id"], 100)
+
+    def queries(copies: int, to_day: str) -> tuple[int, int]:
+        with count_queries() as listing:
+            listed = get(client, auth_headers, "/entries", date=DAY)
+        with count_queries() as copying:
+            copied = copy_lunch(client, auth_headers, to_day)
+        assert [entry["estimated"] for entry in listed] == [True] * copies
+        assert [entry["estimated"] for entry in copied] == [True] * copies
+        # SQLite writes the copies one INSERT each; only the reads count here
+        reads = [sql for sql in copying if not sql.startswith("INSERT")]
+        assert len(copying) - len(reads) == copies
+        return len(listing), len(reads)
+
+    first, *others = estimated_soups(session, 6)
+    add(first)
+    one = queries(1, "2026-11-13")
+    for item_id in others:
+        add(item_id)
+
+    assert queries(6, "2026-11-14") == one
+
+
+def test_a_single_entry_never_loads_the_source_by_itself(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    food = soup_copy(client, auth_headers, session)
+
+    with count_queries() as statements:
+        entry = log(client, auth_headers, food["id"], 300)
+        client.put(
+            f"/entries/{entry['id']}",
+            json={"grams": 250, "meal_type": "dinner"},
+            headers=auth_headers,
+        )
+
+    # It comes with the catalog food, joined, in the query that loads that
+    assert any("JOIN catalog_sources" in statement for statement in statements)
+    assert not any("FROM catalog_sources" in statement for statement in statements)
