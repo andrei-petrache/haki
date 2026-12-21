@@ -3,6 +3,7 @@ itself is never called: fetch_off is replaced, or pointed at a local server."""
 
 import json
 import threading
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -376,6 +377,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             self.wfile.write(body)
+        elif "drip" in self.path:
+            # A byte every 0.2 s: each read is well within the socket timeout
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            try:
+                for _ in range(100):
+                    self.wfile.write(b" ")
+                    self.wfile.flush()
+                    time.sleep(0.2)
+            except OSError:  # the client hung up
+                pass
         else:
             return False
         return True
@@ -403,6 +416,20 @@ def local_off(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
 def test_a_broken_answer_is_unavailable_not_an_error(path: str) -> None:
     with pytest.raises(barcode.OffUnavailable):
         barcode.fetch_off(path)
+
+
+@pytest.mark.usefixtures("local_off")
+def test_a_server_dripping_its_body_is_cut_off_at_the_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(barcode, "DEADLINE_SECONDS", 0.5)
+    started = time.monotonic()
+
+    with pytest.raises(barcode.OffUnavailable, match="too slow"):
+        barcode.fetch_off("drip")
+
+    # 100 bytes at 0.2 s would take 20 s; each read alone stays under 5 s
+    assert time.monotonic() - started < 2
 
 
 @pytest.mark.parametrize("path", BROKEN)
