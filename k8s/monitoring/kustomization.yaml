@@ -1,5 +1,5 @@
-# Monitoring for staging and the platform: Prometheus, kube-state-metrics and
-# Grafana with its dashboards (grafana/dashboards, JSON files).
+# Monitoring for staging and the platform: Prometheus, kube-state-metrics,
+# Alertmanager and Grafana with its dashboards (grafana/dashboards, JSON files).
 # Its own namespace, deployed by the ArgoCD Application monitoring
 # (k8s/argocd/monitoring.yaml), never by hand. Prod is not scraped yet.
 # Nothing here is reachable from outside the cluster: Services are ClusterIP
@@ -14,6 +14,7 @@ resources:
   - namespace.yaml
   - prometheus.yaml
   - kube-state-metrics.yaml
+  - alertmanager.yaml
   - grafana/grafana.yaml
 
 configMapGenerator:
@@ -22,6 +23,9 @@ configMapGenerator:
     files:
       - prometheus.yml=prometheus/prometheus.yml
       - alerts.yml=prometheus/alerts.yml
+  - name: alertmanager-config
+    files:
+      - alertmanager.yml=alertmanager/alertmanager.yml
   - name: grafana-datasources
     files:
       - prometheus.yaml=grafana/datasources.yaml

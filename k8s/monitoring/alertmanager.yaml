@@ -1,0 +1,114 @@
+# Alertmanager: takes the alerts Prometheus fires, groups them and sends them
+# to Andrei on Telegram (alertmanager/alertmanager.yml). One replica, no
+# access to the Kubernetes API, its state (silences, what was already sent)
+# in an emptyDir: a restart can repeat a notification, never lose an alert.
+#
+# The bot's token and the chat's id come from the Secret alertmanager-telegram,
+# created by hand (k8s/README.md, "Alerts on Telegram"). It is optional: without
+# it the pod is healthy and only the sending fails, with an error in the log.
+# Both files are read again at every notification, so the Secret starts to
+# work a minute or so after it is created, without a restart.
+#
+# ClusterIP only: open it with kubectl port-forward
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  labels:
+    app.kubernetes.io/name: alertmanager
+    app.kubernetes.io/part-of: haki-monitoring
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  labels:
+    app.kubernetes.io/name: alertmanager
+    app.kubernetes.io/part-of: haki-monitoring
+spec:
+  replicas: 1
+  # Never two at once: each would send its own copy
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: alertmanager
+        app.kubernetes.io/part-of: haki-monitoring
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alertmanager
+          # v0.35.1 (24 November 2026), by digest
+          image: docker.io/prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+          args:
+            - --config.file=/etc/alertmanager/alertmanager.yml
+            - --storage.path=/alertmanager
+            # Empty: no clustering, there is one replica
+            - --cluster.listen-address=
+          ports:
+            - name: http
+              containerPort: 9093
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alertmanager
+              readOnly: true
+            - name: telegram
+              mountPath: /etc/telegram
+              readOnly: true
+            - name: data
+              mountPath: /alertmanager
+      volumes:
+        - name: config
+          configMap:
+            name: alertmanager-config
+        - name: telegram
+          secret:
+            secretName: alertmanager-telegram
+            optional: true
+            defaultMode: 0440
+        - name: data
+          emptyDir:
+            sizeLimit: 32Mi
