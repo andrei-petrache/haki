@@ -42,13 +42,15 @@ from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.models import OffProduct
 from app.schemas import MAX_CALORIES_PER_100G
+from app.version import API_VERSION
 
 OFF_HOST = "https://world.openfoodfacts.org"
 FIELDS = (
     "code,product_name,product_name_en,product_name_ro,brands,quantity,"
     "nutriments,last_modified_t"
 )
-USER_AGENT = "Haki/0.2 (open-source nutrition app)"
+# Names the app and its version, never a person or an address
+USER_AGENT = f"Haki/{API_VERSION} (open-source nutrition app)"
 TIMEOUT_SECONDS = 5
 MAX_RESPONSE_BYTES = 512 * 1024
 FRESH = timedelta(days=30)
