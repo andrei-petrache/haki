@@ -29,6 +29,8 @@ import {
   untouchedPlan,
 } from './workoutRows'
 import WeightInput from './WeightInput'
+import { clearDraft, draftFields, saveDraft } from './workoutDraft'
+import type { WorkoutDraft } from './workoutDraft'
 import {
   DATE_KEY,
   EXERCISES_KEY,
@@ -264,22 +266,33 @@ export default function WorkoutEditor({
   onSaved,
   onCancel,
   weightUnit,
+  owner,
+  draft = null,
 }: {
   token: string
   initial: Workout | null
   onSaved: (id: number) => void
   onCancel: () => void
   weightUnit: WeightUnit
+  /** The account whose draft this editor keeps on the device */
+  owner: number
+  /** The same workout as typed before, to carry on from (see workoutDraft) */
+  draft?: WorkoutDraft | null
 }) {
   const { t } = useI18n()
   const [catalog, setCatalog] = useState<Exercise[] | null>(null)
   const [fields, setFields] = useState<WorkoutFields | null>(() =>
-    initial ? workoutToFields(initial, weightUnit) : null,
+    draft ? draftFields(draft, weightUnit) : initial ? workoutToFields(initial, weightUnit) : null,
   )
   const [errors, setErrors] = useState<FormErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
-  // Sets ticked as done, by block: this visit only, not saved
-  const [done, setDone] = useState<boolean[][]>([])
+  // Sets ticked as done, by block: kept with the draft, not saved
+  const [done, setDone] = useState<boolean[][]>(() => draft?.done ?? [])
+  // The form as it opened (null until loaded): a draft is kept only once
+  // something changed; one carried on from is kept from the start
+  const opened = useRef<string | null>(draft ? '' : null)
+  // Whether this editor carries on from a draft, as it was opened
+  const [restored] = useState(draft !== null)
   // The program day this workout was started from, for its plan
   const [planDay, setPlanDay] = useState<ProgramDay | null>(null)
   const [busy, setBusy] = useState(false)
@@ -312,6 +325,35 @@ export default function WorkoutEditor({
     fields ? fields.exercises.map((item) => Number(item.exercise)) : [],
     initial ? initial.id : null,
   )
+
+  const workoutId = initial?.id ?? null
+  // Every change is kept on this device until Save or Discard: a tab
+  // switch, a reload or the phone dropping the page loses nothing. Not while
+  // saving; after a failed save (busy again false) it catches up.
+  useEffect(() => {
+    if (!fields || busy) return
+    if (opened.current === null) {
+      opened.current = JSON.stringify(fields)
+      return
+    }
+    const untouched = JSON.stringify(fields) === opened.current && !done.some((row) => row.some(Boolean))
+    if (untouched) clearDraft(localStorage, owner, workoutId)
+    else
+      saveDraft(localStorage, owner, {
+        version: 1,
+        initial,
+        fields,
+        done,
+        unit: weightUnit,
+        savedAt: new Date().toISOString(),
+      })
+  }, [fields, done, initial, workoutId, owner, weightUnit, busy])
+
+  /** Discard: this workout's draft goes, and the editor closes. */
+  function discard() {
+    clearDraft(localStorage, owner, workoutId)
+    onCancel()
+  }
 
   // Started from a program: its day, to show the plan beside what was done
   useEffect(() => {
@@ -363,6 +405,8 @@ export default function WorkoutEditor({
     setDone((old) => {
       const next = old.map((row) => [...row])
       while (next.length <= block) next.push([])
+      // No holes before it (set 3 ticked first): JSON would keep them as null
+      while (next[block].length < setIndex) next[block].push(false)
       next[block][setIndex] = now
       return next
     })
@@ -465,6 +509,7 @@ export default function WorkoutEditor({
       const saved = initial
         ? await updateWorkout(token, initial.id, input)
         : await createWorkout(token, input)
+      clearDraft(localStorage, owner, workoutId)
       onSaved(saved.id)
     } catch (err) {
       setSaveError(describeError(err))
@@ -485,6 +530,7 @@ export default function WorkoutEditor({
         ) : (
           <p className="muted">{t('app.loading')}</p>
         )}
+        {/* Leaving while it cannot load (offline) keeps the draft for later */}
         <button type="button" className="link" onClick={onCancel}>
           {t('common.cancel')}
         </button>
@@ -520,6 +566,7 @@ export default function WorkoutEditor({
         </button>
       </div>
       <FieldError errors={errors} field={DATE_KEY} />
+      {restored && <p className="muted draft-note">{t('workouts.draftKept')}</p>}
       <label>
         {t('workouts.note')}
         <textarea
@@ -574,8 +621,8 @@ export default function WorkoutEditor({
       <RestStart />
 
       <div className="actions">
-        <button type="button" className="link" onClick={onCancel}>
-          {t('common.cancel')}
+        <button type="button" className="link" onClick={discard}>
+          {t('workouts.discard')}
         </button>
       </div>
     </form>

@@ -36,6 +36,7 @@ import {
 import type { Locale, LocaleChoice, MessageKey } from './i18n/i18n'
 import ProgramsPage from './ProgramsPage'
 import { dropOwner } from './outbox'
+import { clearDrafts } from './workoutDraft'
 import { RestBar } from './RestTimer'
 import { TOKEN_KEY, afterRejected } from './session'
 import TodayPage from './TodayPage'
@@ -527,7 +528,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
       )}
       {user && tab === 'foods' && <FoodsPage token={token} />}
       {user && tab === 'workouts' && (
-        <WorkoutsPage token={token} weightUnit={weightUnit} openWorkoutId={openWorkoutId} />
+        <WorkoutsPage token={token} weightUnit={weightUnit} openWorkoutId={openWorkoutId} owner={user.id} />
       )}
       {user && tab === 'programs' && (
         <ProgramsPage
@@ -554,6 +555,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
           onDeleted={() => {
             // Nothing of the account stays on this device
             dropOwner(localStorage, user.id)
+            clearDrafts(localStorage, user.id)
             handleLogout()
             setFarewell(true)
           }}

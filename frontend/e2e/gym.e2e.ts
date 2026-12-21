@@ -98,7 +98,7 @@ test('the editor shows last time for an exercise, from the history', async () =>
   await expect(page.getByText(/^Last time \(.*8.*\): 5 × 70 kg$/)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: `${SHOTS}/14-last-time-phone.png`, fullPage: true })
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Discard' }).click()
 
   // Editing that latest one: last time is the one before it
   await page.locator('.workout-card').first().click()
@@ -108,7 +108,7 @@ test('the editor shows last time for an exercise, from the history', async () =>
 
 test('the workout view marks a new record, and none the first time', async () => {
   // From the editor of the 8 November workout (5 x 70 kg after 8 x 60 kg)
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Discard' }).click()
 
   const sets = page.locator('.workout-exercise .sets li')
   await expect(sets.first()).toHaveText('5 × 70 kgNew record')
@@ -137,5 +137,5 @@ test('the editor shows a record while typing, and takes it back', async () => {
 
   await block.getByLabel('Weight (kg)').fill('65')
   await expect(block.locator('.record')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Discard' }).click()
 })
