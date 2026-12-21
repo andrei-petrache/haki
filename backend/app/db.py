@@ -7,6 +7,18 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
 
+# Connections one pod opens at most. Two pods, a third during a rolling update
+# and one still stopping make 60 of PostgreSQL's 100 (max_connections).
+POOL_SIZE = 5
+MAX_OVERFLOW = 10
+# Requests that may hold a session at once (SessionDep in app/auth.py); the
+# others wait without a thread. Fewer than the pool's connections, always: a
+# request keeps its connection from the token check to its end, but needs a
+# worker thread for each step. Were every connection taken, the next requests
+# would fill the threads waiting for one, and those that hold them could never
+# go on. The 3 left over are for /ready and for exports, which open their own.
+MAX_SESSIONS = POOL_SIZE + MAX_OVERFLOW - 3
+
 
 def hide_row_values(context: ExceptionContext) -> None:
     """Keep only the first line of a PostgreSQL error, before it is raised.
@@ -23,6 +35,8 @@ def hide_row_values(context: ExceptionContext) -> None:
 
 engine = create_engine(
     settings.db_url,
+    pool_size=POOL_SIZE,
+    max_overflow=MAX_OVERFLOW,
     pool_pre_ping=True,
     connect_args={"connect_timeout": 3},
     # Errors name the statement, never the values sent with it

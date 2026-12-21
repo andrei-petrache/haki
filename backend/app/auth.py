@@ -7,7 +7,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db import get_session
+from app.db import MAX_SESSIONS, get_session
 from app.errors import ApiError, ErrorCode
 from app.models import Erasure, User
 from app.schemas import (
@@ -36,7 +36,13 @@ from app.verification import LinkSenderDep
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-SessionDep = Annotated[Session, Depends(get_session)]
+# The one Depends() every endpoint shares, so the limit counts them together
+# (app/db.py says why there is one). Scope "function": the session closes
+# before the response is sent, so a slow download never holds a connection.
+SessionDep = Annotated[
+    Session,
+    Depends(get_session, scope="function", max_concurrency=MAX_SESSIONS),
+]
 bearer_scheme = HTTPBearer(auto_error=False)
 
 # Checked when the email is unknown, so a failed login takes the same time
