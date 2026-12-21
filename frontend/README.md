@@ -40,7 +40,7 @@ scripts/e2e.sh [out-dir]  # from frontend/ or anywhere in the repository
 ```
 
 The script builds this checkout's images as `haki-*:e2e` and runs them as the
-Compose project `haki-e2e`, with the override `e2e/compose.e2e.yaml`: the
+Compose project `haki-e2e` (by default; see below), with the override `e2e/compose.e2e.yaml`: the
 database lives in memory, nothing is published on the host and no container
 has a fixed name, so the dev stack (`haki-db`, port 8080) is never touched.
 The tests run in the Playwright image pinned in that override, which must stay
@@ -48,7 +48,12 @@ on the same version as `@playwright/test` in `package.json`. Each run signs up
 one fresh account and deletes everything it created at the end; the stack, its
 images and the temporary env file are removed whatever the outcome.
 Screenshots and failure traces go to `out-dir` (default: a new directory under
-`/tmp`). Test files are named `*.e2e.ts`, so Vitest does not pick them up.
+`/tmp`). To run from several checkouts at once, give each its own project
+with `HAKI_E2E_PROJECT=haki-e2e-<suffix>`, e.g.
+`HAKI_E2E_PROJECT=haki-e2e-mine scripts/e2e.sh`, which runs as the project
+`haki-e2e-mine` with images `haki-*:e2e-mine`; other names are refused. Each
+run then builds, starts and removes only its own stack and images. Test files
+are named `*.e2e.ts`, so Vitest does not pick them up.
 Each file signs up its own account (`e2e/helpers.ts`); `weight-units.e2e.ts`
 checks through the API that weights shown and typed in pounds are stored in
 kilograms and never change by themselves.

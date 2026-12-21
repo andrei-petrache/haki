@@ -3,12 +3,17 @@
 #
 #   frontend/scripts/e2e.sh [output-dir]
 #
-# Builds this checkout's images as haki-*:e2e, starts them as the Compose
-# project haki-e2e (database in memory, no ports on the host, no fixed
+# Builds this checkout's images as haki-*:<tag>, starts them as a Compose
+# project of their own (database in memory, no ports on the host, no fixed
 # container names), runs Playwright from its pinned image in the same
 # network, then removes the stack, its images and the temporary env file,
 # whatever happened. Screenshots and failure traces go to output-dir
 # (default: a new directory under /tmp). Never touches the dev stack (haki).
+#
+# HAKI_E2E_PROJECT names that project: haki-e2e (the default) or
+# haki-e2e-<suffix>, so runs from several checkouts at once each get their own
+# stack and remove only their own. The tag is the name without "haki-":
+# haki-e2e gives haki-*:e2e, haki-e2e-mine gives haki-*:e2e-mine.
 #
 # Needs: docker with compose, and `npm ci` done in frontend/ (Playwright's
 # test runner comes from node_modules).
@@ -17,7 +22,20 @@ set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$root"
 
-project=haki-e2e
+project="${HAKI_E2E_PROJECT:-haki-e2e}"
+# Only names of this shape: each maps to its own tag, valid for Compose and
+# Docker, and the cleanup below (down --remove-orphans, image rm) can never
+# reach the dev stack or any other project
+name_re='^haki-e2e(-[a-z0-9][a-z0-9_-]*)?$'
+if ! [[ "$project" =~ $name_re ]]; then
+  echo "HAKI_E2E_PROJECT must be haki-e2e or haki-e2e-<suffix> (lowercase" \
+    "letters, digits, - and _), not '$project'" >&2
+  exit 2
+fi
+# Exported as well as in the env file: Compose prefers the shell's value, so a
+# stray E2E_TAG in the environment must not pick the images
+export E2E_TAG="${project#haki-}"
+tag="$E2E_TAG"
 out="${1:-$(mktemp -d /tmp/haki-e2e.XXXXXX)}"
 mkdir -p "$out"
 # Outside the repository, readable only by us, deleted on exit
@@ -36,7 +54,7 @@ cleanup() {
   fi
   # No -v: the stack has no named volume to delete (tmpfs database)
   compose down --remove-orphans --timeout 5 >/dev/null 2>&1 || true
-  docker image rm haki-backend:e2e haki-frontend:e2e >/dev/null 2>&1 || true
+  docker image rm "haki-backend:$tag" "haki-frontend:$tag" >/dev/null 2>&1 || true
   rm -f "$env_file"
   exit "$status"
 }
@@ -56,6 +74,7 @@ fi
   echo "E2E_UID=$(id -u)"
   echo "E2E_GID=$(id -g)"
   echo "E2E_OUT_DIR=$out"
+  echo "E2E_TAG=$tag"
 } >"$env_file"
 
 compose build backend frontend
