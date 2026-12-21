@@ -326,10 +326,14 @@ EOF
     || fail "$overlay: Secrets and PersistentVolumeClaims stay out of Git"
   # Feature flags stay off in prod: body weight waits for consent, password
   # reset for a real e-mail provider. Turning one on there is a decision of
-  # its own, made in this check, not in the overlay alone.
+  # its own, made in this check, not in the overlay alone. Any value
+  # pydantic reads as true counts, not only "true": 1, t, true, y, yes, on,
+  # in any case.
   if [[ "$overlay" == k8s/overlays/prod ]]; then
     flags="$(yq -N '.. | select(has("containers")) | .containers[] | .env // [] | .[]
-      | select(.name | test("_ENABLED$")) | select(.value == "true") | .name' <<<"$rendered")"
+      | select(.name | test("_ENABLED$"))
+      | select(.value // "" | tostring | test("(?i)^(1|t|true|y|yes|on)$"))
+      | .name + "=" + (.value | tostring)' <<<"$rendered")"
     [[ -z "$flags" ]] || fail "$overlay: feature flags must stay off in prod (got: $(tr '\n' ' ' <<<"$flags"))"
   fi
   # The backend is told which environment it runs in, named after the
