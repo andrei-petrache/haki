@@ -540,6 +540,9 @@ export const en = {
   'catalog.foodsTitle': 'Add from the catalog',
   'catalog.foodsPlaceholder': 'e.g. feta, chicken breast',
   'catalog.foodRow': '{kcal}\u00a0kcal · P\u00a0{protein} · C\u00a0{carbs} · F\u00a0{fat} per 100\u00a0g · {source}',
+  'source.usda': 'USDA FoodData Central',
+  'source.hakiRoStaples': 'Haki estimates',
+  'source.freeExerciseDb': 'Free Exercise DB',
   'catalog.foodAdded': 'Added "{name}" to your foods.',
   'catalog.foodExisting': '"{name}" is already in your foods.',
   'catalog.foodTaken':

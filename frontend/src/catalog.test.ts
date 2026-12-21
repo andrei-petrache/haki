@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { copyCatalogFood, searchCatalogFoods } from './api'
-import { catalogLanguage, catalogName, searchText } from './catalog'
+import { catalogLanguage, catalogName, searchText, sourceLabel } from './catalog'
+import { translator } from './i18n/i18n'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -55,5 +56,23 @@ describe('the catalog client', () => {
     respond(409, { detail: 'A food with this name already exists' })
 
     await expect(copyCatalogFood('a-token', 3, 'en')).rejects.toMatchObject({ status: 409 })
+  })
+})
+
+describe('source labels', () => {
+  it('gives each known source a short name in the language', () => {
+    const usda = { key: 'usda-fdc-sr-legacy', name: 'USDA FoodData Central, SR Legacy' }
+    const staples = { key: 'haki-ro-staples', name: 'Haki estimates: Romanian dishes and staples' }
+
+    expect(sourceLabel(usda, translator('en'))).toBe('USDA FoodData Central')
+    expect(sourceLabel(staples, translator('en'))).toBe('Haki estimates')
+    expect(sourceLabel(staples, translator('ro'))).toBe('estimări Haki')
+    expect(sourceLabel({ key: 'free-exercise-db', name: 'x' }, translator('ro'))).toBe('Free Exercise DB')
+  })
+
+  it("falls back to the API's name for a source the app does not know", () => {
+    const label = sourceLabel({ key: 'new-source', name: 'New Source v2' }, translator('ro'))
+
+    expect(label).toBe('New Source v2')
   })
 })

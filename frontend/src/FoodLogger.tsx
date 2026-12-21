@@ -6,7 +6,7 @@ import {
   searchFoods,
 } from './api'
 import type { Food, FoodSearchResult, MealEntry, MealType, MealEntryInput } from './api'
-import { catalogLanguage } from './catalog'
+import { catalogLanguage, sourceLabel } from './catalog'
 import { foodPicks } from './foodPicks'
 import { formatDecimal, formatKcal } from './format'
 import { EstimateMark, EstimateNote, EstimateTag } from './Estimate'
@@ -219,7 +219,10 @@ export default function FoodLogger({
   const own = shown?.filter((r): r is Extract<FoodSearchResult, { origin: 'own' }> => r.origin === 'own') ?? []
   const catalog =
     shown?.filter((r): r is Extract<FoodSearchResult, { origin: 'catalog' }> => r.origin === 'catalog') ?? []
-  const credit = [...new Set(catalog.flatMap((r) => sources[r.source_key] ?? []))].join(', ')
+  // Short source names, once the list of sources has loaded; the API's name for one the app does not know
+  const credit = [
+    ...new Set(catalog.flatMap((r) => (r.source_key in sources ? [sourceLabel({ key: r.source_key, name: sources[r.source_key] }, t)] : []))),
+  ].join(', ')
   const anyEstimate = shown?.some((r) => r.estimated === true) ?? false
 
   function resultRow(candidate: Candidate) {
