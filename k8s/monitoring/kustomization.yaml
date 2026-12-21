@@ -1,7 +1,7 @@
-# Monitoring for staging and the platform: Prometheus, kube-state-metrics,
+# Monitoring for prod, staging and the platform: Prometheus, kube-state-metrics,
 # Alertmanager and Grafana with its dashboards (grafana/dashboards, JSON files).
 # Its own namespace, deployed by the ArgoCD Application monitoring
-# (k8s/argocd/monitoring.yaml), never by hand. Prod is not scraped yet.
+# (k8s/argocd/monitoring.yaml), never by hand.
 # Nothing here is reachable from outside the cluster: Services are ClusterIP
 # and there is no Gateway or HTTPRoute; open it with kubectl port-forward
 # (k8s/README.md, "Monitoring").

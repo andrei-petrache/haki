@@ -1,9 +1,150 @@
-# Alert rules for staging, evaluated by Prometheus every 30 s. They show as
-# pending, then firing, in Prometheus (Alerts) and in Grafana; nothing sends
-# them anywhere yet: an Alertmanager needs an e-mail or chat service.
-# Tested by alerts.test.yml:
-#   promtool test rules k8s/monitoring/prometheus/alerts.test.yml
+# Alert rules for prod, staging and the node, evaluated by Prometheus every
+# 30 s. They show as pending, then firing, in Prometheus (Alerts) and in
+# Grafana, and Alertmanager sends what fires to Telegram
+# (../alertmanager/alertmanager.yml). severity: critical means prod's users or
+# prod's data; it is repeated more often. Texts name pods, Jobs and targets
+# only, never anything about a user: they leave the machine.
+# Tested by alerts.test.yml (k8s/scripts/check-alert-rules.sh).
+#
+# None of this can say that the PC itself is off: an outside check does
+# (k8s/README.md, "When the PC is off").
 groups:
+  - name: haki-prod
+    rules:
+      # A part of prod with nothing ready for 5 minutes, which leaves a
+      # deploy or a reboot of the PC the time to finish. The backend's
+      # readiness includes the database, so a dead database shows as both.
+      # No Envoy proxy to scrape means no way in; a missing Deployment has no
+      # replicas metric at all, hence absent(), asked only while
+      # kube-state-metrics answers
+      - alert: HakiProdDown
+        expr: |
+          kube_deployment_status_replicas_available{namespace="haki", deployment=~"haki-backend|haki-frontend"} == 0
+          or
+          kube_statefulset_status_replicas_ready{namespace="haki", statefulset="haki-db"} == 0
+          or
+          up{environment="prod", job="envoy-prod"} == 0
+          or
+          absent(up{environment="prod", job="envoy-prod"})
+          or
+          (
+            (
+              absent(kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-backend"})
+              or
+              absent(kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-frontend"})
+              or
+              absent(kube_statefulset_status_replicas_ready{environment="prod", namespace="haki", statefulset="haki-db"})
+            )
+            and on ()
+            up{job="kube-state-metrics"} == 1
+          )
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prod is down: {{ or $labels.deployment $labels.statefulset $labels.job }}"
+          description: "{{ or $labels.deployment $labels.statefulset $labels.job }} has had nothing ready in prod for 5 minutes. kubectl -n haki get pods; for envoy-prod, kubectl -n envoy-gateway-system get pods."
+
+      # As on staging, but over every request, static files included: prod's
+      # route has one rule until a promotion gives /api its own
+      - alert: HakiProd5xx
+        expr: |
+          (
+            sum by (environment) (rate(envoy_cluster_upstream_rq_xx{environment="prod", envoy_response_code_class="5"}[5m]))
+            /
+            sum by (environment) (rate(envoy_cluster_upstream_rq_total{environment="prod"}[5m]))
+          ) > 0.05
+          and
+          sum by (environment) (rate(envoy_cluster_upstream_rq_total{environment="prod"}[5m])) > 0.02
+        for: 10m
+        labels:
+          severity: warning
+          namespace: haki
+        annotations:
+          summary: Prod answers 5xx to more than 5% of requests
+          description: For 10 minutes, more than 5% of the requests to prod got a 5xx (backend down, database unreachable or a bug). kubectl -n haki logs deploy/haki-backend.
+
+      # The nightly backup's last success, from the CronJob's own status, is
+      # more than 26 hours old. Before the first success, the CronJob's age
+      # counts. A CronJob that is gone altogether fires too. After a night
+      # with the PC off, the backup is overdue when the PC starts and runs
+      # then (startingDeadlineSeconds): 30 minutes leave that run its 15
+      # (activeDeadlineSeconds) before this speaks
+      - alert: HakiProdBackupOld
+        expr: |
+          time() - (
+            kube_cronjob_status_last_successful_time{namespace="haki", cronjob="haki-backup"}
+            or
+            kube_cronjob_created{namespace="haki", cronjob="haki-backup"}
+          ) > 26 * 3600
+          or
+          (
+            absent(kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"})
+            and on ()
+            up{job="kube-state-metrics"} == 1
+          )
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prod has had no successful backup for more than 26 hours
+          description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
+
+      # A failed backup Job stays listed for days, so it counts only until a
+      # later run succeeds
+      - alert: HakiProdBackupFailed
+        expr: |
+          kube_job_failed{namespace="haki", job_name=~"haki-backup-.+", condition="true"} == 1
+          unless on (namespace, job_name)
+          (
+            kube_job_created{namespace="haki", job_name=~"haki-backup-.+"}
+            < on (namespace) group_left ()
+            kube_cronjob_status_last_successful_time{namespace="haki", cronjob="haki-backup"}
+          )
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prod's backup failed ({{ $labels.job_name }})"
+          description: "No backup has succeeded since. kubectl -n haki logs job/{{ $labels.job_name }} --all-containers (k8s/README.md, Nightly backups)."
+
+  # The machine under the cluster, as far as the kubelet sees it
+  - name: haki-node
+    rules:
+      # The cluster itself uses more than 70% of the memory WSL has, or its
+      # processes wait on memory for more than 10% of the time. The first
+      # does not count what else runs in WSL or on Windows; the second
+      # feels it, whoever caused it
+      - alert: HakiNodeMemoryLow
+        expr: |
+          max(container_memory_working_set_bytes{id="/"}) / max(machine_memory_bytes) > 0.7
+          or
+          max(rate(container_pressure_memory_waiting_seconds_total{id="/"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The PC is running out of memory
+          description: "For 5 minutes the cluster has used more than 70% of WSL's memory, or has been waiting on memory. Next the kernel kills processes, prod's included. In WSL: free -h, docker stats."
+
+      # The disk that holds every volume, prod's database and backups
+      # included. kind's local-path provisioner neither enforces a volume's
+      # size nor reports how full it is, so this is the disk that can really
+      # fill. It is a virtual 1 TB that Windows' C: cannot hold: at 60 GB
+      # used, C: had 131 GB free (22 December 2026). Hence the fixed 120 GB
+      # beside the share, which is for a disk of its real size
+      - alert: HakiNodeDiskFilling
+        expr: |
+          max(container_fs_usage_bytes{id="/", device=~"/dev/(sd|vd|nvme).+"}) > 120e9
+          or
+          max(container_fs_usage_bytes{id="/", device=~"/dev/(sd|vd|nvme).+"} / container_fs_limit_bytes{id="/", device=~"/dev/(sd|vd|nvme).+"}) > 0.85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: The disk under the databases is filling up
+          description: "The disk with every volume, prod's database included, is above 120 GB or 85%. PostgreSQL stops when it is full. Look at Windows' C: too; docker system df shows what images and build cache take (never prune volumes)."
+
   - name: haki-staging
     rules:
       # More than 5% of the API's responses are 5xx for 10 minutes, with at
@@ -21,24 +162,43 @@ groups:
         for: 10m
         labels:
           severity: warning
+          environment: staging
           namespace: haki-staging
         annotations:
           summary: Staging's API answers 5xx to more than 5% of requests
           description: For 10 minutes, more than 5% of the requests on the /api route got a 5xx (backend down, database unreachable or a bug). Dashboard Backend (staging).
 
+      # No staging backend to scrape at all for 10 minutes: its targets come
+      # from Running pods only, so a backend that is gone shows no target
+      # instead of a target that is down
+      - alert: HakiStagingBackendMetricsMissing
+        expr: absent(up{job="backend-staging"} == 1)
+        for: 10m
+        labels:
+          severity: warning
+          environment: staging
+          namespace: haki-staging
+        annotations:
+          summary: No staging backend has been scraped for 10 minutes
+          description: "No Running staging backend pod served its metrics on port 9000 for 10 minutes. kubectl -n haki-staging get pods; dashboard Backend (staging)."
+
+  # Prod, staging and monitoring alike; the labels environment and namespace
+  # say which
+  - name: haki-apps
+    rules:
       # A container that keeps restarting: 3 restarts in 15 minutes, or
       # waiting in CrashLoopBackOff, for 5 minutes
-      - alert: HakiStagingPodRestartLoop
+      - alert: HakiPodRestartLoop
         expr: |
-          increase(kube_pod_container_status_restarts_total{namespace="haki-staging"}[15m]) >= 3
+          increase(kube_pod_container_status_restarts_total{namespace=~"haki|haki-staging"}[15m]) >= 3
           or
-          kube_pod_container_status_waiting_reason{namespace="haki-staging", reason="CrashLoopBackOff"} == 1
+          kube_pod_container_status_waiting_reason{namespace=~"haki|haki-staging", reason="CrashLoopBackOff"} == 1
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.pod }} is in a restart loop"
-          description: "Container {{ $labels.container }} of {{ $labels.pod }} keeps restarting. kubectl -n haki-staging describe pod {{ $labels.pod }}; dashboard Pods (staging)."
+          description: "Container {{ $labels.container }} of {{ $labels.pod }} keeps restarting. kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}."
 
       # A container that has waited on its image for 5 minutes: the tag in
       # Git names an image GHCR does not have (a publish that pushed one image
@@ -46,31 +206,32 @@ groups:
       # package), or GHCR cannot be reached. ErrImagePull and ImagePullBackOff
       # take turns, so the reasons are merged per container before the 5
       # minutes are counted; init containers count too
-      - alert: HakiStagingImagePullFailing
+      - alert: HakiImagePullFailing
         expr: |
-          max by (namespace, pod, container) (
-            {__name__=~"kube_pod_(init_)?container_status_waiting_reason", namespace="haki-staging", reason=~"ErrImagePull|ImagePullBackOff|InvalidImageName"}
+          max by (environment, namespace, pod, container) (
+            {__name__=~"kube_pod_(init_)?container_status_waiting_reason", namespace=~"haki|haki-staging", reason=~"ErrImagePull|ImagePullBackOff|InvalidImageName"}
           ) == 1
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.pod }} cannot pull its image"
-          description: "Container {{ $labels.container }} of {{ $labels.pod }} has waited on its image for 5 minutes. Check that the tag in k8s/components/images exists on GHCR (the publish job's log names each push). kubectl -n haki-staging describe pod {{ $labels.pod }}."
+          description: "Container {{ $labels.container }} of {{ $labels.pod }} has waited on its image for 5 minutes. Check that the tag in k8s/components/images exists on GHCR (the publish job's log names each push). kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}."
 
       # A Job that failed: the migration hook (the sync stops there, the
-      # previous version keeps running) or the catalog import (PostSync: the
-      # deploy goes on and the catalog stays as it was). The failed Job stays
+      # previous version keeps running) or the catalog import (a Sync hook
+      # after the app: the new version runs, the catalog stays as it was and
+      # the sync ends as failed). The failed Job stays
       # until the next sync replaces it (BeforeHookCreation), so this fires
-      # until then
-      - alert: HakiStagingJobFailed
-        expr: kube_job_failed{namespace="haki-staging", condition="true"} == 1
+      # until then. Prod's backup has rules of its own
+      - alert: HakiJobFailed
+        expr: kube_job_failed{namespace=~"haki|haki-staging", job_name!~"haki-backup-.+", condition="true"} == 1
         for: 1m
         labels:
           severity: warning
         annotations:
           summary: "Job {{ $labels.job_name }} failed"
-          description: "Job {{ $labels.job_name }} in haki-staging failed. kubectl -n haki-staging logs job/{{ $labels.job_name }}; the import's exit code says why (k8s/README.md)."
+          description: "Job {{ $labels.job_name }} in {{ $labels.namespace }} failed. kubectl -n {{ $labels.namespace }} logs job/{{ $labels.job_name }}; the import's exit code says why (k8s/README.md)."
 
       # A scrape target that answers nothing for 5 minutes: without it every
       # alert that reads its metrics stays silent, whatever happens
@@ -83,44 +244,31 @@ groups:
           summary: "Prometheus cannot scrape {{ $labels.job }}"
           description: "Target {{ $labels.instance }} of job {{ $labels.job }} has answered nothing for 5 minutes, so the alerts that read it cannot fire. Prometheus, Status, Targets."
 
-      # No staging backend to scrape at all for 10 minutes: its targets come
-      # from Running pods only, so a backend that is gone shows no target
-      # instead of a target that is down
-      - alert: HakiStagingBackendMetricsMissing
-        expr: absent(up{job="backend-staging"} == 1)
-        for: 10m
-        labels:
-          severity: warning
-          namespace: haki-staging
-        annotations:
-          summary: No staging backend has been scraped for 10 minutes
-          description: "No Running staging backend pod served its metrics on port 9000 for 10 minutes. kubectl -n haki-staging get pods; dashboard Backend (staging)."
-
       # A container above 90% of its memory limit for 15 minutes is the next
       # OOM kill; Grafana's first version (#113) went into an OOM loop that
       # only a person looking saw
       - alert: HakiMemoryNearLimit
         expr: |
-          max by (namespace, pod, container) (
-            container_memory_working_set_bytes{namespace=~"haki-staging|monitoring", container!=""}
+          max by (environment, namespace, pod, container) (
+            container_memory_working_set_bytes{namespace=~"haki|haki-staging|monitoring", container!=""}
           )
           /
-          max by (namespace, pod, container) (
-            kube_pod_container_resource_limits{namespace=~"haki-staging|monitoring", resource="memory"}
+          max by (environment, namespace, pod, container) (
+            kube_pod_container_resource_limits{namespace=~"haki|haki-staging|monitoring", resource="memory"}
           ) > 0.9
         for: 15m
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.pod }} uses {{ $value | humanizePercentage }} of its memory limit"
-          description: "Container {{ $labels.container }} of {{ $labels.pod }} has been above 90% of its memory limit for 15 minutes; past the limit the kernel kills it. Dashboard Pods (staging)."
+          description: "Container {{ $labels.container }} of {{ $labels.pod }} has been above 90% of its memory limit for 15 minutes; past the limit the kernel kills it. kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}."
 
       # A container restarted after an OOM kill, even once
       - alert: HakiContainerOOMKilled
         expr: |
-          increase(kube_pod_container_status_restarts_total{namespace=~"haki-staging|monitoring"}[10m]) > 0
+          increase(kube_pod_container_status_restarts_total{namespace=~"haki|haki-staging|monitoring"}[10m]) > 0
           and on (namespace, pod, container)
-          kube_pod_container_status_last_terminated_reason{namespace=~"haki-staging|monitoring", reason="OOMKilled"} == 1
+          kube_pod_container_status_last_terminated_reason{namespace=~"haki|haki-staging|monitoring", reason="OOMKilled"} == 1
         labels:
           severity: warning
         annotations:

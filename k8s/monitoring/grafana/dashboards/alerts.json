@@ -1,6 +1,6 @@
 {
   "uid": "haki-staging-alerts",
-  "title": "Alerts (staging)",
+  "title": "Alerts",
   "description": "The alert rules of k8s/monitoring/prometheus/alerts.yml as Prometheus evaluates them: nothing sends them anywhere yet, so this is where they are seen.",
   "tags": [
     "haki",
@@ -149,7 +149,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (alertname, alertstate, severity, namespace, pod, container, job, job_name) (ALERTS)",
+          "expr": "max by (alertname, alertstate, severity, environment, namespace, pod, container, job, job_name) (ALERTS)",
           "instant": true,
           "format": "table",
           "datasource": {
@@ -170,11 +170,12 @@
               "alertname": 0,
               "alertstate": 1,
               "severity": 2,
-              "namespace": 3,
-              "pod": 4,
-              "container": 5,
-              "job": 6,
-              "job_name": 7
+              "environment": 3,
+              "namespace": 4,
+              "pod": 5,
+              "container": 6,
+              "job": 7,
+              "job_name": 8
             }
           }
         }
