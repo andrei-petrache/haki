@@ -20,6 +20,8 @@ the list when it first shows up in the code or in a review.
 | `pg_dump` / `pg_restore` | PostgreSQL's backup to a file, and the tool that reads it back |
 | N+1 queries | One query for a list plus one more per row; the program list counts days in a subquery instead, and a test checks the query count stays the same for 1 or 5 programs |
 | `SET CONSTRAINTS ALL IMMEDIATE` | Runs the checks of deferred constraints now instead of at COMMIT; the integration tests use it, since their transactions never commit |
+| Idempotency key | An id the client sends with a request, so the same request sent twice is saved once; meals logged offline carry one |
+| Erasure log | Which accounts were deleted or withdrew their consent, and when, by id only; a restore applies it again |
 
 ## Frontend
 
@@ -30,6 +32,11 @@ the list when it first shows up in the code or in a review.
 | `cancelled` flag | Ignore a request's answer if the user left the page in the meantime |
 | limit / offset | Pagination: `limit` = how many rows to take, `offset` = how many to skip; behind "Load more" |
 | Generic function | `request<T>`: `T` is the response type we promise; TypeScript checks it only at compile time |
+| PWA | A web app that can be installed on the phone and opens without a connection |
+| Service worker | A script the browser runs apart from the page; ours keeps the app's files for offline use, never API answers |
+| Outbox | Requests kept on the device while offline and sent, in order, once back online |
+| `localStorage` | The browser's storage that survives a reload; drafts of workouts live there |
+| Content-Security-Policy | A header that tells the browser which scripts and addresses a page may use |
 
 ## Testing
 
@@ -40,6 +47,8 @@ the list when it first shows up in the code or in a review.
 | Mutation testing | Break the code on purpose to prove the test fails |
 | Playwright | Drives a real browser from code; here it runs in a Docker container |
 | Smoke test | A short check that the running stack answers at all |
+| End-to-end (e2e) test | Uses the whole app through a browser, as a user would |
+| Restore drill | Restoring a real backup into a throwaway database, to know that it works |
 
 ## Containers and CI
 
@@ -52,8 +61,8 @@ the list when it first shows up in the code or in a review.
 | Healthcheck | The command Docker runs to decide whether a container is healthy; `depends_on: service_healthy` waits for it |
 | `error_page` / named location | Nginx's way to replace an error response; `@name` is an internal location no URL can reach |
 | Dependabot | Opens pull requests that bump dependencies, after a 7-day cooldown |
-| Ruleset | GitHub rules on `main`: pull requests only, with all 9 required checks green and the branch up to date |
-| Auto-merge | GitHub merges a pull request by itself once every required check passes; here only the tag bot's, behind a switch |
+| Ruleset | GitHub rules on `main`: pull requests only, with all 9 required checks green; since 13 November 2026 the branch need not be up to date |
+| Auto-merge | GitHub merges a pull request by itself once every required check passes; the tag bot's own is armed by CI, behind a switch |
 | GHCR | GitHub Container Registry, where the images are published by commit SHA |
 | GitHub App | An identity of its own on GitHub, with only the permissions it was given; `haki-tag-bot` pushes the tag branch and opens its pull request, and unlike `GITHUB_TOKEN` its pull requests start CI |
 | Environment (GitHub) | A named set of secrets with its own rules; `tag-bot` holds the App's key and accepts jobs from `main` only |
@@ -64,6 +73,7 @@ the list when it first shows up in the code or in a review.
 | `web-flow` | GitHub's own identity as the committer of commits made through the API or the web editor; GitHub signs them, so they are "verified" |
 | Bypass list | Who may do what a ruleset forbids; `protect-bot-branches` lets only the App `haki-tag-bot` write `bot/**` |
 | `GH013` | Git's refusal from GitHub when a push breaks a repository rule ("Cannot update this protected ref") |
+| Cooldown | The days we wait before taking a new release, so a broken one is found first |
 
 ## Kubernetes
 
@@ -83,6 +93,8 @@ the list when it first shows up in the code or in a review.
 | Kustomize component | A reusable piece that overlays include; staging and prod share the image tags in `k8s/components/images` |
 | ValidatingAdmissionPolicy | A rule in the API server that refuses objects by an expression; tried for ArgoCD Applications on a throwaway cluster, not added |
 | Grace period / `deletionTimestamp` | A pod being stopped gets up to 30 s to exit; `deletionTimestamp` marks the end of that window, not the moment the pod is gone |
+| CronJob | Starts a Job on a schedule; here, prod's nightly backup |
+| Prometheus / Grafana / Alertmanager | Collects metrics and evaluates alert rules / draws them / sends the alerts to people (not installed) |
 
 ## GitOps
 
@@ -103,3 +115,14 @@ the list when it first shows up in the code or in a review.
 | App of apps | An Application whose resources are other Applications; `haki-apps` applies `haki-prod.yaml` from `main` |
 | Promotion | Moving prod to a commit of `main` by changing `haki-prod`'s `targetRevision`, through `promote-prod`: a check, an approval, the bot's pull request; a rollback is a promotion of an older SHA |
 | `hook-delete-policy: BeforeHookCreation` | The previous hook (the old migration Job) is deleted when the new one is created; the only deletion in a prod sync |
+
+## Product and data
+
+| Term | Meaning |
+| --- | --- |
+| Private beta | The first real users, few and invited |
+| Tunnel | A connection the PC opens to a service that has a public address, so nobody connects to the PC directly |
+| Uptime check | A service outside that asks regularly whether the app answers |
+| ODbL | Open Food Facts' licence: credit it, and offer a database derived from it under the same licence (share-alike) |
+| MIT License | Haki's own: use it for anything, keep the notice |
+| TDEE | The energy a person uses in a day; the adaptive target estimates it from food and weight |
