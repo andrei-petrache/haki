@@ -14,10 +14,11 @@ The call to Open Food Facts goes to one fixed host, with no redirects, 5 s
 for the whole answer to arrive (fetch_off says what that does not bound) and
 at most 512 KB read; the path holds only digits.
 
-Calls are capped per pod (OFF_REQUESTS_PER_MINUTE, 45 by default: Open Food Facts
-allows 100 a minute per address, and the pods share one), and lookups per
-user and pod (30 a minute). Both caps live in memory: with N pods they
-allow N times as much, still a fixed bound. At most 8 calls run at once per
+Calls are capped per pod (OFF_REQUESTS_PER_MINUTE, 2: Open Food Facts allows
+15 a minute per IP address, which every pod of prod and staging shares;
+app/config.py has the count), and lookups per user and pod (30 a minute).
+Both caps live in memory: with N pods they allow N times as much, still a
+fixed bound. At most 8 calls run at once per
 pod, so a slow Open Food Facts cannot take the threads every other request
 needs; one more is answered at once, as if it were unreachable.
 

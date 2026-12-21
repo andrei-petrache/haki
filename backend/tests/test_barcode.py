@@ -11,12 +11,13 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
+from annotated_types import Le
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import barcode
-from app.config import settings
+from app.config import Settings, settings
 from app.db import get_session
 from app.main import app
 from app.models import Base, OffProduct
@@ -256,6 +257,16 @@ def test_an_integer_too_big_for_a_float_is_left_out(
     body = response.json()
     assert barcode.unix_time(huge) is None
     assert body["protein_per_100g"] is None and body["calories_per_100g"] == 120
+
+
+def test_all_pods_together_stay_below_what_open_food_facts_allows() -> None:
+    cap = Settings.model_fields["off_requests_per_minute"]
+    most = next(rule.le for rule in cap.metadata if isinstance(rule, Le))
+    # Prod's 2 replicas and staging's 1, all replaced within one minute
+    pods = 2 * (2 + 1)
+
+    assert cap.default <= most
+    assert pods * most < 15
 
 
 @pytest.mark.parametrize("cached", [False, True])

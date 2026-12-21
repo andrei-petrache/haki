@@ -75,8 +75,9 @@ patches:
       # Barcode lookup through Open Food Facts on staging only (Andrei, 13
       # November 2026): its data stays in its own table, never in our
       # catalog, attributed wherever it shows. Prod waits for the go-live
-      # checklist; check-manifests.sh keeps *_ENABLED off there. One backend
-      # replica here, so OFF_REQUESTS_PER_MINUTE (45) stays under OFF's 100.
+      # checklist; check-manifests.sh keeps *_ENABLED off there. Its calls
+      # count against the same 15 a minute as prod's: the default of
+      # OFF_REQUESTS_PER_MINUTE (backend/app/config.py) leaves room for both.
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value:

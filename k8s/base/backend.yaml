@@ -36,7 +36,10 @@ metadata:
     app.kubernetes.io/part-of: haki
 spec:
   # Two replicas: the Service spreads requests over both. Each one bounds its
-  # own password hashing, so the cluster-wide bound is 2 x 4 hashes.
+  # own password hashing, so the cluster-wide bound is 2 x 4 hashes. Each one
+  # also makes its own calls to Open Food Facts, whose limit all pods share:
+  # count again in backend/app/config.py (off_requests_per_minute) before
+  # raising this.
   replicas: 2
   selector:
     matchLabels:
