@@ -27,6 +27,7 @@ every environment shares, and each overlay in `overlays/` adds what differs.
 | `argocd/project-apps.yaml` | the ArgoCD project `haki-apps`: Applications only, into `argocd` only, from this repository only |
 | `argocd/haki-apps.yaml` | the ArgoCD Application `haki-apps`: `argocd/haki-prod.yaml` on `main`, and no other file; never prunes |
 | `components/images/` | the app image tags (backend, frontend, migration), included by both overlays; an active `rollback-pin.yaml` sits next to them |
+| `components/tunnel/` | public access to prod through a Cloudflare Tunnel; in no overlay, so nothing runs it (`docs/go-live/tunnel.md`) |
 | `overlays/prod/` | namespace `haki`; the image tags from `components/images`, at the commit prod is promoted to; the frontend's `BACKEND_URL` |
 | `overlays/staging/` | namespace `haki-staging`, its own database, 1 backend replica; the image tags from `components/images`; its `BACKEND_URL` |
 
@@ -66,7 +67,9 @@ yannh/kubernetes-json-schema; the Gateway API and Envoy Gateway ones from a
 fixed commit of datreeio/CRDs-catalog. It also checks that PostgreSQL runs the
 image pinned in `compose.yaml`, that the app images are pinned to a full
 commit SHA, and that each overlay's frontend proxies to the backend of its
-own namespace. It needs kustomize, kubeconform and mikefarah/yq, at the
+own namespace. `components/tunnel` is in no overlay (an overlay that lists it
+fails), so it is checked on a temporary copy of prod's. It needs kustomize,
+kubeconform and mikefarah/yq, at the
 versions in `scripts/install-tools.sh`. CI runs it in the `manifests` job.
 
 ## Envoy Gateway
@@ -1119,6 +1122,9 @@ this touches the Compose `db-data` volume.
   every incoming X-Forwarded-For because nothing stands in front of Envoy
   here. Behind a load balancer that sets the header, keep its entry instead
   (`clientIPDetection` with `numTrustedHops` or `trustedCIDRs`), and set
-  `REAL_IP_FROM` to the cluster's pod CIDR there.
+  `REAL_IP_FROM` to the cluster's pod CIDR there. `components/tunnel` does it
+  for the Cloudflare Tunnel, and `scripts/check-client-ip.sh` checks it on the
+  cluster. `trustedCIDRs` alone is not enough: Envoy still forwards a header
+  it did not believe, so the route overwrites it with the address Envoy found.
 - **Volume size:** kind's local-path storage does not enforce the 1 GiB.
 - See also the Kubernetes / AWS notes in `docs/review-2026-11.md`.

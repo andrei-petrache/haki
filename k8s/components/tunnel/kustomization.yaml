@@ -1,0 +1,71 @@
+# Public access to prod through a Cloudflare Tunnel. NOT part of any overlay:
+# nothing syncs it until k8s/overlays/prod lists it under components:, in a
+# pull request of its own, and that commit is promoted (Andrei's decision;
+# the whole procedure: docs/go-live/tunnel.md). check-manifests.sh refuses an
+# overlay that lists it, and checks this directory as if prod did.
+#
+# What it adds to prod: cloudflared (cloudflared.yaml), its NetworkPolicy,
+# and the rules by which Envoy learns a visitor's real address.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - cloudflared.yaml
+
+patches:
+  # The visitor's address, in three steps, so that the login limit counts
+  # each visitor and nobody chooses their own address:
+  #
+  # 1. Cloudflare's edge writes the visitor's address into CF-Connecting-IP,
+  #    whatever the visitor sent under that name. Envoy copies it over
+  #    X-Forwarded-For, so nothing a visitor wrote there is left.
+  # 2. Envoy believes X-Forwarded-For only from a pod (trustedCIDRs, the pod
+  #    CIDR, as REAL_IP_FROM in the base): cloudflared is one. kubectl
+  #    port-forward comes from 127.0.0.1, so its headers count for nothing
+  #    and all its requests share the address 127.0.0.1, as they shared one
+  #    before.
+  # 3. The route hands Nginx the address Envoy settled on, as the only entry.
+  #    Without this step Envoy forwards a forged header from a port-forward
+  #    unchanged and Nginx believes it (seen in the test).
+  #
+  # k8s/scripts/check-client-ip.sh proves it on a cluster.
+  - target:
+      kind: ClientTrafficPolicy
+      name: haki
+    patch: |-
+      - op: add
+        path: /spec/clientIPDetection
+        value:
+          xForwardedFor:
+            trustedCIDRs:
+              - 10.244.0.0/16
+      - op: replace
+        path: /spec/headers/earlyRequestHeaders
+        value:
+          set:
+            - name: X-Forwarded-For
+              value: "%REQ(CF-Connecting-IP)%"
+  - target:
+      kind: HTTPRoute
+      name: haki
+    patch: |-
+      - op: add
+        path: /spec/rules/0/filters
+        value:
+          - type: RequestHeaderModifier
+            requestHeaderModifier:
+              set:
+                - name: X-Forwarded-For
+                  value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+  # The app's public address: links in password-reset e-mails start with it.
+  # A placeholder until the domain is chosen; check-manifests.sh refuses the
+  # placeholder in an overlay.
+  - target:
+      kind: Deployment
+      name: haki-backend
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PUBLIC_BASE_URL
+          value: https://haki.example.com

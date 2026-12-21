@@ -9,7 +9,8 @@
 # prod-guard, from main), PostgreSQL runs the image pinned
 # in compose.yaml, the app images are pinned to a commit SHA, the migration
 # Job runs the backend's tag unless a rollback pin says otherwise, and the
-# frontend proxies to the backend of its own namespace.
+# frontend proxies to the backend of its own namespace. The Cloudflare Tunnel
+# (k8s/components/tunnel) is in no overlay; it is checked as if prod had it.
 #
 # Usage: k8s/scripts/check-manifests.sh   (from the repository root)
 # Needs kustomize, kubeconform and mikefarah/yq (scripts/install-tools.sh).
@@ -54,6 +55,8 @@ validate() {  # validate [files or directories...], else stdin
 db_image="$(yq '.services.db.image' compose.yaml)"
 # The app image tags shared by the overlays that include it, relative to k8s/
 images_component=components/images
+# Public access through a Cloudflare Tunnel: in no overlay yet
+tunnel_component=components/tunnel
 
 # Cluster-wide resources, applied once per cluster, not by an overlay
 echo "== k8s/platform (Kubernetes $k8s_version)"
@@ -177,6 +180,15 @@ for overlay in k8s/overlays/*/; do
   rendered="$(kustomize build "$overlay")"
 
   validate <<<"$rendered"
+
+  # Public access is a decision of its own, like a feature flag in prod: made
+  # in this check, not in the overlay alone (docs/go-live/tunnel.md)
+  [[ "$(yq ".components // [] | any_c(. == \"../../$tunnel_component\")" \
+    "$overlay/kustomization.yaml")" == false ]] \
+    || fail "$overlay: k8s/$tunnel_component opens it to the internet; not without Andrei's decision"
+  # Reset links would point at the placeholder
+  [[ "$rendered" != *haki.example.com* ]] \
+    || fail "$overlay: put the real public address in k8s/$tunnel_component"
 
   images="$(yq -N '.. | select(has("image")) | .image' <<<"$rendered" | sort -u)"
 
@@ -312,6 +324,8 @@ HTTPRoute=3
 ClientTrafficPolicy=3
 Job/haki-catalog-import=4
 CronJob=5
+NetworkPolicy=3
+Deployment/haki-cloudflared=4
 EOF
 )"
   while IFS= read -r line; do
@@ -369,6 +383,64 @@ EOF
   echo "Backend URL: $backend_url"
   echo "Images: $(tr '\n' ' ' <<<"$images")"
 done
+
+# The tunnel, as the pull request that switches it on would deliver it: prod's
+# overlay plus the component, in a temporary copy
+echo "== k8s/$tunnel_component on prod (Kubernetes $k8s_version)"
+switched_on="$(mktemp -d k8s/overlays/.tunnel-XXXXXX)"
+trap 'rm -rf "$switched_on"' EXIT
+cp k8s/overlays/prod/*.yaml "$switched_on/"
+yq -i ".components += [\"../../$tunnel_component\"]" "$switched_on/kustomization.yaml"
+rendered="$(kustomize build "$switched_on")"
+validate <<<"$rendered"
+# Without the component's own resources and the three objects it patches,
+# prod is as before
+rest='select(.metadata.name != "haki-cloudflared"
+  and .kind != "ClientTrafficPolicy" and .kind != "HTTPRoute"
+  and (.kind != "Deployment" or .metadata.name != "haki-backend"))'
+diff <(kustomize build k8s/overlays/prod | yq "$rest") <(yq "$rest" <<<"$rendered") \
+  || fail "k8s/$tunnel_component changes more of prod than the client address and PUBLIC_BASE_URL"
+cloudflared="$(yq -N 'select(.kind == "Deployment" and .metadata.name == "haki-cloudflared")
+  | .spec.template.spec' <<<"$rendered")"
+[[ "$(yq '.containers[0].image' <<<"$cloudflared")" =~ ^cloudflare/cloudflared:[0-9.]+@sha256:[0-9a-f]{64}$ ]] \
+  || fail "haki-cloudflared: the image must be pinned by version and digest"
+[[ "$(yq '[.securityContext.runAsNonRoot, .containers[0].securityContext.readOnlyRootFilesystem,
+    .containers[0].securityContext.allowPrivilegeEscalation,
+    (.containers[0].securityContext.capabilities.drop | join(",")),
+    (.containers[0].resources.limits.memory != null)] | map(tostring) | join(" ")' <<<"$cloudflared")" \
+  == "true true false ALL true" ]] \
+  || fail "haki-cloudflared: non-root, a read-only filesystem, no capabilities and a memory limit"
+# The token from the Secret, by reference only; the log level that never
+# prints request headers
+[[ "$(yq '.containers[0].env[] | select(.name == "TUNNEL_TOKEN")
+    | [.valueFrom.secretKeyRef.name, .valueFrom.secretKeyRef.key, (has("value") | tostring)] | join(" ")' <<<"$cloudflared")" \
+  == "haki-tunnel token false" ]] \
+  || fail "haki-cloudflared: TUNNEL_TOKEN must come from the Secret haki-tunnel"
+[[ "$(yq '.containers[0].env[] | select(.name == "TUNNEL_LOGLEVEL") | .value' <<<"$cloudflared")" == info ]] \
+  || fail "haki-cloudflared: TUNNEL_LOGLEVEL must be info (debug logs request headers)"
+# Who the client is: Envoy trusts the same addresses as Nginx, and every rule
+# of the route hands Nginx the address Envoy settled on. A rule without that
+# filter would let a forged header through a port-forward.
+real_ip_from="$(yq -N 'select(.kind == "ConfigMap" and .metadata.name == "haki-frontend-config*")
+  | .data.REAL_IP_FROM' <<<"$rendered")"
+# Picked out first, then read: see project() above
+of_kind() { yq -N "select(.kind == \"$1\")" <<<"$rendered"; }
+[[ "$(of_kind ClientTrafficPolicy | yq -N '[(.spec.clientIPDetection.xForwardedFor.trustedCIDRs | join(",")),
+       .spec.headers.earlyRequestHeaders.set[0].name, .spec.headers.earlyRequestHeaders.set[0].value]
+    | join(" ")')" == "$real_ip_from X-Forwarded-For %REQ(CF-Connecting-IP)%" ]] \
+  || fail "k8s/$tunnel_component: Envoy must take the client from CF-Connecting-IP, sent by $real_ip_from only"
+[[ "$(of_kind HTTPRoute | yq -N '.spec.rules[]
+    | [.filters[]? | select(.type == "RequestHeaderModifier") | .requestHeaderModifier.set[]
+      | select(.name == "X-Forwarded-For") | .value] | join(",")' | sort -u)" \
+  == "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%" ]] \
+  || fail "k8s/$tunnel_component: every rule of the HTTPRoute must set X-Forwarded-For to the address Envoy found"
+[[ "$(of_kind NetworkPolicy | yq -N '[.metadata.name, (.spec.policyTypes | join(",")),
+    (.spec.ingress | length | tostring)] | join(" ")')" \
+  == "haki-cloudflared Ingress,Egress 0" ]] \
+  || fail "k8s/$tunnel_component: the NetworkPolicy must close cloudflared both ways, with no ingress"
+rm -rf "$switched_on"
+trap - EXIT
+echo "Tunnel: $(yq '.containers[0].image' <<<"$cloudflared"), in no overlay"
 
 # Monitoring: deployed by ArgoCD into its own namespace. Nothing reachable
 # from outside the cluster, nothing that holds secrets or a volume, strict

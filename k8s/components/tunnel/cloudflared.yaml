@@ -1,0 +1,172 @@
+# cloudflared: opens connections from this cluster out to Cloudflare and
+# hands the requests that come back through them to the Gateway's Envoy. No
+# Service, no open port at home. Which hostname goes where is set in
+# Cloudflare's dashboard, not here (docs/go-live/tunnel.md); the
+# NetworkPolicy below makes the Gateway the only place it can go.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: haki-cloudflared
+  annotations:
+    # ArgoCD: after the Gateway and the NetworkPolicy
+    argocd.argoproj.io/sync-wave: "4"
+  labels:
+    app.kubernetes.io/name: haki-cloudflared
+    app.kubernetes.io/component: tunnel
+    app.kubernetes.io/part-of: haki
+spec:
+  # No replicas on purpose: Kubernetes starts one, and Git does not hold the
+  # number, so `kubectl scale --replicas=0`, the switch-off, is not undone by
+  # ArgoCD. One is enough: it keeps four connections to Cloudflare by
+  # itself, an update starts the new pod before the old one stops, and a
+  # second pod on the same single node would fail together with the first.
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: haki-cloudflared
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: haki-cloudflared
+        app.kubernetes.io/component: tunnel
+        app.kubernetes.io/part-of: haki
+    spec:
+      # cloudflared never talks to the Kubernetes API
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # The image's nonroot user
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      # A little over cloudflared's own 30 s for requests in progress
+      terminationGracePeriodSeconds: 35
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+          imagePullPolicy: IfNotPresent
+          args: [tunnel, run]
+          env:
+            # From a Secret Andrei creates by hand. Whoever has this token
+            # can run the tunnel in our place and receive its traffic.
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: haki-tunnel
+                  key: token
+            # Never debug: it writes every request's headers to the log,
+            # sign-in tokens included
+            - name: TUNNEL_LOGLEVEL
+              value: info
+            - name: TUNNEL_METRICS
+              value: 0.0.0.0:2000
+            # No profiling or metrics through Cloudflare's dashboard
+            - name: TUNNEL_MANAGEMENT_DIAGNOSTICS
+              value: "false"
+            # Pods here have no IPv6 address
+            - name: TUNNEL_EDGE_IP_VERSION
+              value: "4"
+            # The image is pinned: updates come through Git
+            - name: NO_AUTOUPDATE
+              value: "true"
+          ports:
+            - name: metrics
+              containerPort: 2000
+          # /ready answers 200 only while connected to Cloudflare. As
+          # readiness only: a restart does not bring the internet back, and
+          # cloudflared reconnects by itself.
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # Only that the process still answers
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # No CPU limit: a limit throttles even when the node is idle
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 192Mi
+---
+# What cloudflared may reach. Its routes are set in Cloudflare's dashboard,
+# so without this, whoever gets into that account could publish the
+# database, ArgoCD or Grafana. Nothing may connect to it (the kubelet's
+# probes come from the node, which a NetworkPolicy does not block).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: haki-cloudflared
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  labels:
+    app.kubernetes.io/component: tunnel
+    app.kubernetes.io/part-of: haki
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: haki-cloudflared
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    # This Gateway's Envoy, on its pod's port (Envoy Gateway maps the
+    # listener's port 80 to 10080)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-namespace: haki
+              gateway.envoyproxy.io/owning-gateway-name: haki
+      ports:
+        - protocol: TCP
+          port: 10080
+    # The cluster's DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Cloudflare: 7844 is the tunnel (QUIC over UDP, or HTTP/2 over TCP),
+    # 443 what cloudflared may fetch before connecting. Its addresses can
+    # change, so any public one, and no private one: not the cluster, not
+    # the home network
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: UDP
+          port: 7844
+        - protocol: TCP
+          port: 7844
+        - protocol: TCP
+          port: 443
