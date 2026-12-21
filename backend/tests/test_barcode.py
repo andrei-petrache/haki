@@ -520,10 +520,14 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         elif "drip" in self.path:
-            # A byte every 0.2 s: each read is well within the socket timeout
             self.send_response(200)
-            self.send_header("Content-Length", "100")
-            self.end_headers()
+            if "body" in self.path:
+                self.send_header("Content-Length", "100")
+                self.end_headers()
+            else:  # a header that never ends
+                self.flush_headers()
+                self.wfile.write(b"X-Slow: ")
+            # A byte every 0.2 s: each read is well within the socket timeout
             try:
                 for _ in range(100):
                     self.wfile.write(b" ")
@@ -561,17 +565,25 @@ def test_a_broken_answer_is_unavailable_not_an_error(path: str) -> None:
 
 
 @pytest.mark.usefixtures("local_off")
-def test_a_server_dripping_its_body_is_cut_off_at_the_deadline(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize("path", ["drip-headers", "drip-body"])
+def test_a_server_dripping_its_answer_is_cut_off_at_the_deadline(
+    monkeypatch: pytest.MonkeyPatch, path: str
 ) -> None:
     monkeypatch.setattr(barcode, "DEADLINE_SECONDS", 0.5)
     started = time.monotonic()
 
     with pytest.raises(barcode.OffUnavailable, match="too slow"):
-        barcode.fetch_off("drip")
+        barcode.fetch_off(path)
 
     # 100 bytes at 0.2 s would take 20 s; each read alone stays under 5 s
     assert time.monotonic() - started < 2
+
+
+def test_https_calls_have_the_same_deadline() -> None:
+    # The local servers here speak plain HTTP; Open Food Facts does not
+    handlers = barcode.opener.handle_open["https"]
+
+    assert [type(handler) for handler in handlers] == [barcode.DeadlineHTTPS]
 
 
 @pytest.mark.parametrize("path", BROKEN)
