@@ -4,7 +4,8 @@
 # 503 with Retry-After (not 502), POST login/signup, PUT password change and
 # DELETE account are rate limited per client IP, and the rest of the API is
 # not (GET and PUT /api/auth/me included). The client IP comes from
-# X-Forwarded-For only behind a trusted proxy (REAL_IP_FROM). API answers
+# X-Forwarded-For only behind a trusted proxy (REAL_IP_FROM), and an IPv6
+# client counts as its /64. API answers
 # carry Cache-Control: no-store unless the backend sent its own.
 #
 # Usage: frontend/scripts/check-rate-limit.sh <image>
@@ -212,6 +213,26 @@ prepended="$(status POST /api/auth/login \
   -H 'X-Forwarded-For: 198.51.100.7, 203.0.113.1')"
 echo "Trusted, A prepending x1:  $prepended"
 [[ "$prepended" == 429 ]] || fail "only the entry the proxy appended may count"
+
+# An IPv6 client may use any address of its /64: they share one budget, and
+# the next /64 has its own. The first network holds a 0a byte, a newline to
+# a regex, and one address of it ends in that byte.
+v6=""
+for ip in 2001:db8:a0a:1::1 2001:db8:a0a:1::a 2001:db8:a0a:1:ffff::3 \
+  2001:db8:a0a:1:1:2:3:4 2001:db8:a0a:1:: 2001:db8:a0a:1::6 2001:db8:a0a:1::7; do
+  v6+="$(status POST /api/auth/login -H "X-Forwarded-For: $ip") "
+done
+v6_next="$(status POST /api/auth/login -H 'X-Forwarded-For: 2001:db8:a0a:2::1')"
+echo "IPv6, one /64 x7, next x1: $v6 $v6_next"
+[[ "$v6" == "503 503 503 503 503 503 429 " && "$v6_next" == 503 ]] ||
+  fail "the addresses of one IPv6 /64 should share a budget, and the next /64 have its own"
+v6_barcode=""
+for i in $(seq 1 12); do
+  v6_barcode+="$(status GET /api/barcode/4006381333931 -H "X-Forwarded-For: 2001:db8:a0a:1::$i") "
+done
+echo "IPv6 barcode, one /64 x12: $v6_barcode"
+[[ "$v6_barcode" == "503 503 503 503 503 503 503 503 503 503 503 429 " ]] ||
+  fail "barcode lookups from one IPv6 /64 should share a budget"
 stop
 
 # Answers that reach a backend: a stand-in (the same image, with a config of
