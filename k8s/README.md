@@ -501,29 +501,35 @@ on prod at the next full sync: the next promotion that moves an image.
 
 ## Monitoring
 
-Prometheus and kube-state-metrics for staging and the platform, in their own
-namespace `monitoring`, deployed by the ArgoCD Application `monitoring`
-(`k8s/monitoring`, project `platform`). Prod is not scraped yet. Plain
+Prometheus, kube-state-metrics, Alertmanager and Grafana for prod, staging and
+the platform, in their own namespace `monitoring`, deployed by the ArgoCD
+Application `monitoring` (`k8s/monitoring`, project `platform`). Plain
 manifests rather than kube-prometheus-stack: no operator, no CRDs, no
-webhooks, a few hundred MiB in all.
+webhooks, a few hundred MiB in all. Nothing in prod's or staging's manifests
+is there for it: it only reads, and every series and alert of an environment
+carries the label `environment` (`prod` or `staging`).
 
 What it scrapes, and nothing more (the rest is dropped at scrape time):
 
-- The backend itself, on port 9000 of each staging backend pod: requests
+- The backend itself, on port 9000 of each backend pod: requests
   by method, route template and status, their latency, and the process's
   memory and CPU. Port 9000 is not in the Service and Nginx proxies only to
   8000, so the metrics are not reachable from outside (`/api/metrics` is the
   API's 404).
-- Envoy, staging's gateway proxy: requests, response classes and latency per
-  route rule; the rule for `/api` is the API as clients see it.
-- The kubelet: CPU and memory per container (cAdvisor) and how full
-  staging's volumes are, with a token that may only read node metrics.
-- kube-state-metrics: the state of staging's pods and workloads, restarts
-  included, for `haki-staging` and `monitoring` only.
+- Envoy, each environment's gateway proxy: requests, response classes and
+  latency per route rule. Staging's rule for `/api` is the API as clients see
+  it; prod has one rule for everything.
+- The kubelet: CPU and memory per container, and memory, memory pressure and
+  disk of the node (cAdvisor), with a token that may only read node metrics.
+- kube-state-metrics: the state of the pods and workloads, restarts included,
+  and when prod's backup last succeeded, for `haki`, `haki-staging` and
+  `monitoring` only.
 
 Limits (requests / limits): Prometheus 50m-500m CPU, 192-512 MiB, data in
-an emptyDir of at most 400 MiB kept for 2 days (a restart loses it);
-kube-state-metrics 10m-200m CPU, 32-96 MiB. `check-manifests.sh` refuses a
+an emptyDir of at most 400 MiB kept for 2 days (a new pod starts empty, and
+every change to its configuration or rules makes one); kube-state-metrics
+10m-200m CPU, 32-96 MiB; Alertmanager 10m-100m CPU, 32-96 MiB.
+`check-manifests.sh` refuses a
 container without limits, an image without a digest, a Service other than
 ClusterIP, a Secret, a volume claim, a Gateway or HTTPRoute, and a cluster
 role that does more than read.
@@ -536,24 +542,38 @@ kubectl -n argocd get application monitoring \
   -o jsonpath='{.status.sync.status} {.status.health.status}{"\n"}'   # Synced Healthy
 ```
 
-Eight alert rules, in `k8s/monitoring/prometheus/alerts.yml`: the API answers
-5xx to more than 5% of requests for 10 minutes (with a little traffic); a
-staging container restarts 3 times in 15 minutes or waits in
-CrashLoopBackOff for 5 minutes; a staging container waits on its image
-for 5 minutes (ErrImagePull or ImagePullBackOff: the tag names an image
-GHCR does not have); and a staging Job fails (the migration or the catalog
-import). Four more watch the watchers and memory: a scrape target that
-answers nothing for 5 minutes; no staging backend to scrape for 10
-minutes; a staging or monitoring container above 90% of its memory limit
-for 15 minutes; and a restart after an OOM kill. No rule watches disk: the
-local-path provisioner reports no volume statistics. A publish that fails
-as a whole shows in none of them: CI on
-`main` goes red, the staging bump is skipped and staging keeps the
-previous version, healthy. They show as pending, then firing, in
-Prometheus (Alerts); nothing sends them anywhere yet, since an Alertmanager
-needs an e-mail or chat service. Their tests, run by CI in the job
-`manifests` with promtool from the Prometheus image that
-`k8s/monitoring/prometheus.yaml` deploys:
+Fourteen alert rules, in `k8s/monitoring/prometheus/alerts.yml`. Those that
+name prod's users or prod's data are `critical`, the rest `warning`:
+
+| Alert | Fires when |
+|---|---|
+| `HakiProdDown` (critical) | the backend, the frontend, the database or the gateway's proxy has had nothing ready in prod for 5 minutes |
+| `HakiProdBackupOld` (critical) | the last good backup is more than 26 hours old, for 30 minutes: after a night with the PC off, the late run gets the time to finish |
+| `HakiProdBackupFailed` (critical) | a backup Job failed and none has succeeded since |
+| `HakiProd5xx`, `HakiStagingApi5xx` | more than 5% of the requests get a 5xx for 10 minutes, with a little traffic |
+| `HakiPodRestartLoop` | 3 restarts in 15 minutes, or CrashLoopBackOff for 5 |
+| `HakiImagePullFailing` | a container waits on its image for 5 minutes: the tag names an image GHCR does not have |
+| `HakiJobFailed` | the migration or the catalog import failed |
+| `HakiMemoryNearLimit`, `HakiContainerOOMKilled` | a container above 90% of its limit for 15 minutes; a restart after an OOM kill |
+| `HakiNodeMemoryLow` | the cluster uses more than 70% of WSL's memory, or waits on memory more than 10% of the time, for 5 minutes |
+| `HakiNodeDiskFilling` | the disk with every volume is above 120 GB or 85% for 15 minutes |
+| `HakiScrapeTargetDown`, `HakiStagingBackendMetricsMissing` | Prometheus cannot read a target, so the other alerts are blind |
+
+What they do not see:
+
+- **How full the database's own volume is.** kind's local-path provisioner
+  reports no volume statistics and does not enforce the 1 GiB; the disk
+  under it is what can fill.
+- **Windows.** WSL's disk is a virtual 1 TB on `C:`, which had 131 GB free on
+  22 December 2026 with 60 GB used in it, hence the fixed 120 GB. If `C:`
+  fills with something else, nothing here notices. Memory is the same: what
+  runs beside the cluster shows only once the cluster has to wait for it.
+- **A publish that fails as a whole:** CI on `main` goes red, the staging bump
+  is skipped and staging keeps the previous version, healthy.
+
+The rules' tests, and a check of Prometheus's and Alertmanager's
+configuration, run in CI (job `manifests`) with promtool and amtool from the
+very images the manifests deploy:
 
 ```bash
 k8s/scripts/check-alert-rules.sh
@@ -564,6 +584,7 @@ Nothing is reachable from outside the machine. To look at it:
 ```bash
 kubectl -n monitoring port-forward svc/prometheus 9090:9090   # http://127.0.0.1:9090
 kubectl -n monitoring port-forward svc/grafana 3000:3000      # http://127.0.0.1:3000
+kubectl -n monitoring port-forward svc/alertmanager 9093:9093 # http://127.0.0.1:9093 (silences)
 ```
 
 Grafana (13.3.0; 50m-300m CPU, 192-384 MiB) shows four dashboards, in the
@@ -571,11 +592,92 @@ folder "Haki staging": Backend (the API's request rate, 5xx share and
 latency, as Envoy sees the `/api` rule), Pods (restarts, waiting reasons,
 memory against the limit, CPU, readiness), Database (PostgreSQL's pod:
 memory, CPU, restarts, readiness, and its volume if the provisioner reports
-it) and Alerts (what is pending or firing now, and since when: with no
-Alertmanager, this is where alerts are seen). They are the JSON files in
+it) and Alerts (prod's too: what is pending or firing now, and since when).
+They are the JSON files in
 `k8s/monitoring/grafana/dashboards`, read-only
 in the UI: change the file and merge. Grafana has no admin account and no
 login form, only anonymous viewers, so there is no password to keep.
+
+### Alerts on Telegram
+
+Alertmanager (`k8s/monitoring/alertmanager.yaml`) groups what fires by
+environment and sends it to one Telegram chat: 30 seconds after the first
+alert, again every 4 hours while something critical is still firing and once a
+day for the rest, and once more when it is over.
+
+Until the Secret below exists, everything is healthy and nothing is sent:
+Alertmanager logs `could not read /etc/telegram/bot-token` when an alert
+fires. The Secret is made by hand, once, like the others:
+
+1. In Telegram, open a chat with `@BotFather` (the one with the blue check
+   mark), send `/newbot` and follow it: any name, and a username that ends in
+   `bot`. It answers with the bot's token.
+2. Open the new bot's chat and press Start (a bot cannot write first).
+3. In WSL. The token is typed, not shown, and goes in no file and not into the
+   shell's history:
+
+```bash
+read -rsp 'Bot token: ' TOKEN; echo
+curl -s "https://api.telegram.org/bot$TOKEN/getUpdates" | grep -o '"chat":{"id":[0-9]*' | sort -u
+read -rp 'Chat id, the number above: ' CHAT
+kubectl -n monitoring create secret generic alertmanager-telegram \
+  --from-file=bot-token=<(printf %s "$TOKEN") --from-file=chat-id=<(printf %s "$CHAT")
+unset TOKEN CHAT
+```
+
+4. Wait two minutes (the kubelet mounts it into the running pod; no restart),
+   then send a test. It arrives after 30 seconds, and as resolved after about
+   10 minutes:
+
+```bash
+kubectl -n monitoring exec deploy/alertmanager -- amtool \
+  --alertmanager.url=http://127.0.0.1:9093 alert add HakiTest severity=warning \
+  --annotation='summary="A test"' --annotation='description="Alerts reach this chat."'
+kubectl -n monitoring logs deploy/alertmanager --tail=5     # an error here says why not
+```
+
+A leaked token lets someone write as the bot and read what is sent to it, no
+more: `/revoke` at `@BotFather`, delete the Secret, make it again.
+
+Why Telegram (22 December 2026). All three are free:
+
+| | Account | Who can read the alerts | In Alertmanager |
+|---|---|---|---|
+| **Telegram bot** | Telegram, with a phone number | Telegram, and that chat | built in; token and chat id both from files |
+| ntfy.sh | none | ntfy.sh, and anyone who learns the topic's name | through a webhook and ntfy's own template |
+| E-mail (SMTP) | a mailbox with an app password | the mail provider | built in, but the address cannot come from a file, so it would be public in this repository |
+
+Alert texts leave the machine, so they hold only what the rules write: names
+of pods, Jobs and targets, and percentages. Never put a route parameter, an
+e-mail address or anything else about a user in an alert's labels or
+annotations.
+
+### When the PC is off
+
+Prometheus and Alertmanager run on the PC they watch: when it is off, asleep
+or without internet, they say nothing. Only something outside can tell, so
+once the beta has a public address, one free uptime check calls it:
+
+- **Service:** UptimeRobot's free plan (50 monitors, one check every 5
+  minutes; Andrei's account). Which notifications the free plan includes shows
+  at sign-up; pick one that does not depend on the PC.
+- **What it calls:** a *Keyword* monitor on `https://<the beta's address>/api/ready`,
+  which alerts when the keyword `"status":"ready"` is **missing**. Not the
+  plain HTTP monitor: that one sends HEAD by default, which this route refuses
+  (405), and the free plan may not let it send GET.
+- **What that covers:** the whole way in (DNS, tunnel, Envoy, Nginx, backend)
+  and the database, which `/api/ready` asks with a `SELECT 1`. The answer
+  holds nothing about users, and needs no login.
+- If the address is behind a login of the tunnel's provider, let this one path
+  through, or the check only ever sees the login page.
+
+The PC being off at night is then an alert too. Pause the monitor for a
+planned one, or give it a maintenance window if the plan has them.
+
+The other way round, without a public address: Alertmanager calls a
+"dead man's switch" (healthchecks.io, free for 20 checks) every few minutes,
+and that service alerts when the calls stop. It notices the PC, not the tunnel,
+and is worth adding only if the beta stays closed for long.
 
 ## Start from scratch
 
