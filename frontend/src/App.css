@@ -33,6 +33,8 @@ h1 {
 h2,
 h3 {
   margin: 0;
+  /* No lone last word ("des", "1") on a narrow screen */
+  text-wrap: pretty;
 }
 
 h2 {
@@ -164,6 +166,7 @@ p {
 
   .app-header-setup > .link {
     display: inline-block;
+    min-width: 44px;
     min-height: 44px;
   }
 
@@ -324,6 +327,44 @@ button.link {
 button.link:hover:not(:disabled) {
   background: none;
   text-decoration: underline;
+}
+
+/* A text button next to a filled one (Save · Cancel) sits on its line,
+   not at the top of the row */
+.actions > button.link {
+  align-self: center;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+/* Phone: every field and button at least 44 px tall, for a thumb. Fields
+   were 40 px, buttons 42 px and text buttons 32 px. Early in the file, so
+   a rule further down that asks for more (search, 48 px) still wins. The
+   day's native input lies invisible over its words: it keeps their size. */
+@media (max-width: 30rem) {
+  button,
+  select,
+  input:not([type='checkbox'], [type='radio'], .day-input) {
+    min-height: 44px;
+  }
+
+  /* 44 px with the padding, not 44 px of text plus padding (62 px) */
+  input:not([type='checkbox'], [type='radio'], .day-input) {
+    box-sizing: border-box;
+  }
+
+  /* An entry's × in a list: as wide as it is tall */
+  .rows button.icon {
+    min-width: 44px;
+  }
+
+  .credit a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* Profile */
@@ -894,6 +935,13 @@ textarea {
   .weight-input {
     gap: 0.2rem;
   }
+
+  /* 44 px tall on a phone, as the inputs beside them: level with them */
+  /* (button.icon: .weight-input .icon further down would win a tie) */
+  .planned-row button.icon,
+  .weight-input button.icon {
+    margin-bottom: 0;
+  }
 }
 
 /* A weight field and its − / + buttons, sharing one grid cell */
@@ -1225,8 +1273,11 @@ button.chip[aria-pressed='true'] .chip-grams {
   font-size: 1.2rem;
 }
 
+/* 44 px tall with its padding, level with − and + (as content-box it was
+   62 px); 5.8rem is the width it had then */
 .stepper input {
-  width: 4.5rem;
+  box-sizing: border-box;
+  width: 5.8rem;
   min-height: 44px;
   text-align: center;
   font-family: var(--font-num);
@@ -1301,7 +1352,7 @@ button.chip[aria-pressed='true'] .chip-grams {
 
 .chip-row button.chip {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   max-width: 16rem;
 }
 
@@ -1619,7 +1670,7 @@ button.food-open:hover:not(:disabled) {
 
 .editor-head button.day-label,
 .editor-head button.day-label:hover:not(:disabled) {
-  min-height: 36px;
+  min-height: 44px;
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--muted);
@@ -1681,11 +1732,15 @@ button.icon.remove-block {
   background: var(--raised);
 }
 
+/* Start beside the day's name while the name keeps 8rem; else under it.
+   Kept beside, the long Romanian "Pornește antrenamentul" squeezed
+   "Picioare și abdomen" to a few letters a line */
 .plan-day .card-head {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .plan-day h3 {
+  flex: 1 1 8rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1977,6 +2032,7 @@ button.week-summary:hover:not(:disabled) {
 .week-summary .grow {
   display: flex;
   flex-direction: column;
+  text-wrap: pretty;
 }
 
 .week-head {
@@ -2131,6 +2187,22 @@ button.week-summary:hover:not(:disabled) {
   }
 }
 
+/* Phone: each column as wide as its own words; in equal thirds the
+   Romanian "Antrenamente" ran into "Seturi" */
+@media (max-width: 30rem) {
+  .week-stats {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+}
+
+/* The legend apart from the weekday names above it */
+.kcal-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 /* Volume by muscle: name, a bar against the largest, the value */
 .muscle-bars {
   display: flex;
@@ -2204,9 +2276,14 @@ button.week-summary:hover:not(:disabled) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* All four picks in view: on a phone the row scrolled and hid 2500 kcal
+   past the card's edge; now two by two there, one row on a desktop */
 .onboarding-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   margin: 0;
   padding: 0;
+  overflow: visible;
 }
 
 .onboarding-picks button.chip {
