@@ -1,11 +1,12 @@
 /**
  * What every end-to-end file needs: a fresh account, calls to the API as
- * that account, and deleting everything it created at the end. Not a test
+ * that account, choosing an exercise in the workout editor, and deleting
+ * everything it created at the end. Not a test
  * file itself (only *.e2e.ts are).
  */
 import { randomBytes } from 'node:crypto'
 import { expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 export const SHOTS = `${process.env.E2E_OUT ?? '/tmp/haki-e2e'}/screenshots`
 
@@ -83,4 +84,11 @@ export async function deleteEverything(page: Page): Promise<void> {
   expect(await ids(page, '/workouts')).toEqual([])
   expect(await ids(page, '/programs')).toEqual([])
   expect(await ids(page, '/exercises')).toEqual([])
+}
+
+/** In an exercise block of the workout editor: search, then one of yours. */
+export async function chooseExercise(block: Locator, name: string): Promise<void> {
+  await block.getByRole('searchbox').fill(name)
+  await block.getByRole('list', { name: 'Yours' }).getByRole('button', { name, exact: true }).click()
+  await expect(block.locator('.exercise-chosen')).toContainText(name)
 }

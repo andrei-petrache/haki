@@ -129,38 +129,73 @@ test('an exercise from the catalog in the workout editor: new, again, and a name
   await page.getByRole('button', { name: 'New workout' }).click()
   const blocks = page.locator('fieldset.exercise-block')
 
-  await blocks.nth(0).getByRole('button', { name: 'From the catalog' }).click()
-  await blocks.nth(0).getByLabel('Search the catalog').fill('bench press barbell medium')
-  await blocks.nth(0).getByRole('button', { name: 'Use Barbell Bench Press - Medium Grip', exact: true }).click()
+  // One search box: nothing of theirs yet, so the catalog, then "new"
+  await blocks.nth(0).getByRole('searchbox', { name: 'Exercise' }).fill('bench press barbell medium')
+  const catalog = (n: number) => blocks.nth(n).getByRole('list', { name: 'Catalog' })
+  await expect(blocks.nth(0).getByRole('button', { name: '+ New exercise "bench press barbell medium"' })).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/17-exercise-search-phone.png`, fullPage: true })
+  await catalog(0).getByRole('button', { name: /^Barbell Bench Press - Medium Grip/ }).click()
 
   await expect(blocks.nth(0).getByRole('status')).toHaveText(
     'Added "Barbell Bench Press - Medium Grip" to your exercises.',
   )
-  await expect(blocks.nth(0).locator('select').first().locator('option:checked')).toHaveText(
-    'Barbell Bench Press - Medium Grip',
-  )
+  await expect(blocks.nth(0).locator('.exercise-chosen')).toContainText('Barbell Bench Press - Medium Grip')
 
-  // The same pick on a second row reuses the copy
+  // The same search on a second row: now theirs, listed once, first
   await page.getByRole('button', { name: 'Add exercise' }).click()
-  await blocks.nth(1).getByRole('button', { name: 'From the catalog' }).click()
-  await blocks.nth(1).getByLabel('Search the catalog').fill('bench press barbell medium')
-  await blocks.nth(1).getByRole('button', { name: 'Use Barbell Bench Press - Medium Grip', exact: true }).click()
-  await expect(blocks.nth(1).getByRole('status')).toHaveText(
-    'Using "Barbell Bench Press - Medium Grip", already in your exercises.',
-  )
+  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).fill('bench press barbell medium')
+  await expect(blocks.nth(1).getByRole('list', { name: 'Yours' }).getByRole('button')).toHaveText([
+    'Barbell Bench Press - Medium Grip',
+  ])
+  await expect(catalog(1).getByRole('button', { name: /^Barbell Bench Press - Medium Grip/ })).toHaveCount(0)
 
   // One of the user's own, typed by hand after the editor opened: 409, and theirs is used
   const { status } = await api(page, 'POST', '/exercises', { name: 'Dumbbell Bench Press' })
   expect(status).toBe(201)
-  await blocks.nth(1).getByRole('button', { name: 'From the catalog' }).click()
-  await blocks.nth(1).getByLabel('Search the catalog').fill('dumbbell bench')
-  await blocks.nth(1).getByRole('button', { name: 'Use Dumbbell Bench Press', exact: true }).click()
+  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).fill('dumbbell bench')
+  await catalog(1).getByRole('button', { name: /^Dumbbell Bench Press/ }).click()
   await expect(blocks.nth(1).getByRole('status')).toHaveText(
     'You already have an exercise called "Dumbbell Bench Press": using yours.',
   )
-  await expect(blocks.nth(1).locator('select').first().locator('option:checked')).toHaveText(
-    'Dumbbell Bench Press',
-  )
+  await expect(blocks.nth(1).locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
+
+  // Change, then keep: the choice stays, and focus follows each step
+  const change = blocks.nth(1).getByRole('button', { name: 'Change the exercise Dumbbell Bench Press' })
+  await change.click()
+  await expect(blocks.nth(1).getByRole('searchbox', { name: 'Exercise' })).toBeFocused()
+  await blocks.nth(1).getByRole('button', { name: 'Keep Dumbbell Bench Press' }).click()
+  await expect(blocks.nth(1).locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
+  await expect(change).toBeFocused()
+
+  // Enter takes the only one of theirs that matches, without saving
+  await change.click()
+  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).fill('dumbbell bench')
+  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).press('Enter')
+  await expect(blocks.nth(1).locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible()
+
+  // Saved with nothing chosen: the block says so, next to its search
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  const empty = blocks.nth(2).getByRole('searchbox', { name: 'Exercise' })
+  await expect(empty).toHaveAccessibleDescription('Choose an exercise')
+  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
+
+  // A block removed: the one taking its place keeps its own (empty) search
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await blocks.nth(2).getByRole('searchbox', { name: 'Exercise' }).fill('E2E only in this block')
+  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
+  await expect(blocks).toHaveCount(3)
+  await expect(blocks.nth(2).getByRole('searchbox', { name: 'Exercise' })).toHaveValue('')
+  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
+
+  // Neither theirs nor in the catalog: a new one, only when picked
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await blocks.nth(2).getByRole('searchbox', { name: 'Exercise' }).fill('E2E Zercher hold')
+  await blocks.nth(2).getByRole('button', { name: '+ New exercise "E2E Zercher hold"' }).click()
+  await expect(blocks.nth(2).locator('.exercise-chosen')).toContainText('E2E Zercher hold (new: added when you save)')
+  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: `${SHOTS}/18-catalog-exercises-phone.png`, fullPage: true })
 

@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { SHOTS, api, chooseExercise, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -34,7 +34,7 @@ test.afterAll(async () => {
 test('a set typed, then another tab and a reload: the workout is still there', async () => {
   await tab('Workouts').click()
   await page.getByRole('button', { name: 'New workout' }).click()
-  await page.locator('fieldset.exercise-block select').first().selectOption({ label: 'E2E Squat' })
+  await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Squat')
   await firstRow().getByLabel('Weight (kg)', { exact: true }).fill('100')
   await firstRow().getByLabel('Reps', { exact: true }).fill('5')
   await page.getByRole('button', { name: 'Set 1 of exercise 1 done' }).click()
@@ -50,7 +50,7 @@ test('a set typed, then another tab and a reload: the workout is still there', a
   await page.reload()
   await tab('Workouts').click()
   await expect(firstRow().getByLabel('Reps', { exact: true })).toHaveValue('5')
-  await expect(page.locator('fieldset.exercise-block select').first()).toHaveValue(/\d+/)
+  await expect(page.locator('.exercise-chosen')).toContainText('E2E Squat')
   await page.screenshot({ path: `${SHOTS}/41-draft-kept-phone.png` })
 })
 
@@ -81,7 +81,7 @@ test('Discard drops it: a new workout starts blank', async () => {
 
 test('Save clears it: the tab opens on the list, not the editor', async () => {
   await page.getByRole('button', { name: 'New workout' }).click()
-  await page.locator('fieldset.exercise-block select').first().selectOption({ label: 'E2E Squat' })
+  await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Squat')
   await firstRow().getByLabel('Weight (kg)', { exact: true }).fill('90')
   await firstRow().getByLabel('Reps', { exact: true }).fill('8')
   await page.getByRole('button', { name: 'Save' }).click()

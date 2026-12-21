@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, signUp } from './helpers'
+import { SHOTS, api, chooseExercise, deleteEverything, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -92,7 +92,7 @@ test('the editor shows last time for an exercise, from the history', async () =>
   await tab('Today').click()
   await tab('Workouts').click()
   await page.getByRole('button', { name: 'New workout' }).click()
-  await page.locator('fieldset.exercise-block select').first().selectOption({ label: 'E2E Bench' })
+  await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Bench')
 
   // A new workout: the latest one with the exercise
   await expect(page.getByText(/^Last time \(.*8.*\): 5 × 70 kg$/)).toBeVisible()
@@ -127,7 +127,7 @@ test('the editor shows a record while typing, and takes it back', async () => {
   await tab('Workouts').click()
   await page.getByRole('button', { name: 'New workout' }).click()
   const block = page.locator('fieldset.exercise-block').first()
-  await block.locator('select').first().selectOption({ label: 'E2E Bench' })
+  await chooseExercise(block, 'E2E Bench')
 
   // The best so far is 5 x 70 kg
   await block.getByLabel('Reps').fill('5')

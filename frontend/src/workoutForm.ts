@@ -50,17 +50,17 @@ export function emptySet(): SetFields {
   return { reps: '', weight: '' }
 }
 
-/** A new exercise block: with an empty catalog, the only choice is a new name. */
-export function emptyExercise(catalog: Exercise[]): ExerciseFields {
+/** A new exercise block, nothing chosen yet: its search offers a new name. */
+export function emptyExercise(): ExerciseFields {
   return {
-    exercise: catalog.length === 0 ? NEW_EXERCISE : '',
+    exercise: '',
     newName: '',
     sets: [emptySet()],
   }
 }
 
-export function newWorkoutFields(today: string, catalog: Exercise[]): WorkoutFields {
-  return { performedOn: today, note: '', exercises: [emptyExercise(catalog)] }
+export function newWorkoutFields(today: string): WorkoutFields {
+  return { performedOn: today, note: '', exercises: [emptyExercise()] }
 }
 
 /** The editor prefilled with a saved workout, its weights shown in the unit. */

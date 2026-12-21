@@ -1,28 +1,9 @@
 import { useEffect, useState } from 'react'
-import {
-  ApiError,
-  CATALOG_PAGE_SIZE,
-  copyCatalogExercise,
-  describeError,
-  fetchExercises,
-  searchCatalogExercises,
-} from './api'
+import { CATALOG_PAGE_SIZE, describeError, searchCatalogExercises } from './api'
 import type { CatalogExercise, Exercise } from './api'
 import { catalogLanguage, catalogName, searchText } from './catalog'
+import { SEARCH_DELAY_MS, details, takeCatalogExercise } from './catalogExercise'
 import { useI18n } from './i18n/context'
-
-const SEARCH_DELAY_MS = 250
-
-/** The user's exercise with this name, as the API compares names: trimmed, any case. */
-function ownByName(own: Exercise[], name: string): Exercise | undefined {
-  const key = name.trim().toLowerCase()
-  return own.find((exercise) => exercise.name.trim().toLowerCase() === key)
-}
-
-/** What a catalog exercise is, in a few words: its main muscles and its equipment. */
-function details(item: CatalogExercise): string {
-  return [item.primary_muscles.join(', '), item.equipment].filter(Boolean).join(' · ')
-}
 
 /**
  * "From the catalog", under an exercise choice in the workout and program
@@ -72,28 +53,14 @@ export default function CatalogExercisePicker({
   }, [token, q, language, open])
 
   async function handlePick(item: CatalogExercise) {
-    const name = catalogName(item, locale)
     setNotice(null)
     setPicking(true)
     try {
-      const { item: exercise, created } = await copyCatalogExercise(token, item.id, language)
+      const { exercise, said } = await takeCatalogExercise(token, item, locale, own)
       onPick(exercise)
-      setNotice({
-        error: false,
-        text: t(created ? 'catalog.exerciseAdded' : 'catalog.exerciseExisting', { name: exercise.name }),
-      })
+      setNotice({ error: false, text: t(said, { name: exercise.name }) })
       setOpen(false)
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        // Theirs has the name: use it. Look again if the editor's list is older.
-        const mine = ownByName(own, name) ?? ownByName(await fetchExercises(token).catch(() => []), name)
-        if (mine) {
-          onPick(mine)
-          setNotice({ error: false, text: t('catalog.exerciseTaken', { name: mine.name }) })
-          setOpen(false)
-          return
-        }
-      }
       setNotice({ error: true, text: describeError(err) })
     } finally {
       setPicking(false)

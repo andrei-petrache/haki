@@ -39,7 +39,7 @@ function newBlock(name: string): ExerciseFields {
 
 describe('new and prefilled fields', () => {
   it('starts on the given day with one empty exercise to choose', () => {
-    const fields = newWorkoutFields('2026-11-02', CATALOG)
+    const fields = newWorkoutFields('2026-11-02')
 
     expect(fields.performedOn).toBe('2026-11-02')
     expect(fields.exercises).toEqual([
@@ -47,8 +47,8 @@ describe('new and prefilled fields', () => {
     ])
   })
 
-  it('goes straight to a new name when the catalog is empty', () => {
-    expect(emptyExercise([]).exercise).toBe(NEW_EXERCISE)
+  it('starts a block with nothing chosen, even with no exercises yet', () => {
+    expect(emptyExercise().exercise).toBe('')
   })
 
   it('prefills weights with String(), which a number input accepts', () => {

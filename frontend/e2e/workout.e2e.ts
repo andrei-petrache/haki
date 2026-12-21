@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { SHOTS, api, chooseExercise, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -138,7 +138,7 @@ test('the day is words under the title, not a native field, and the picker moves
 
 test('a new workout: blank rows suggest last time, a tick takes it, an untick gives it back', async () => {
   await page.getByRole('button', { name: 'New workout' }).click()
-  await page.locator('fieldset.exercise-block select').first().selectOption({ label: 'E2E Bench' })
+  await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Bench')
   const first = rows().nth(0)
   const weight = first.getByLabel('Weight (kg)', { exact: true })
   const reps = first.getByLabel('Reps', { exact: true })
