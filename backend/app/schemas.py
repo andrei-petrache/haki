@@ -523,11 +523,23 @@ class WorkoutStartIn(BaseModel):
     performed_on: PerformedOn
 
 
+# Grams of a food in one entry, when it is logged and when it is edited
+EntryGrams = Annotated[float, Field(gt=0, le=5000)]
+
+
 class MealEntryIn(BaseModel):
     food_id: DbId
     eaten_on: date
     meal_type: MealType
-    grams: float = Field(gt=0, le=5000)
+    grams: EntryGrams
+
+
+class MealEntryUpdateIn(BaseModel):
+    """A logged food's new amount and meal. Its food and day stay as they
+    are: other fields in the body are ignored."""
+
+    grams: EntryGrams
+    meal_type: MealType
 
 
 QuickName = Annotated[
