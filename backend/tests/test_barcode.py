@@ -47,6 +47,8 @@ def enabled(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setattr(barcode, "per_user", barcode.PerMinute(30))
     monkeypatch.setattr(barcode, "toward_off", barcode.PerMinute(45))
     monkeypatch.setattr(barcode, "not_found", barcode.NotFound())
+    slots = threading.BoundedSemaphore(barcode.CALLS_AT_ONCE)
+    monkeypatch.setattr(barcode, "off_slots", slots)
     yield
 
 
@@ -260,6 +262,55 @@ def test_past_the_cap_on_calls_open_food_facts_is_not_asked(
     else:
         assert response.status_code == 503
         assert response.json()["code"] == "barcode_unavailable"
+
+
+@pytest.mark.parametrize("cached", [False, True])
+def test_with_every_slot_taken_a_lookup_is_answered_without_a_call(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    off: list[str],
+    session: Session,
+    cached: bool,
+) -> None:
+    if cached:
+        old = datetime.now(UTC) - timedelta(days=40)
+        session.add(barcode.to_row("0" + EAN13, PRODUCT, old))
+        session.commit()
+    for _ in range(barcode.CALLS_AT_ONCE):  # as many calls under way
+        assert barcode.off_slots.acquire(blocking=False)
+
+    refused = look_up(client, auth_headers, EAN13)
+
+    if cached:
+        assert refused.status_code == 200 and refused.json()["stale"] is True
+    else:
+        assert refused.status_code == 503
+        assert refused.json()["code"] == "barcode_unavailable"
+    assert off == []
+    assert barcode.toward_off.events == {}  # not counted as a call
+    assert "0" + EAN13 not in barcode.not_found
+    barcode.off_slots.release()  # one call ends: the same code is asked for
+    assert look_up(client, auth_headers, EAN13).json()["stale"] is False
+    assert off == [EAN13]
+
+
+@pytest.mark.parametrize("calls_a_minute", [0, 45])
+def test_a_failed_or_capped_call_gives_its_slot_back(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    calls_a_minute: int,
+) -> None:
+    def down(code: str) -> None:
+        raise barcode.OffUnavailable("timeout")
+
+    monkeypatch.setattr(barcode, "fetch_off", down)
+    monkeypatch.setattr(barcode, "toward_off", barcode.PerMinute(calls_a_minute))
+
+    look_up(client, auth_headers, EAN13)
+
+    for _ in range(barcode.CALLS_AT_ONCE):
+        assert barcode.off_slots.acquire(blocking=False)
 
 
 def test_the_memory_of_unknown_codes_keeps_the_newest_10_000() -> None:
