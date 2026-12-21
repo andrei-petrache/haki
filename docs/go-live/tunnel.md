@@ -20,15 +20,12 @@ no environment uses. It takes all of steps 1 to 6 to change that.
 2. **The name.** Choose it once. A phone ties the installed app, the sign-in
    and entries not yet sent to the exact address; after a change everyone
    installs and signs in again, and unsent entries are lost.
-3. **Who may sign up.** With a public address, anyone who finds it can create
-   an account. The tunnel does not limit that.
+3. **Who may sign up.** Today anyone who reaches the app can create an
+   account, and the tunnel does not change that. Decide how sign-up is closed
+   to people you did not invite; it must work before step 6.
 
-**Before step 6, whatever you choose:** the privacy policy is approved and
-names Cloudflare, and version 2 of the health-data consent is in prod. The
-present consent says Haki "shows it to no one else", which stops being true
-the moment traffic passes through Cloudflare. The list of what must be ready
-before other people use the app is in the legal drafts
-(`docs/legal/README.md`, pull request #315).
+Steps 1 to 5 open nothing. **Step 6 does, and starts with a checklist:** do not
+go past it with a box unticked.
 
 ## What it costs
 
@@ -50,7 +47,8 @@ no name servers to set. Browsers open every `.app` address over HTTPS only.
 
 ## Step by step
 
-You do steps 1, 2, 3, 5 and 6. Claude prepares step 4.
+You do steps 1, 2, 3, 5 and 6. Claude prepares step 4. Each step ends with how
+to undo it.
 
 ### 1. Account and domain (costs money)
 
@@ -60,6 +58,9 @@ You do steps 1, 2, 3, 5 and 6. Claude prepares step 4.
    app's traffic.
 3. In **Register domains**, search the name, **Purchase**, pay. Confirm the
    e-mail that follows, or the domain is suspended. It renews by itself.
+
+**Undo:** in **Manage Domains**, turn off **Auto-renew**, at least 30 days
+before the year ends. The year already paid is not refunded.
 
 ### 2. Create the tunnel (nothing is public yet)
 
@@ -79,6 +80,9 @@ You do steps 1, 2, 3, 5 and 6. Claude prepares step 4.
    It answers `secret/haki-tunnel created`. Do this before step 4: without the
    Secret `cloudflared` does not start, and the promotion never finishes.
 
+**Undo:** delete the tunnel in the dashboard, then
+`kubectl --context kind-haki -n haki delete secret haki-tunnel`.
+
 ### 3. Allow the new kind of object
 
 ArgoCD refuses kinds that are not on prod's list, and the tunnel brings one:
@@ -97,22 +101,42 @@ folder:
 kubectl --context kind-haki apply -f k8s/argocd/project-prod.yaml
 ```
 
+**Check:** this prints one line with `NetworkPolicy`; nothing printed means the
+change is not in the cluster, so do not go on to step 4:
+
+```bash
+kubectl --context kind-haki -n argocd get appproject haki-prod -o yaml | grep 'kind: NetworkPolicy'
+```
+
+**Undo:** it does nothing by itself and may stay. To take it back, a pull
+request removes the line, and you run the same `apply` again.
+
 ### 4. The pull request that switches it on
 
-Ask Claude for it. It contains:
+Ask Claude for it. It contains three edits:
 
-- `k8s/overlays/prod/kustomization.yaml`: `- ../../components/tunnel` under
-  `components:`;
-- `k8s/components/tunnel/kustomization.yaml`: the real address instead of
-  `https://haki.example.com`;
-- `k8s/scripts/check-manifests.sh`: the rule that refuses the tunnel in an
-  overlay now allows it in prod only. Another rule there already refuses the
-  placeholder address.
+1. `k8s/overlays/prod/kustomization.yaml`: `- ../../components/tunnel` under
+   `components:`;
+2. `k8s/scripts/check-manifests.sh`: `tunnel_overlay=k8s/overlays/prod`
+   instead of `tunnel_overlay=""`, which lets prod, and only prod, have it;
+3. `k8s/components/tunnel/kustomization.yaml`: the real address instead of
+   `https://haki.example.com`. The checks refuse the placeholder.
 
-You merge it, then run **Promote to prod** as always. Afterwards
-`kubectl --context kind-haki -n haki get pods` shows `haki-cloudflared` with
-`1/1`, and the dashboard shows the tunnel as healthy. **Still nothing is
-public:** the tunnel has no address yet.
+CI rehearses these edits on every pull request
+(`k8s/scripts/check-tunnel-switch-on.sh`), so they are known to pass.
+
+**The project is public, so this pull request makes the address public too,**
+before the app is there. Nobody can open it until step 6, but from then on
+expect strangers to try it: that is why sign-up must be closed first.
+
+You merge it, then run **Promote to prod** as always.
+
+**Check:** `kubectl --context kind-haki -n haki get pods` shows
+`haki-cloudflared` with `1/1`, and the dashboard shows the tunnel as healthy.
+**Still nothing is public:** the tunnel has no address yet.
+
+**Undo:** "For good", below. The published address cannot be taken back out of
+the project's history.
 
 ### 5. Settings before the first visitor
 
@@ -130,9 +154,34 @@ Add **HSTS** (same page as the first) only after a good week: 1 month, no
 subdomains, no preload. It makes browsers refuse `http://` for that long, even
 if you change your mind.
 
+**Undo:** set each one back in the same place. Only HSTS cannot be undone at
+once: browsers remember it for the month.
+
 ### 6. Open the door
 
-**Networking → Tunnels → haki-prod → Routes → Add route → Published
+Every box, on the same day, before the route:
+
+- [ ] **Privacy policy** approved by you, shown in the app, and naming
+      Cloudflare (`docs/legal/README.md`).
+- [ ] **Health-data consent, version 2,** in prod. Version 1 says Haki "shows
+      it to no one else", which is no longer true once traffic passes through
+      Cloudflare.
+- [ ] **HTTPS:** Always Use HTTPS is on (step 5). Passwords must never travel
+      over plain `http://`.
+- [ ] **Sign-up closed:** you decided how, it is in prod, and you tried it:
+      someone without an invitation cannot create an account.
+- [ ] **No search words in the logs** (`fix/log-privacy`), in prod.
+- [ ] **Logging out logs out every tab,** in prod. Since #326 a login lasts
+      days, not 30 minutes, so a tab left open matters more.
+- [ ] **The nightly backup works:** this prints last night's date:
+      `kubectl --context kind-haki -n haki get cronjob haki-backup -o jsonpath='{.status.lastSuccessfulTime}{"\n"}'`
+- [ ] **Alerts reach you** (#325): a test alert arrived on your phone.
+
+"In prod" means promoted, not only merged: ask Claude to check each one
+against the commit prod runs. The rest of the list for opening to other people
+is in `docs/legal/README.md`, section 2, the rows marked "Before the beta".
+
+Then: **Networking → Tunnels → haki-prod → Routes → Add route → Published
 application**: pick the domain (and a subdomain, one level at most), and as
 **Service URL**:
 
@@ -140,7 +189,10 @@ application**: pick the domain (and a subdomain, one level at most), and as
 http://envoy-haki-haki-0a8a4d78.envoy-gateway-system.svc.cluster.local:80
 ```
 
-Select **Add route**. **From this moment the app is public.**
+Select **Add route**. **From this moment the app is public.** Do the checks
+below at once.
+
+**Undo:** delete the route ("Switch it off at once").
 
 ## Check that it works
 
@@ -180,10 +232,31 @@ number of `cloudflared` pods, exactly so that this works.
 step 2.3 with the new token, and restart it:
 `kubectl --context kind-haki -n haki delete pod -l app.kubernetes.io/name=haki-cloudflared`.
 
-**For good:** delete the route and the tunnel, turn off the domain's renewal,
-and ask Claude for the pull request that takes the component out of prod.
-Prod never deletes on its own, so the Deployment and the NetworkPolicy are
-then deleted by hand.
+### Before a rollback
+
+**If prod must go back to a commit from before the tunnel, switch the tunnel
+off first** (the second row above). A rollback deletes nothing in prod, so
+`cloudflared` would keep running and bringing visitors in, while the rules that
+tell their addresses apart are gone: everyone shares one login limit, and one
+person's wrong passwords lock everyone out.
+
+1. `kubectl --context kind-haki -n haki scale deployment/haki-cloudflared --replicas=0`
+2. The rollback, through **Promote to prod**.
+3. The app stays off the internet. Turn the tunnel back on (`--replicas=1`)
+   only after promoting a commit that has the tunnel again.
+
+A rollback to a commit that already has the tunnel needs none of this.
+
+### For good
+
+In this order, for the same reason:
+
+1. Delete the route, and scale to 0 as above.
+2. Ask Claude for the pull request that takes the component out of prod, and
+   promote it.
+3. Prod never deletes on its own, so delete what is left by hand:
+   `kubectl --context kind-haki -n haki delete deployment/haki-cloudflared networkpolicy/haki-cloudflared secret/haki-tunnel`
+4. Delete the tunnel in the dashboard and turn off the domain's renewal.
 
 ## What Cloudflare can see
 
@@ -216,9 +289,9 @@ What its documents say:
   suspension clauses read the same in it.
 
 **For the privacy policy:** name Cloudflare as a processor through which all
-traffic passes decrypted, and the transfer outside the EU (the drafts in #315
-have the row ready, marked "not live yet"). Accept its data agreement and
-publish consent version 2 **before** the tunnel opens, not after.
+traffic passes decrypted, and the transfer outside the EU (the drafts in
+`docs/legal/` have the row ready, marked "not live yet"). Both come before the
+opening, on the checklist of step 6.
 
 ## IP addresses in our logs
 
@@ -230,13 +303,22 @@ from inside the cluster. **With it they hold every visitor's real address:**
 | Envoy (its default log) | yes, next to the time, path and browser |
 | Nginx | yes, the same, and which addresses hit the login limit |
 | Backend | no (it sees Nginx's) |
-| `cloudflared` | not expected: tunnel events and errors at level `info`. `debug` writes requests with their headers, and the checks refuse it |
+| `cloudflared`, on the PC | not expected: tunnel events and errors at level `info`. `debug` writes requests with their headers, and the checks refuse it |
+| `cloudflared`'s live stream, in Cloudflare's dashboard | **yes, with the headers of every request, sign-in tokens included,** while someone watches it |
 | Database, Prometheus | no |
 
-On 22 December 2026 the path in these logs also includes what was typed in the
+**The live stream** has its own level, `debug` unless the viewer picks another,
+whatever ours is. Only someone who may edit the tunnel in your Cloudflare
+account can open it; read-only roles cannot. `cloudflared` has no documented
+setting that turns it off (ours, `TUNNEL_MANAGEMENT_DIAGNOSTICS`, covers only
+profiles and metrics). So keep two-factor authentication on, invite nobody into
+the account, and do not open the stream to look around: it shows other people's
+sign-in tokens. We store nothing from it.
+
+On 22 December 2026 the path in Envoy's and Nginx's logs also includes what was typed in the
 food and exercise search, next to the address. A separate change (branch
-`fix/log-privacy`) takes that out; **it must be in prod before step 6**.
-Passwords and sign-in tokens are not in the logs above, and reset links keep
+`fix/log-privacy`) takes that out; it is on the checklist of step 6.
+Passwords and sign-in tokens are not in the logs on the PC, and reset links keep
 their token after `#`, which browsers never send.
 
 Nothing collects these logs elsewhere. Kubernetes keeps, per container, at most
@@ -299,7 +381,7 @@ the single address.
 | Cloudflare quick tunnel | 0 | Cloudflare | No: a new random name at every start, for tests only by its documentation |
 | ngrok, free | 0 | ngrok | No: 1 GB and 20,000 requests a month, and a warning page before the app |
 | Open a port on the router | about $8–14 a year | Only the PC | No: shows the home address, takes attacks directly, and many providers do not give a public address |
-| Rented server (e.g. Hetzner) | from 5.49 EUR a month + VAT | The server's company, in principle | The step after the beta: does not depend on the home PC |
+| Rented server (e.g. Hetzner) | 5.49 EUR a month + VAT for the smallest (1 GB of memory; sold out when checked). Haki with its cluster needs a larger one, which costs more | The server's company, in principle | The step after the beta: does not depend on the home PC |
 
 ## Sources
 
@@ -308,6 +390,8 @@ Read on 22 December 2026.
 - Tunnel: [create](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/),
   [token](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/),
   [ports](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-with-firewall/),
+  [live log stream](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/monitor-tunnels/logs/)
+  and [what `debug` writes](https://github.com/cloudflare/cloudflared/blob/2026.12.2/proxy/logger.go),
   [free plan](https://www.cloudflare.com/plans/zero-trust-services/),
   [quick tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
 - Settings: [visitor headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/),
@@ -322,9 +406,10 @@ Read on 22 December 2026.
   [data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/),
   [privacy policy](https://www.cloudflare.com/privacypolicy/)
 - Domains: [registering](https://developers.cloudflare.com/registrar/get-started/register-domain/),
+  [renewal and refunds](https://developers.cloudflare.com/registrar/faq/),
   [price list (unofficial, 21 December 2026)](https://cfdomainpricing.com/),
   [RoTLD's yearly fee](https://rotld.ro/static/media/uploads/anunt_introducere_serviciu_mentenanta_anuala.pdf)
 - Alternatives: [Tailscale Funnel](https://tailscale.com/kb/1223/funnel),
   [Tailscale plans](https://tailscale.com/pricing),
   [ngrok's free plan](https://ngrok.com/docs/pricing-limits/free-plan-limits/),
-  [Hetzner Cloud](https://www.hetzner.com/cloud/)
+  [Hetzner Cloud](https://www.hetzner.com/cloud/regular-performance/)

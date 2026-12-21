@@ -68,7 +68,9 @@ fixed commit of datreeio/CRDs-catalog. It also checks that PostgreSQL runs the
 image pinned in `compose.yaml`, that the app images are pinned to a full
 commit SHA, and that each overlay's frontend proxies to the backend of its
 own namespace. `components/tunnel` is in no overlay (an overlay that lists it
-fails), so it is checked on a temporary copy of prod's. It needs kustomize,
+fails), so it is checked on a temporary copy of prod's;
+`scripts/check-tunnel-switch-on.sh` rehearses the pull request that would
+switch it on. It needs kustomize,
 kubeconform and mikefarah/yq, at the
 versions in `scripts/install-tools.sh`. CI runs it in the `manifests` job.
 
@@ -378,6 +380,15 @@ hook); then the way back is a commit of `main` with a rollback pin (below,
 "Roll back staging after a migration"): the app images step back, the
 migration image stays, so the promotion migrates nothing. Staging runs it
 first, and it is then promoted like any other commit.
+
+**Once the Cloudflare Tunnel is on: switch it off before a rollback to a
+commit from before it.** Prod prunes nothing, so `cloudflared` would keep
+bringing visitors in while the Gateway goes back to rules that do not know
+their addresses: everyone shares one login limit, and one person's wrong
+passwords lock everyone out. First
+`kubectl --context kind-haki -n haki scale deployment/haki-cloudflared --replicas=0`,
+then the rollback; back to `--replicas=1` only after a promotion that has the
+tunnel again (`docs/go-live/tunnel.md`, "Before a rollback").
 
 ### Roll back staging
 
