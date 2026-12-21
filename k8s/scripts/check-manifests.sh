@@ -265,16 +265,21 @@ for overlay in k8s/overlays/*/; do
   [[ "$(yq -N 'select(.metadata.annotations["argocd.argoproj.io/hook"] == "PreSync")
     | .metadata.name' <<<"$rendered")" == "" ]] \
     || fail "$overlay: no PreSync hooks"
-  # The catalog import: a PostSync hook (after the migration and a healthy
-  # backend) on the migration's image, with no TTL and only the database
-  # settings, in every overlay.
+  # Nor PostSync: anything after the last wave makes ArgoCD wait for the
+  # nightly backup's health, and a failed backup would fail the sync
+  [[ "$(yq -N 'select(.metadata.annotations["argocd.argoproj.io/hook"] == "PostSync")
+    | .metadata.name' <<<"$rendered")" == "" ]] \
+    || fail "$overlay: no PostSync hooks (the backup's CronJob must be last)"
+  # The catalog import: a Sync hook (after the migration and a healthy
+  # backend, see the waves below) on the migration's image, with no TTL and
+  # only the database settings, in every overlay.
   import="$(yq -N 'select(.kind == "Job" and .metadata.name == "haki-catalog-import")' <<<"$rendered")"
   [[ -n "$import" ]] || fail "$overlay: haki-catalog-import is missing"
   got="$(yq -N '[.metadata.annotations["argocd.argoproj.io/hook"],
      .metadata.annotations["argocd.argoproj.io/hook-delete-policy"],
      (.spec.ttlSecondsAfterFinished // "no-ttl"),
      (.spec.template.spec.containers[0].command | join(" "))] | join(" ")' <<<"$import")"
-  [[ "$got" == "PostSync BeforeHookCreation no-ttl python -m app.catalog_import" ]]     || fail "$overlay: haki-catalog-import must be a PostSync hook with BeforeHookCreation, no TTL, running python -m app.catalog_import (got '$got')"
+  [[ "$got" == "Sync BeforeHookCreation no-ttl python -m app.catalog_import" ]]     || fail "$overlay: haki-catalog-import must be a Sync hook with BeforeHookCreation, no TTL, running python -m app.catalog_import (got '$got')"
   # By name in the file too: rendered, the two match whenever the tags do,
   # and they differ only during a rollback pin
   [[ "$(yq -N '.spec.template.spec.containers[0].image' k8s/base/catalog-import-job.yaml)" == "haki-migrate"     && "$(yq -N '.spec.template.spec.containers[0].image' <<<"$import")" == "$job_image" ]]     || fail "$overlay: haki-catalog-import must run the migration's image (haki-migrate, $job_image)"
@@ -288,7 +293,7 @@ for overlay in k8s/overlays/*/; do
       || fail "$overlay: the $kind must carry sync-options Prune=false,Delete=false"
   done <<<$'Namespace\nStatefulSet'
   # Waves in phase order: config, database, migrations, backend, frontend,
-  # gateway. Every resource has one.
+  # gateway, catalog import, backup (last and alone). Every resource has one.
   waves="$(yq -N '.kind + "/" + .metadata.name + "=" +
     (.metadata.annotations["argocd.argoproj.io/sync-wave"] // "none")' <<<"$rendered")"
   expected_waves="$(cat <<'EOF'
@@ -296,7 +301,7 @@ Namespace=-2
 ConfigMap=-2
 Service/haki-db=-1
 StatefulSet=-1
-Job=0
+Job/haki-migrate=0
 Service/haki-backend=1
 Deployment/haki-backend=1
 Service/haki-frontend=2
@@ -305,7 +310,8 @@ EnvoyProxy=3
 Gateway=3
 HTTPRoute=3
 ClientTrafficPolicy=3
-CronJob=3
+Job/haki-catalog-import=4
+CronJob=5
 EOF
 )"
   while IFS= read -r line; do
