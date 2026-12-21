@@ -3,13 +3,14 @@
  * horizontal scroll anywhere, and a full-page screenshot of each
  * (9x-phone-<screen>-<en|ro>.png) to look over. A few forms are also shot
  * with the screen a keyboard leaves (390 × 480), to see that their buttons
- * stay in reach. One account for the whole file: sign-ups are rate limited.
+ * stay in reach. One account for the file, made in beforeAll: sign-ups are
+ * rate limited. No serial mode: each test starts from the top on its own, so
+ * a failure in English still lets the Romanian walk run (Playwright starts a
+ * fresh worker, and beforeAll makes a fresh account, after a failed test).
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { SHOTS, api, signUp } from './helpers'
-
-test.describe.configure({ mode: 'serial' })
 
 type Lang = 'en' | 'ro'
 
@@ -41,27 +42,40 @@ const TEXT = {
   },
 } as const
 
+// The logged-in page, signed up and seeded once in beforeAll
 let page: Page
 
 function tab(index: number): Locator {
   return page.getByRole('navigation').getByRole('button').nth(index)
 }
 
-async function switchLanguage(lang: Lang) {
+async function switchLanguage(page: Page, lang: Lang) {
   await page.evaluate((value) => localStorage.setItem('haki_locale', value), lang)
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', lang)
 }
 
 /**
- * The page as it stands: a screenshot; no horizontal scroll; every visible
+ * The page as it stands, once the caller has waited for something only the
+ * loaded screen has: a screenshot; no horizontal scroll; every visible
  * control at least 44 px tall, for a thumb, and a one-line field no taller
  * than 52 px; no control past the screen's right edge, unless it sits in a
- * row made to scroll sideways (recent foods). Soft, so one finding does
- * not hide the screens after it.
+ * row made to scroll sideways (recent foods). Soft, so one finding does not
+ * hide the rest of the screens in the same test.
  */
-async function check(name: string, lang: Lang, options: { fullPage?: boolean } = {}) {
-  await page.screenshot({ path: `${SHOTS}/${name}-${lang}.png`, fullPage: options.fullPage ?? true })
+async function check(page: Page, name: string, lang: Lang, options: { fullPage?: boolean } = {}) {
+  // Text measured and drawn in its real font, not the fallback
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  const fullPage = options.fullPage ?? true
+  await page.screenshot({
+    path: `${SHOTS}/${name}-${lang}.png`,
+    fullPage,
+    // The fixed bottom tabs would land mid-page in a full-page shot, over
+    // what is under them
+    style: fullPage ? 'nav { visibility: hidden !important; }' : undefined,
+  })
   const found = await page.evaluate(() => {
     const describe = (el: Element) => {
       const text = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '')
@@ -98,10 +112,10 @@ async function check(name: string, lang: Lang, options: { fullPage?: boolean } =
 }
 
 /** The same screen with a keyboard up: the focused field and its form's buttons. */
-async function checkWithKeyboard(name: string, lang: Lang, field: Locator) {
+async function checkWithKeyboard(page: Page, name: string, lang: Lang, field: Locator) {
   await page.setViewportSize(KEYBOARD)
   await field.focus()
-  await check(`${name}-keyboard`, lang, { fullPage: false })
+  await check(page, `${name}-keyboard`, lang, { fullPage: false })
   await page.setViewportSize(PHONE)
 }
 
@@ -170,34 +184,42 @@ async function seed() {
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({ viewport: PHONE, locale: 'en-US' })
   page.on('dialog', (dialog) => void dialog.dismiss())
+  await signUp(page)
+  await seed()
 })
 
 test.afterAll(async () => {
   await page.close()
 })
 
-test('auth: log in and sign up, in both languages', async () => {
-  await page.goto('/')
+test('auth: log in and sign up, in both languages', async ({ browser }) => {
+  // A page of its own, never logged in
+  const loggedOut = await browser.newPage({ viewport: PHONE, locale: 'en-US' })
+  await loggedOut.goto('/')
   for (const lang of ['en', 'ro'] as const) {
-    await switchLanguage(lang)
-    await check('90-phone-login', lang)
-    await checkWithKeyboard('90-phone-login', lang, page.locator('input[type="password"]'))
-    await page.getByRole('button', { name: TEXT[lang].toSignUp }).click()
-    await check('90-phone-signup', lang)
+    await switchLanguage(loggedOut, lang)
+    const password = loggedOut.locator('input[type="password"]')
+    await expect(password).toBeVisible()
+    await check(loggedOut, '90-phone-login', lang)
+    await checkWithKeyboard(loggedOut, '90-phone-login', lang, password)
+    const toSignUp = loggedOut.getByRole('button', { name: TEXT[lang].toSignUp })
+    await toSignUp.click()
+    await expect(toSignUp).toHaveCount(0)
+    await check(loggedOut, '90-phone-signup', lang)
+    await loggedOut.reload()
   }
-  await switchLanguage('en')
+  await loggedOut.close()
 })
 
 test('the first-run setup, every step, in both languages', async () => {
-  await signUp(page)
-  await seed()
+  await page.goto('/')
   for (const lang of ['en', 'ro'] as const) {
-    await switchLanguage(lang)
+    await switchLanguage(page, lang)
     for (const step of ['units', 'target', 'food', 'workout']) {
       await page.evaluate((value) => sessionStorage.setItem('haki_onboarding', value), step)
       await page.reload()
       await expect(page.locator('section.onboarding')).toBeVisible()
-      await check(`91-phone-setup-${step}`, lang)
+      await check(page, `91-phone-setup-${step}`, lang)
       if (step === 'target') {
         // Every daily target in view, none scrolled past the card's edge
         const card = (await page.locator('section.onboarding').boundingBox())!
@@ -211,54 +233,57 @@ test('the first-run setup, every step, in both languages', async () => {
     await page.reload()
     await expect(page.locator('section.onboarding')).toHaveCount(0)
   }
-  await switchLanguage('en')
 })
 
 for (const lang of ['en', 'ro'] as const) {
   test(`every screen in ${lang === 'en' ? 'English' : 'Romanian'}`, async () => {
     test.slow()
-    await switchLanguage(lang)
+    await page.goto('/')
+    await switchLanguage(page, lang)
     const text = TEXT[lang]
 
     // Today, its entries, the edit form, the week
     await tab(0).click()
     await expect(page.locator('section.summary')).toBeVisible()
-    await check('92-phone-today', lang)
-    const breakfast = page.locator('button.meal-line').first()
-    if (await breakfast.isVisible()) await breakfast.click()
+    // The day's meals loaded: each one either folded to a line or open
+    await expect(page.locator('button.meal-line, section.meal').first()).toBeVisible()
+    await check(page, '92-phone-today', lang)
+    if ((await page.locator('section.meal').count()) === 0) await page.locator('button.meal-line').first().click()
     await page.locator('section.meal button.entry-open').first().click()
     await expect(page.locator('section.meal form')).toBeVisible()
-    await check('92-phone-today-edit', lang)
-    await checkWithKeyboard('92-phone-today-edit', lang, page.locator('section.meal form input').first())
+    await check(page, '92-phone-today-edit', lang)
+    await checkWithKeyboard(page, '92-phone-today-edit', lang, page.locator('section.meal form input').first())
     await page.keyboard.press('Escape')
     await page.locator('button.week-summary').click()
     await expect(page.locator('.week-hero')).toBeVisible()
-    await check('92-phone-week', lang)
+    await check(page, '92-phone-week', lang)
 
     // Foods: one's own, a new one, the catalog
     await tab(1).click()
-    await check('93-phone-foods', lang)
+    await expect(page.locator('.foods-card').getByText('Chicken breast, grilled, skinless')).toBeVisible()
+    await check(page, '93-phone-foods', lang)
     await page.getByRole('button', { name: text.newFood }).click()
-    await check('93-phone-foods-new', lang)
-    await checkWithKeyboard('93-phone-foods-new', lang, page.locator('form input').first())
+    await expect(page.locator('.foods-card .panel form')).toBeVisible()
+    await check(page, '93-phone-foods-new', lang)
+    await checkWithKeyboard(page, '93-phone-foods-new', lang, page.locator('form input').first())
     await tab(0).click()
     await tab(1).click()
     await page.getByRole('button', { name: text.fromCatalog }).click()
     await page.getByLabel(text.searchCatalog).fill('chicken')
     await expect(page.locator('.catalog-picker li').first()).toBeVisible()
-    await check('93-phone-foods-catalog', lang)
+    await check(page, '93-phone-foods-catalog', lang)
 
     // Workouts: the list, one, its editor, and a draft kept
     await tab(2).click()
     await expect(page.locator('.workout-card').first()).toBeVisible()
-    await check('94-phone-workouts', lang)
+    await check(page, '94-phone-workouts', lang)
     await page.locator('.workout-card').first().click()
     await page.getByRole('button', { name: text.edit, exact: true }).waitFor()
-    await check('94-phone-workout-detail', lang)
+    await check(page, '94-phone-workout-detail', lang)
     await page.getByRole('button', { name: text.edit, exact: true }).click()
     await expect(page.locator('fieldset.exercise-block').first()).toBeVisible()
-    await check('94-phone-workout-edit', lang)
-    await checkWithKeyboard('94-phone-workout-edit', lang, page.locator('.set-row input').first())
+    await check(page, '94-phone-workout-edit', lang)
+    await checkWithKeyboard(page, '94-phone-workout-edit', lang, page.locator('.set-row input').first())
     await tab(0).click()
     await tab(2).click()
     await page.getByRole('button', { name: text.newWorkout }).click()
@@ -269,27 +294,29 @@ for (const lang of ['en', 'ro'] as const) {
     await tab(0).click()
     await tab(2).click()
     await expect(block).toBeVisible()
-    await check('94-phone-workout-draft', lang)
+    await check(page, '94-phone-workout-draft', lang)
     await page.getByRole('button', { name: text.discard, exact: true }).last().click()
 
     // Programs: the list, one, its editor
     await tab(3).click()
     await expect(page.locator('.workout-card').first()).toBeVisible()
-    await check('95-phone-programs', lang)
+    await check(page, '95-phone-programs', lang)
     await page.locator('.workout-card').first().click()
     await page.getByRole('button', { name: text.edit, exact: true }).waitFor()
-    await check('95-phone-program-detail', lang)
+    await check(page, '95-phone-program-detail', lang)
     await page.getByRole('button', { name: text.edit, exact: true }).click()
     await expect(page.locator('fieldset.exercise-block').first()).toBeVisible()
-    await check('95-phone-program-editor', lang)
-    await checkWithKeyboard('95-phone-program-editor', lang, page.locator('fieldset.exercise-block input').first())
+    await check(page, '95-phone-program-editor', lang)
+    await checkWithKeyboard(page, '95-phone-program-editor', lang, page.locator('fieldset.exercise-block input').first())
 
     // Profile and credits
     await tab(4).click()
-    await check('96-phone-profile', lang)
+    await expect(page.locator('.profile-email')).not.toBeEmpty()
+    await expect(page.locator('.profile-target .profile-number')).toHaveText('2200')
+    await check(page, '96-phone-profile', lang)
     await page.getByRole('button', { name: text.credits }).click()
-    await expect(page.locator('.credit').first()).toBeVisible()
-    await check('96-phone-credits', lang)
+    await expect(page.locator('.credit')).toHaveCount(3)
+    await check(page, '96-phone-credits', lang)
     await tab(0).click()
   })
 }
