@@ -299,6 +299,9 @@ export const en = {
   'offline.pendingNote': 'Saved on this device, sent in order once you are back online; not in the totals yet. They stay on this device until sent, also if you log out, and go only with your account.',
   'log.chipLog': 'Log {name}, {grams} g',
   'log.source': 'Values from {source}',
+  'estimate.tag': 'Haki estimate',
+  'estimate.note':
+    "Haki estimates are computed by us from USDA data (a recipe or the nearest food), not measured. If a label says otherwise, e.g. a cheese's fat, add your own food with the label's values.",
   'today.copyOpen': 'Copy…',
   'quick.open': 'Just kcal',
   'quick.title': 'Quick add',

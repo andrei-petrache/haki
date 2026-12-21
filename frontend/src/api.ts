@@ -576,6 +576,8 @@ export type CatalogSource = {
   attribution_required: boolean // credit on screen required by the licence
   share_alike: boolean
   version: string
+  // Haki's own estimates: the UI says so next to their values
+  estimated: boolean
 }
 
 export type CatalogFood = {

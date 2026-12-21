@@ -298,6 +298,9 @@ export const ro: Dictionary = {
   'offline.pendingTitle': 'Așteaptă conexiunea',
   'offline.pendingNote': 'Salvate pe acest dispozitiv, trimise în ordine când revii online; încă nu sunt în totaluri. Rămân pe acest dispozitiv până sunt trimise, și dacă ieși din cont, și pleacă doar cu contul tău.',
   'log.chipLog': 'Adaugă {name}, {grams} g',
+  'estimate.tag': 'Estimare Haki',
+  'estimate.note':
+    'Estimările Haki sunt calculate de noi din date USDA (o rețetă sau cel mai apropiat aliment), nu măsurate. Dacă eticheta arată altceva, de exemplu altă grăsime la brânză, adaugă un aliment propriu cu valorile de pe etichetă.',
   'log.source': 'Sursa valorilor: {source}',
   'today.copyOpen': 'Copiază…',
   'quick.open': 'Doar kcal',

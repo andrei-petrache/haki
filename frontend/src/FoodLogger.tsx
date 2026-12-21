@@ -9,6 +9,7 @@ import type { Food, FoodSearchResult, MealEntry, MealType, MealEntryInput } from
 import { catalogLanguage } from './catalog'
 import { foodPicks } from './foodPicks'
 import { formatDecimal, formatKcal } from './format'
+import { EstimateNote, EstimateTag } from './Estimate'
 import { useI18n } from './i18n/context'
 import MealPicker from './MealPicker'
 import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, startGrams, stepGrams } from './logging'
@@ -115,7 +116,7 @@ export default function FoodLogger({
   const [q, setQ] = useState('')
   const [results, setResults] = useState<FoodSearchResult[] | null>(null)
   const [open, setOpen] = useState<Candidate | null>(null)
-  const [sources, setSources] = useState<Record<string, string>>({})
+  const [sources, setSources] = useState<Record<string, { name: string; estimated: boolean }>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const query = q.trim()
@@ -144,16 +145,27 @@ export default function FoodLogger({
     }
   }, [token, q, language])
 
-  // Source names for the credit line under catalog results
+  // Source names for the credit line under catalog results, and which are
+  // estimates. Asked again a few times on failure: without them an estimate
+  // would show untagged
   useEffect(() => {
     let cancelled = false
-    fetchCatalogSources(token)
-      .then((list) => {
-        if (!cancelled) setSources(Object.fromEntries(list.map((s) => [s.key, s.name])))
-      })
-      .catch(() => {})
+    let timer: number | undefined
+    const load = (attempt: number) => {
+      fetchCatalogSources(token)
+        .then((list) => {
+          if (!cancelled) {
+            setSources(Object.fromEntries(list.map((s) => [s.key, { name: s.name, estimated: s.estimated }])))
+          }
+        })
+        .catch(() => {
+          if (!cancelled && attempt < 3) timer = window.setTimeout(() => load(attempt + 1), 3000 * (attempt + 1))
+        })
+    }
+    load(0)
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
   }, [token])
 
@@ -205,7 +217,8 @@ export default function FoodLogger({
   const own = shown?.filter((r): r is Extract<FoodSearchResult, { origin: 'own' }> => r.origin === 'own') ?? []
   const catalog =
     shown?.filter((r): r is Extract<FoodSearchResult, { origin: 'catalog' }> => r.origin === 'catalog') ?? []
-  const credit = [...new Set(catalog.map((r) => sources[r.source_key] ?? r.source_key))].join(', ')
+  const credit = [...new Set(catalog.map((r) => sources[r.source_key]?.name ?? r.source_key))].join(', ')
+  const anyEstimate = catalog.some((r) => sources[r.source_key]?.estimated)
 
   function resultRow(candidate: Candidate) {
     const key = candidateKey(candidate)
@@ -213,6 +226,7 @@ export default function FoodLogger({
     const name = candidate.origin === 'own' ? displayName(food as Food, locale) : food.name
     const last = candidate.origin === 'own' ? candidate.food.last_logged : null
     const isOpen = open !== null && candidateKey(open) === key
+    const estimated = candidate.origin === 'catalog' && sources[candidate.food.source_key]?.estimated === true
     return (
       <li key={key} className={isOpen ? 'result open' : 'result'}>
         <button
@@ -222,6 +236,7 @@ export default function FoodLogger({
           onClick={() => setOpen(isOpen ? null : candidate)}
         >
           <strong>{name}</strong>
+          {estimated && <EstimateTag />}
           <span className="muted">
             {last
               ? t('log.lastTime', {
@@ -292,6 +307,8 @@ export default function FoodLogger({
       {catalog.length > 0 && (
         <>
           <h3 className="results-title">{t('log.catalog')}</h3>
+          {/* Above the list, where it is seen without scrolling past 20 rows */}
+          {anyEstimate && <EstimateNote />}
           <ul className="results">{catalog.map((food) => resultRow({ origin: 'catalog', food }))}</ul>
           {credit && <p className="muted small">{t('log.source', { source: credit })}</p>}
         </>
