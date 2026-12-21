@@ -87,6 +87,16 @@ describe('workout drafts on the device', () => {
     expect(loadDraft(store, 1, null)?.done).toEqual([[false, false, true]])
   })
 
+  it('keeps when the sets were ticked, and reads drafts from before without them', () => {
+    const store = memoryStore()
+    const ticks = { first: '2026-12-21T10:00:00.000Z', last: '2026-12-21T10:40:00.000Z' }
+    saveDraft(store, 1, { ...draft(), ticks })
+    saveDraft(store, 2, draft())
+
+    expect(loadDraft(store, 1, null)?.ticks).toEqual(ticks)
+    expect(loadDraft(store, 2, null)?.ticks).toBeUndefined()
+  })
+
   it('ignores what does not read back as this version wrote it', () => {
     const store = memoryStore()
     const broken = (change: object) => JSON.stringify({ ...draft(), ...change })
@@ -100,8 +110,9 @@ describe('workout drafts on the device', () => {
       'haki_workout_draft_6_new',
       broken({ fields: { performedOn: '2026-12-21', note: '', exercises: [{ exercise: '3', newName: '', sets: [{ reps: 5 }] }] } }),
     )
+    store.setItem('haki_workout_draft_7_new', broken({ ticks: { first: 1 } }))
 
-    for (const owner of [1, 2, 3, 4, 5, 6]) expect(loadDraft(store, owner, null)).toBeNull()
+    for (const owner of [1, 2, 3, 4, 5, 6, 7]) expect(loadDraft(store, owner, null)).toBeNull()
   })
 
   it('says false instead of throwing when the device refuses', () => {
