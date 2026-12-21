@@ -26,7 +26,12 @@ from app.catalog_import import (
     read_data_file,
     read_json,
 )
-from app.catalog_search import normalize, query_words, search_text
+from app.catalog_search import (
+    normalize,
+    query_words,
+    search_text,
+    separated_search_text,
+)
 from app.models import (
     Base,
     CatalogExercise,
@@ -492,6 +497,12 @@ def test_search_text_holds_both_names_between_spaces() -> None:
 
 def test_search_text_skips_a_missing_name() -> None:
     assert search_text("Feta cheese", None) == " feta cheese "
+
+
+def test_separated_search_text_sets_every_name_apart() -> None:
+    text = separated_search_text("Pull-Up", None, "Tracțiuni", "chin | up")
+
+    assert text == " | pull up | tractiuni | chin up | "
 
 
 def test_query_words() -> None:

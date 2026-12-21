@@ -31,6 +31,22 @@ def search_text(*names: str | None) -> str:
     return f" {' '.join(normalize(name) for name in names if name)} "
 
 
+# Between the names of a catalog exercise's search_text. normalize() turns it
+# into a space, so no query can hold one
+NAME_SEPARATOR = "|"
+
+
+def separated_search_text(*names: str | None) -> str:
+    """search_text with every name set apart: " | bench press | impins | ".
+
+    Words are found in it as in search_text, and a query can also be compared
+    with a whole name, or with the start of one, whichever name it is.
+    """
+    words = [normalize(name) for name in names if name]
+    separator = f" {NAME_SEPARATOR} "
+    return f"{separator}{separator.join(words)}{separator}"
+
+
 def query_words(query: str) -> list[str]:
     """The words of a search query; every one must appear in a match."""
     return normalize(query).split()
