@@ -16,7 +16,7 @@ import { withoutKeys } from './formErrors'
 import { useI18n } from './i18n/context'
 import { weightToSend } from './units'
 import type { WeightUnit } from './units'
-import CatalogExercisePicker from './CatalogExercisePicker'
+import ExerciseChoice from './ExerciseChoice'
 import { RestStart } from './RestTimer'
 import { restStore } from './restTimer'
 import {
@@ -35,11 +35,9 @@ import {
   DATE_KEY,
   EXERCISES_KEY,
   MAX_EXERCISES,
-  MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_REPS,
   MAX_SETS,
-  NEW_EXERCISE,
   NOTE_KEY,
   clearExerciseErrors,
   clearRemovedExercise,
@@ -128,39 +126,21 @@ function ExerciseBlock({
     <fieldset className="exercise-block">
       <legend className="muted">{t('workouts.exerciseN', { n: index + 1 })}</legend>
       <div className="exercise-head">
-        <label className="grow">
-          {t('exercise.label')}
-          <select
-            value={item.exercise}
-            onChange={(event) => onChange({ ...item, exercise: event.target.value })}
-          >
-            <option value="" disabled>
-              {t('exercise.choose')}
-            </option>
-            {catalog.map((exercise) => (
-              <option key={exercise.id} value={exercise.id}>
-                {exercise.name}
-              </option>
-            ))}
-            <option value={NEW_EXERCISE}>{t('exercise.new')}</option>
-          </select>
-        </label>
-        {item.exercise === NEW_EXERCISE && (
-          <label className="grow">
-            {t('exercise.newName')}
-            <input
-              value={item.newName}
-              maxLength={MAX_NAME_LENGTH}
-              onChange={(event) => onChange({ ...item, newName: event.target.value })}
-            />
-          </label>
-        )}
+        <div className="grow">
+          <ExerciseChoice
+            token={token}
+            own={catalog}
+            exercise={item.exercise}
+            newName={item.newName}
+            error={errors[exerciseKey(index)] ?? null}
+            onChoose={(exercise, newName) => onChange({ ...item, exercise, newName })}
+            onPickFromCatalog={onPickFromCatalog}
+          />
+        </div>
         <button type="button" className="icon remove-block" aria-label={t('workouts.removeExercise')} title={t('workouts.removeExercise')} onClick={onRemove}>
           ×
         </button>
       </div>
-      <FieldError errors={errors} field={exerciseKey(index)} />
-      <CatalogExercisePicker token={token} own={catalog} onPick={onPickFromCatalog} />
       {last && <p className="muted last-time">{last}</p>}
 
       {item.sets.length > 0 && (
@@ -281,6 +261,10 @@ export default function WorkoutEditor({
 }) {
   const { t } = useI18n()
   const [catalog, setCatalog] = useState<Exercise[] | null>(null)
+  // A key per block that stays with it when a block above is removed, so
+  // what a block holds itself (its search, its message) does not move to
+  // the one taking its place
+  const [blockKeys, setBlockKeys] = useState<number[]>([])
   const [fields, setFields] = useState<WorkoutFields | null>(() =>
     draft ? draftFields(draft, weightUnit) : initial ? workoutToFields(initial, weightUnit) : null,
   )
@@ -308,7 +292,7 @@ export default function WorkoutEditor({
         if (cancelled) return
         setCatalog(list)
         // A new workout needs the catalog to know its first block's default
-        setFields((current) => current ?? newWorkoutFields(localDateString(), list))
+        setFields((current) => current ?? newWorkoutFields(localDateString()))
       })
       .catch((err) => {
         if (!cancelled) setSaveError(describeError(err))
@@ -467,6 +451,7 @@ export default function WorkoutEditor({
   function removeExercise(index: number) {
     // Rows move up: what a tick filled is no longer known by place
     tickFilled.current.clear()
+    setBlockKeys((old) => old.filter((_, i) => i !== index))
     setErrors((old) => clearRemovedExercise(old, index))
     setDone((old) => old.filter((_, i) => i !== index))
     setFields(
@@ -538,6 +523,14 @@ export default function WorkoutEditor({
     )
   }
 
+  // Blocks added (or the form loaded) get new keys; removed ones lose theirs
+  if (blockKeys.length !== fields.exercises.length) {
+    const kept = blockKeys.slice(0, fields.exercises.length)
+    let next = kept.length > 0 ? Math.max(...kept) + 1 : 0
+    while (kept.length < fields.exercises.length) kept.push(next++)
+    setBlockKeys(kept)
+  }
+
   return (
     <form
       className="card"
@@ -585,7 +578,7 @@ export default function WorkoutEditor({
         const plans = plannedForBlocks(fields.exercises, planDay)
         return fields.exercises.map((item, index) => (
         <ExerciseBlock
-          key={index}
+          key={blockKeys[index] ?? `new-${index}`}
           lastSets={lastSetsOf(item)}
           planned={plans[index]}
           done={done[index] ?? []}
@@ -611,7 +604,7 @@ export default function WorkoutEditor({
         disabled={fields.exercises.length >= MAX_EXERCISES}
         onClick={() => {
           setErrors((old) => withoutKeys(old, EXERCISES_KEY))
-          setFields({ ...fields, exercises: [...fields.exercises, emptyExercise(catalog)] })
+          setFields({ ...fields, exercises: [...fields.exercises, emptyExercise()] })
         }}
       >
         {t('workouts.addExercise')}

@@ -152,7 +152,7 @@ test('the workout editor in Romanian fits a phone', async () => {
 
   // Validation, made outside the components, follows the language too
   await page.getByRole('button', { name: 'Salvează' }).click()
-  await expect(page.getByText('Scrie numele exercițiului nou')).toBeVisible()
+  await expect(page.getByText('Alege un exercițiu', { exact: true })).toBeVisible()
   await expect(page.getByText('Scrie repetările')).toBeVisible()
 
   await page.getByRole('button', { name: 'Renunță' }).click()
