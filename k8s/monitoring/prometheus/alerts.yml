@@ -90,6 +90,22 @@ groups:
           summary: Prod has had no successful backup for more than 26 hours
           description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
 
+      # The newest backup copied off the PC, from the Lease that the copy
+      # renews with that backup's own time. No Lease, no alert: the copy is
+      # switched on by hand, and deleting the Lease ends this with it. The
+      # copy runs hourly, so after a night with the PC off the late backup
+      # may leave the PC an hour after it was made: hence 2 hours
+      - alert: HakiProdBackupCopyOld
+        expr: |
+          time() - kube_lease_renew_time{namespace="monitoring", lease="haki-offsite-copy"} > 26 * 3600
+        for: 2h
+        labels:
+          severity: critical
+          environment: prod
+        annotations:
+          summary: Prod's newest backup off the PC is more than 26 hours old
+          description: "The newest backup copied off the PC is more than 26 hours old: the hourly copy fails, or the nightly backup does. ~/.local/state/haki-offsite/status.txt on the PC says why."
+
       # A failed backup Job stays listed for days, so it counts only until a
       # later run succeeds
       - alert: HakiProdBackupFailed
