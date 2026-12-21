@@ -24,7 +24,7 @@ from sqlalchemy import Engine, create_engine, event  # noqa: E402
 from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
-from app import body, dashboard, mail, schemas, summary  # noqa: E402
+from app import body, dashboard, foods, mail, schemas, summary  # noqa: E402
 from app.db import get_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
@@ -98,7 +98,7 @@ def freeze_today(monkeypatch: pytest.MonkeyPatch) -> Callable[[date], None]:
                 return day
 
         monkeypatch.setattr(schemas, "date", FrozenDate)
-        for module in (body, dashboard, summary):
+        for module in (body, dashboard, foods, summary):
             monkeypatch.setattr(module, "server_today", lambda: day)
 
     return freeze
