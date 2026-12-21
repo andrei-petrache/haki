@@ -1,11 +1,11 @@
 # Direct runtime dependencies: the packages the code imports. Hand-edited.
 # After any change run scripts/compile-requirements.sh, which writes the lock
 # requirements.txt (these plus every transitive dependency, with hashes).
-fastapi==0.165.0
-uvicorn==0.55.0
-sqlalchemy==2.1.9
-psycopg[binary]==3.3.9
-pydantic-settings==2.16.3
+fastapi==0.168.1
+uvicorn==0.57.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+pydantic-settings==2.16.4
 alembic==1.20.1
 pwdlib[argon2]==0.4.2
 pyjwt==2.15.1
