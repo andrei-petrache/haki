@@ -2,9 +2,10 @@
 
 [![CI](https://github.com/andrei-petrache/haki/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andrei-petrache/haki/actions/workflows/ci.yml)
 
-A fitness and nutrition tracker, built as an end-to-end DevOps learning project:
-from local development to a production-grade deployment on AWS. What was
-built, what I learned and why: see the [learning journal](docs/journal/README.md).
+A fitness and nutrition tracker: food and training in one app, in English and
+Romanian. It began as an end-to-end DevOps learning project and is heading
+for a private beta. What was built, what I learned and why: see the
+[learning journal](docs/journal/README.md).
 
 ## Stack
 
@@ -16,10 +17,12 @@ built, what I learned and why: see the [learning journal](docs/journal/README.md
 - **Kubernetes:** a local kind cluster running the published images, with
   Kustomize overlays for staging and prod and Envoy Gateway in front
 - **GitOps:** ArgoCD keeps staging in line with `main`: a merged change
-  deploys itself, in order, and a failed migration stops it
-- **Coming next:** promotion to prod with approval, observability (Prometheus,
-  Grafana), blue-green deploys, Terraform on AWS (see the
-  [plan](docs/journal/plan.md))
+  deploys itself, in order, and a failed migration stops it. Prod moves only
+  through an approved promotion
+- **Observability:** Prometheus, Grafana and tested alert rules, for staging
+- **Coming next:** a private beta (off-site backups, public access, alerts
+  that reach a person, real e-mail), then blue-green deploys, then Terraform
+  on AWS (see the [plan](docs/journal/plan.md))
 
 ## Configuration
 
@@ -36,7 +39,8 @@ The backend reaches the database in one of two ways, never both:
 
 - `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` (default 5432) and `DB_NAME`:
   any password works as-is, with no escaping. Compose's containers use these,
-  taken from `POSTGRES_*` with host `db`, and so will Kubernetes.
+  taken from `POSTGRES_*` with host `db`; so does Kubernetes, from its Secret
+  and ConfigMap.
 - `DATABASE_URL`, as in `.env` for the backend running on your machine (host
   `localhost`). Special characters in its password must be percent-encoded
   (`@` -> `%40`, `%` -> `%25`, `/` -> `%2F`, `:` -> `%3A`, `#` -> `%23`).
