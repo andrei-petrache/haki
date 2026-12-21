@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest'
+import type { Workout, WorkoutSet } from './api'
+import type { ExerciseHistory } from './history'
+import {
+  compareSessions,
+  exerciseLines,
+  groupSets,
+  sessionMinutes,
+  sessionTotals,
+  volumeKg,
+  withTick,
+} from './sessionSummary'
+
+const BENCH = 1
+const DIPS = 2
+const SQUAT = 3
+
+function sets(...pairs: [number, number][]): WorkoutSet[] {
+  return pairs.map(([reps, weight]) => ({ reps, weight_kg: weight }))
+}
+
+function workout(...blocks: [number, [number, number][]][]): Workout {
+  return {
+    id: 9,
+    performed_on: '2026-12-22',
+    note: null,
+    exercises: blocks.map(([exerciseId, pairs]) => ({
+      exercise_id: exerciseId,
+      exercise_name: `E${exerciseId}`,
+      sets: sets(...pairs),
+    })),
+  }
+}
+
+function history(last: WorkoutSet[] | null, best: WorkoutSet | null): ExerciseHistory {
+  return {
+    last: last && { workout_id: 3, performed_on: '2026-12-19', sets: last },
+    best: best && { ...best, workout_id: 3, performed_on: '2026-12-19' },
+  }
+}
+
+describe('volume', () => {
+  it('is weight × reps; bodyweight sets add none', () => {
+    expect(volumeKg(sets([8, 60], [8, 60], [10, 0]))).toBe(960)
+  })
+
+  it('has no float noise', () => {
+    expect(volumeKg(sets([3, 0.1], [3, 0.2]))).toBe(0.9)
+  })
+
+  it('is 0 without sets', () => {
+    expect(volumeKg([])).toBe(0)
+  })
+})
+
+describe('sessionTotals', () => {
+  it('counts blocks and sets, and sums the volume', () => {
+    const totals = sessionTotals(workout([BENCH, [[8, 60], [8, 60]]], [DIPS, [[12, 0]]], [BENCH, [[5, 62.5]]]))
+
+    expect(totals).toEqual({ exercises: 3, sets: 4, volumeKg: 1272.5 })
+  })
+})
+
+describe('compareSessions', () => {
+  it('is up with a heavier best set, down with a lighter one', () => {
+    expect(compareSessions(sets([8, 60], [8, 60], [8, 60]), sets([8, 57.5], [8, 57.5], [8, 57.5]))).toBe('up')
+    expect(compareSessions(sets([8, 55]), sets([5, 57.5]))).toBe('down')
+  })
+
+  it('at the same best set, goes by volume', () => {
+    expect(compareSessions(sets([8, 60], [8, 60], [8, 60]), sets([8, 60], [8, 60]))).toBe('up')
+    expect(compareSessions(sets([8, 60], [6, 60]), sets([8, 60], [8, 60]))).toBe('down')
+  })
+
+  it('compares bodyweight sets by reps', () => {
+    expect(compareSessions(sets([12, 0], [10, 0]), sets([12, 0], [8, 0]))).toBe('up')
+    expect(compareSessions(sets([10, 0]), sets([12, 0]))).toBe('down')
+  })
+
+  it('is the same for the same sets, in any order', () => {
+    expect(compareSessions(sets([8, 60], [6, 70]), sets([6, 70], [8, 60]))).toBe('same')
+  })
+
+  it('handles an empty side', () => {
+    expect(compareSessions(sets([8, 60]), [])).toBe('up')
+    expect(compareSessions([], sets([8, 60]))).toBe('down')
+    expect(compareSessions([], [])).toBe('same')
+  })
+})
+
+describe('exerciseLines', () => {
+  it('merges the blocks of an exercise, in the order it first appears', () => {
+    const lines = exerciseLines(workout([BENCH, [[8, 60]]], [DIPS, [[12, 0]]], [BENCH, [[6, 60]]]), new Map())
+
+    expect(lines.map((line) => [line.exerciseId, line.sets.length])).toEqual([
+      [BENCH, 2],
+      [DIPS, 1],
+    ])
+  })
+
+  it('compares with last time, and says nothing without it', () => {
+    const histories = new Map([
+      [BENCH, history(sets([8, 57.5], [8, 57.5]), { reps: 8, weight_kg: 57.5 })],
+      [DIPS, history(null, null)],
+    ])
+
+    const lines = exerciseLines(workout([BENCH, [[8, 60], [8, 60]]], [DIPS, [[12, 0]]], [SQUAT, [[5, 100]]]), histories)
+
+    expect(lines.map((line) => [line.exerciseId, line.trend, line.last?.length ?? null])).toEqual([
+      [BENCH, 'up', 2],
+      [DIPS, null, null], // never done before
+      [SQUAT, null, null], // history not loaded
+    ])
+  })
+
+  it('marks a record only above the best before, and none the first time', () => {
+    const histories = new Map([
+      [BENCH, history(sets([8, 57.5]), { reps: 5, weight_kg: 62.5 })],
+      [DIPS, history(sets([10, 0]), { reps: 10, weight_kg: 0 })],
+      [SQUAT, history(null, null)],
+    ])
+
+    const lines = exerciseLines(
+      workout([BENCH, [[8, 60]]], [DIPS, [[12, 0]]], [SQUAT, [[5, 100]]], [BENCH, [[3, 65]]]),
+      histories,
+    )
+
+    expect(lines.map((line) => [line.exerciseId, line.record])).toEqual([
+      [BENCH, true], // 3 × 65 kg in its second block beats 5 × 62.5 kg
+      [DIPS, true],
+      [SQUAT, false],
+    ])
+    // Better than last time, yet no record: the best was earlier
+    expect(exerciseLines(workout([BENCH, [[8, 60]]]), histories)[0]).toMatchObject({ trend: 'up', record: false })
+  })
+})
+
+describe('groupSets', () => {
+  it('joins equal sets in a row', () => {
+    expect(groupSets(sets([8, 60], [8, 60], [6, 60], [8, 60]))).toEqual([
+      { reps: 8, weight_kg: 60, count: 2 },
+      { reps: 6, weight_kg: 60, count: 1 },
+      { reps: 8, weight_kg: 60, count: 1 },
+    ])
+    expect(groupSets([])).toEqual([])
+  })
+})
+
+describe('sessionMinutes', () => {
+  // Local times, as the editor stamps them
+  const at = (hours: number, minutes: number, day = 22) => new Date(2026, 11, day, hours, minutes).toISOString()
+
+  it('is the whole minutes from the first tick to the last', () => {
+    expect(sessionMinutes({ first: at(18, 5), last: at(18, 57) }, '2026-12-22')).toBe(52)
+    expect(sessionMinutes({ first: at(18, 0), last: at(19, 30) }, '2026-12-22')).toBe(90)
+  })
+
+  it('is unknown without two ticks a minute apart', () => {
+    expect(sessionMinutes(null, '2026-12-22')).toBeNull()
+    expect(sessionMinutes({ first: at(18, 5), last: at(18, 5) }, '2026-12-22')).toBeNull()
+  })
+
+  it('is unknown for ticks on another day than the workout', () => {
+    expect(sessionMinutes({ first: at(18, 5), last: at(18, 50) }, '2026-12-21')).toBeNull()
+    expect(sessionMinutes({ first: at(23, 30, 21), last: at(0, 20) }, '2026-12-22')).toBeNull()
+  })
+
+  it('is unknown for unreadable times', () => {
+    expect(sessionMinutes({ first: 'soon', last: at(18, 5) }, '2026-12-22')).toBeNull()
+  })
+})
+
+describe('withTick', () => {
+  it('keeps the first tick and moves the last', () => {
+    const first = withTick(null, new Date('2026-12-22T16:00:00Z'))
+    const second = withTick(first, new Date('2026-12-22T16:40:00Z'))
+
+    expect(first).toEqual({ first: '2026-12-22T16:00:00.000Z', last: '2026-12-22T16:00:00.000Z' })
+    expect(second).toEqual({ first: '2026-12-22T16:00:00.000Z', last: '2026-12-22T16:40:00.000Z' })
+  })
+})
