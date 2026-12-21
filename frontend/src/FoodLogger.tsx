@@ -9,7 +9,7 @@ import type { Food, FoodSearchResult, MealEntry, MealType, MealEntryInput } from
 import { catalogLanguage } from './catalog'
 import { foodPicks } from './foodPicks'
 import { formatDecimal, formatKcal } from './format'
-import { EstimateNote, EstimateTag } from './Estimate'
+import { EstimateMark, EstimateNote, EstimateTag } from './Estimate'
 import { useI18n } from './i18n/context'
 import MealPicker from './MealPicker'
 import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, startGrams, stepGrams } from './logging'
@@ -116,7 +116,7 @@ export default function FoodLogger({
   const [q, setQ] = useState('')
   const [results, setResults] = useState<FoodSearchResult[] | null>(null)
   const [open, setOpen] = useState<Candidate | null>(null)
-  const [sources, setSources] = useState<Record<string, { name: string; estimated: boolean }>>({})
+  const [sources, setSources] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const query = q.trim()
@@ -145,18 +145,16 @@ export default function FoodLogger({
     }
   }, [token, q, language])
 
-  // Source names for the credit line under catalog results, and which are
-  // estimates. Asked again a few times on failure: without them an estimate
-  // would show untagged
+  // Source names for the credit line under catalog results (each result
+  // says itself whether it is an estimate). Asked again a few times on
+  // failure: until they come, the credit line shows nothing, not a raw key
   useEffect(() => {
     let cancelled = false
     let timer: number | undefined
     const load = (attempt: number) => {
       fetchCatalogSources(token)
         .then((list) => {
-          if (!cancelled) {
-            setSources(Object.fromEntries(list.map((s) => [s.key, { name: s.name, estimated: s.estimated }])))
-          }
+          if (!cancelled) setSources(Object.fromEntries(list.map((s) => [s.key, s.name])))
         })
         .catch(() => {
           if (!cancelled && attempt < 3) timer = window.setTimeout(() => load(attempt + 1), 3000 * (attempt + 1))
@@ -201,13 +199,17 @@ export default function FoodLogger({
         key={food.id}
         type="button"
         className="chip"
-        aria-label={last ? t('log.chipLog', { name, grams: formatDecimal(last.grams) }) : name}
+        aria-label={[
+          last ? t('log.chipLog', { name, grams: formatDecimal(last.grams) }) : name,
+          ...(food.estimated ? [t('estimate.tag')] : []),
+        ].join(', ')}
         disabled={busy}
         onClick={() =>
           last ? void log({ origin: 'own', food }, last.grams) : setOpen({ origin: 'own', food })
         }
       >
         {name}
+        {food.estimated && <EstimateMark />}
         {last && <span className="chip-grams"> {formatDecimal(last.grams)} g</span>}
       </button>
     )
@@ -217,8 +219,8 @@ export default function FoodLogger({
   const own = shown?.filter((r): r is Extract<FoodSearchResult, { origin: 'own' }> => r.origin === 'own') ?? []
   const catalog =
     shown?.filter((r): r is Extract<FoodSearchResult, { origin: 'catalog' }> => r.origin === 'catalog') ?? []
-  const credit = [...new Set(catalog.map((r) => sources[r.source_key]?.name ?? r.source_key))].join(', ')
-  const anyEstimate = catalog.some((r) => sources[r.source_key]?.estimated)
+  const credit = [...new Set(catalog.flatMap((r) => sources[r.source_key] ?? []))].join(', ')
+  const anyEstimate = shown?.some((r) => r.estimated === true) ?? false
 
   function resultRow(candidate: Candidate) {
     const key = candidateKey(candidate)
@@ -226,7 +228,7 @@ export default function FoodLogger({
     const name = candidate.origin === 'own' ? displayName(food as Food, locale) : food.name
     const last = candidate.origin === 'own' ? candidate.food.last_logged : null
     const isOpen = open !== null && candidateKey(open) === key
-    const estimated = candidate.origin === 'catalog' && sources[candidate.food.source_key]?.estimated === true
+    const estimated = food.estimated === true
     return (
       <li key={key} className={isOpen ? 'result open' : 'result'}>
         <button
@@ -291,6 +293,11 @@ export default function FoodLogger({
           )}
         </div>
       )}
+      {query === '' && chips.some((food) => food.estimated) && (
+        <p className="muted small chip-legend">
+          ≈ {t('estimate.tag')}
+        </p>
+      )}
       {query === '' && openPick && <ul className="results">{resultRow(openPick)}</ul>}
 
       <MealPicker meal={meal} onChange={onMealChange} />
@@ -298,6 +305,8 @@ export default function FoodLogger({
 
       {query !== '' && shown === null && !error && <p className="muted">{t('catalog.searching')}</p>}
       {shown !== null && shown.length === 0 && <p className="muted">{t('log.none', { q: query })}</p>}
+      {/* Above the lists, where it is seen without scrolling past 20 rows */}
+      {anyEstimate && <EstimateNote />}
       {own.length > 0 && (
         <>
           <h3 className="results-title">{t('log.yours')}</h3>
@@ -307,8 +316,6 @@ export default function FoodLogger({
       {catalog.length > 0 && (
         <>
           <h3 className="results-title">{t('log.catalog')}</h3>
-          {/* Above the list, where it is seen without scrolling past 20 rows */}
-          {anyEstimate && <EstimateNote />}
           <ul className="results">{catalog.map((food) => resultRow({ origin: 'catalog', food }))}</ul>
           {credit && <p className="muted small">{t('log.source', { source: credit })}</p>}
         </>

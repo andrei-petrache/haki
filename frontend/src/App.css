@@ -1169,6 +1169,15 @@ button.chip[aria-pressed='true'] .chip-grams {
 }
 
 /* Values Haki computed itself: a small outlined tag, readable, not alarming */
+.food-open .estimate-tag {
+  align-self: flex-start;
+}
+
+.estimate-mark {
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .estimate-tag {
   display: inline-block;
   padding: 0 0.4rem;

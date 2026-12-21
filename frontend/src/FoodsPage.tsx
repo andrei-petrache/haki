@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { EstimateNote, EstimateTag } from './Estimate'
 import {
   createFood,
   deleteFood,
@@ -322,6 +323,7 @@ export default function FoodsPage({ token }: { token: string }) {
         {shown && shown.length === 0 && foods && foods.length > 0 && (
           <p className="muted">{t('foods.noMatch', { q: filter.trim() })}</p>
         )}
+        {shown?.some((food) => food.estimated) && <EstimateNote />}
         {shown && shown.length > 0 && (
           <ul className="rows food-list">
             {shown.map((food) =>
@@ -343,6 +345,7 @@ export default function FoodsPage({ token }: { token: string }) {
                     <span className="grow">
                       <span className="visually-hidden">{t('common.edit')}: </span>
                       <strong>{displayName(food, locale)}</strong>
+                      {food.estimated && <EstimateTag />}
                       <span className="muted small food-macros">
                         {t('foods.macros', {
                           protein: formatDecimal(food.protein_per_100g),
