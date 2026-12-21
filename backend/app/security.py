@@ -77,6 +77,8 @@ class TokenClaims:
     user_id: int
     # None for a token issued while the password had never been changed
     password_stamp: int | None
+    # When the password was last given (Unix seconds): renewals carry it on
+    signed_in_at: int
 
 
 # What a token is for (claim "typ"). Both kinds are signed with the same key,
@@ -84,9 +86,22 @@ class TokenClaims:
 ACCESS = "access"
 RESET = "reset"
 RESET_TOKEN_MINUTES = 30
+# How far ahead of ours the clock that signed a token may be
+CLOCK_SKEW_SECONDS = 60
 
 
-def create_token(user_id: int, stamp: int | None, typ: str, lifetime: timedelta) -> str:
+def session_end(signed_in_at: int) -> int:
+    """When a login ends, however often it was renewed (Unix seconds)."""
+    return signed_in_at + settings.session_max_days * 24 * 60 * 60
+
+
+def create_token(
+    user_id: int,
+    stamp: int | None,
+    typ: str,
+    lifetime: timedelta,
+    signed_in_at: int | None = None,
+) -> str:
     now = datetime.now(UTC)
     payload: dict[str, object] = {
         "sub": str(user_id),
@@ -96,16 +111,37 @@ def create_token(user_id: int, stamp: int | None, typ: str, lifetime: timedelta)
     }
     if stamp is not None:
         payload["pwc"] = stamp
+    if signed_in_at is not None:
+        # OpenID Connect's name for it
+        payload["auth_time"] = signed_in_at
+        end = datetime.fromtimestamp(session_end(signed_in_at), UTC)
+        payload["exp"] = min(now + lifetime, end)
     return jwt.encode(
         payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm
     )
 
 
-def create_access_token(user_id: int, stamp: int | None = None) -> str:
+def create_access_token(
+    user_id: int, stamp: int | None = None, signed_in_at: int | None = None
+) -> str:
     """Create a signed JWT that identifies the user and expires, tied to the
-    user's current password_stamp."""
+    user's current password_stamp. A new login, unless `signed_in_at` says
+    when the one it renews began."""
+    if signed_in_at is None:
+        signed_in_at = int(datetime.now(UTC).timestamp())
     lifetime = timedelta(minutes=settings.access_token_expire_minutes)
-    return create_token(user_id, stamp, ACCESS, lifetime)
+    return create_token(user_id, stamp, ACCESS, lifetime, signed_in_at)
+
+
+def renew_access_token(claims: TokenClaims) -> str:
+    """A new token for the login that `claims` belong to.
+
+    The password stamp is the old token's, never read again from the user: a
+    password change that lands during a renewal then refuses its result too.
+    """
+    return create_access_token(
+        claims.user_id, claims.password_stamp, claims.signed_in_at
+    )
 
 
 def create_reset_token(user_id: int, stamp: int | None) -> str:
@@ -117,20 +153,37 @@ def create_reset_token(user_id: int, stamp: int | None) -> str:
 
 def decode_claims(token: str, typ: str) -> TokenClaims | None:
     """The claims of a valid token of kind `typ`, or None. A token without
-    "typ" is an access token: those issued before the claim existed."""
+    "typ" is an access token: those issued before the claim existed. One
+    without "auth_time" is from before renewals: a login itself issued it, so
+    its "iat" is that login."""
     try:
         payload = jwt.decode(
             token,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
-            options={"require": ["exp", "sub"]},
+            # "iat" is checked below, with a margin: a renewal replaces a
+            # working token, so another pod's clock a moment behind the one
+            # that signed it must not refuse the new one
+            options={"require": ["exp", "sub", "iat"], "verify_iat": False},
         )
         if payload.get("typ", ACCESS) != typ:
             return None
         stamp = payload.get("pwc")
         if stamp is not None and not isinstance(stamp, int):
             return None
-        return TokenClaims(user_id=int(payload["sub"]), password_stamp=stamp)
+        signed_in_at = payload.get("auth_time", payload["iat"])
+        if not isinstance(signed_in_at, int):
+            return None
+        now = datetime.now(UTC).timestamp()
+        # The end is already in "exp"; checked again, a lower
+        # SESSION_MAX_DAYS also applies to the tokens issued before it
+        if signed_in_at > now + CLOCK_SKEW_SECONDS or now >= session_end(signed_in_at):
+            return None
+        return TokenClaims(
+            user_id=int(payload["sub"]),
+            password_stamp=stamp,
+            signed_in_at=signed_in_at,
+        )
     except jwt.InvalidTokenError, ValueError:
         return None
 

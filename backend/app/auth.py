@@ -21,10 +21,12 @@ from app.schemas import (
     UserResponse,
 )
 from app.security import (
+    TokenClaims,
     create_access_token,
     decode_token,
     hash_password,
     password_stamp,
+    renew_access_token,
     verify_password,
 )
 
@@ -43,16 +45,24 @@ def unauthorized(code: ErrorCode) -> ApiError:
     return ApiError(code, headers={"WWW-Authenticate": "Bearer"})
 
 
-def get_current_user(
+def get_token_claims(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-    session: SessionDep,
-) -> User:
-    """Resolve the user from the bearer token, or reject the request with 401."""
+) -> TokenClaims:
+    """The bearer token's claims, or 401. Not enough to let a request in: the
+    user may be gone or have a new password (get_current_user)."""
     if credentials is None:
         raise unauthorized(ErrorCode.NOT_AUTHENTICATED)
     claims = decode_token(credentials.credentials)
     if claims is None:
         raise unauthorized(ErrorCode.INVALID_TOKEN)
+    return claims
+
+
+ClaimsDep = Annotated[TokenClaims, Depends(get_token_claims)]
+
+
+def get_current_user(claims: ClaimsDep, session: SessionDep) -> User:
+    """Resolve the user from the bearer token, or reject the request with 401."""
     user = session.get(User, claims.user_id)
     # A token from before the user's last password change is refused
     if user is None or claims.password_stamp != password_stamp(
@@ -101,6 +111,20 @@ def login(data: LoginRequest, session: SessionDep) -> TokenResponse:
     if user is None or not password_ok:
         raise unauthorized(ErrorCode.INVALID_CREDENTIALS)
     return token_for(user)
+
+
+@router.post("/renew", response_model=TokenResponse)
+def renew(claims: ClaimsDep, current_user: CurrentUser) -> TokenResponse:
+    """Exchange a token that is still valid for a new one, so that whoever
+    keeps using the app stays logged in.
+
+    The new token expires a full lifetime from now, but never later than
+    session_max_days after the password was last given: from then on, 401.
+    Nothing is stored and the old token keeps working until it expires, so
+    several tabs may renew at once. No password is hashed: as cheap as any
+    other request, so outside the login rate limit in Nginx.
+    """
+    return TokenResponse(access_token=renew_access_token(claims))
 
 
 @router.get("/me", response_model=UserResponse)
