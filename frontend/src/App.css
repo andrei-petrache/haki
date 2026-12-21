@@ -1296,9 +1296,11 @@ button.tick[aria-pressed='true']:hover:not(:disabled) {
   padding: 0 0.7rem;
 }
 
-/* A phone: each set on two lines, in the order they are filled in, as on a
-   desktop: the weight first, then reps and done, with last time beside them */
-@media (max-width: 30rem) {
+/* A phone, or a window too narrow for six columns (below 40rem the plate
+   buttons would cover the weight): each set on two lines, in the order they
+   are filled in, as on a desktop: the weight first, then reps and done, with
+   last time beside them */
+@media (max-width: 40rem) {
   .set-table-head {
     display: none;
   }
@@ -1322,7 +1324,8 @@ button.tick[aria-pressed='true']:hover:not(:disabled) {
     align-items: baseline;
     align-self: center;
   }
-  .set-row .weight-input { grid-area: weight; }
+  /* The buttons beside the input, not beside its label as well */
+  .set-row .weight-input { grid-area: weight; align-items: end; }
   .set-row .set-reps { grid-area: reps; }
   .set-row .tick { grid-area: tick; }
   .set-row .set-remove { grid-area: remove; }
@@ -1335,6 +1338,7 @@ button.tick[aria-pressed='true']:hover:not(:disabled) {
     height: auto;
     overflow: visible;
     clip-path: none;
+    white-space: normal;
     margin-bottom: 0.15rem;
     font-size: 0.7rem;
     font-weight: 600;
@@ -1350,7 +1354,20 @@ button.tick[aria-pressed='true']:hover:not(:disabled) {
   .set-row-wrap.labelled .set-last .cell-label {
     flex-basis: 100%;
   }
+}
 
+/* A small phone (320 px): remove goes to line 2, so the weight has the
+   whole first line and still room for "102,5" */
+@media (max-width: 22rem) {
+  .set-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 3.5rem 44px 44px;
+    grid-template-areas:
+      'n weight weight weight weight'
+      'last last reps tick remove';
+  }
+}
+
+@media (max-width: 30rem) {
   .rest-clock {
     font-size: 1.1rem;
   }

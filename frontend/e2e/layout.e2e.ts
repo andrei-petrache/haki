@@ -136,4 +136,28 @@ test('a set row on a phone: labelled, the weight before reps, thumb-sized button
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await block.screenshot({ path: `${SHOTS}/30-set-row-phone.png` })
+
+  // A small phone and a narrow window: the weight keeps its room, the plate
+  // buttons sit beside the input (level with it), never over it
+  for (const width of [320, 560]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const row of [rows.nth(0), rows.nth(1)]) {
+      const input = (await row.getByLabel('Weight (kg)', { exact: true }).boundingBox())!
+      expect(input.width, `room to type 102.5 at ${width}`).toBeGreaterThanOrEqual(72)
+      const minus = (await row.locator('.weight-input button.icon').first().boundingBox())!
+      const plus = (await row.locator('.weight-input button.icon').last().boundingBox())!
+      for (const button of [minus, plus]) {
+        expect(Math.abs(button.y + button.height - (input.y + input.height)), `level at ${width}`).toBeLessThanOrEqual(1)
+      }
+      for (const button of [minus, plus]) {
+        const apart = button.x >= input.x + input.width || button.x + button.width <= input.x
+        expect(apart, `beside at ${width}`).toBe(true)
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  await block.screenshot({ path: `${SHOTS}/31-set-row-narrow-window.png` })
+  await page.setViewportSize({ width: 320, height: 844 })
+  await block.screenshot({ path: `${SHOTS}/32-set-row-small-phone.png` })
+  await page.setViewportSize({ width: 390, height: 844 })
 })
