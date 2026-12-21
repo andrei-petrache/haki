@@ -16,6 +16,7 @@ from app.schemas import (
     MealCopyIn,
     MealEntryIn,
     MealEntryResponse,
+    MealEntryUpdateIn,
     Nutrients,
     QuickEntryIn,
 )
@@ -341,6 +342,27 @@ def delete_quick_entry(
     session.delete(entry)
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{entry_id}", response_model=MealEntryResponse)
+def update_entry(
+    entry_id: IdPath,
+    data: MealEntryUpdateIn,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> MealEntryResponse:
+    """Change the amount and meal of one of the current user's food
+    entries; its food and day stay. Moving it to a full meal is a 409
+    meal_full. Only food entries: a quick entry's id names no food entry
+    here (ids are separate, see MealEntryResponse)."""
+    entry = get_own_entry(session, current_user, entry_id)
+    if data.meal_type != entry.meal_type:
+        # Moving the entry adds one to the meal it moves to
+        check_room(session, current_user, entry.eaten_on, data.meal_type, 1)
+    entry.grams = data.grams
+    entry.meal_type = data.meal_type
+    session.commit()
+    return to_response(entry)
 
 
 @router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
