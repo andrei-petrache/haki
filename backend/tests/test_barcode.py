@@ -235,6 +235,46 @@ def test_a_product_with_odd_fields_is_answered(
     assert response.json()["name"] == "Iaurt grecesc"
 
 
+@pytest.mark.parametrize("cached", [False, True])
+def test_past_the_cap_on_calls_open_food_facts_is_not_asked(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    off: list[str],
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    cached: bool,
+) -> None:
+    other = "4006381333931"
+    if cached:
+        old = datetime.now(UTC) - timedelta(days=40)
+        session.add(barcode.to_row("0" + other, PRODUCT, old))
+        session.commit()
+    monkeypatch.setattr(barcode, "toward_off", barcode.PerMinute(1))
+    look_up(client, auth_headers, EAN13)  # spends the one call
+
+    response = look_up(client, auth_headers, other)
+
+    assert off == [EAN13]
+    if cached:
+        assert response.status_code == 200 and response.json()["stale"] is True
+    else:
+        assert response.status_code == 503
+        assert response.json()["code"] == "barcode_unavailable"
+
+
+def test_the_memory_of_unknown_codes_keeps_the_newest_10_000() -> None:
+    memory = barcode.NotFound()
+    codes = [f"{n:014d}" for n in range(barcode.NOT_FOUND_MAX + 1)]
+
+    for code in codes:
+        memory.add(code)
+
+    assert barcode.NOT_FOUND_MAX == 10_000
+    assert len(memory.until) == 10_000
+    assert codes[0] not in memory  # the oldest went first
+    assert codes[1] in memory and codes[-1] in memory
+
+
 @pytest.fixture
 def request_sessions(client: TestClient) -> Iterator[list[Session]]:
     """The sessions the app's requests use, collected as they are opened."""
