@@ -237,6 +237,27 @@ def test_a_product_with_odd_fields_is_answered(
     assert response.json()["name"] == "Iaurt grecesc"
 
 
+# The shortest integer float() refuses, and the longest json.loads reads
+@pytest.mark.parametrize("digits", [310, 4300])
+def test_an_integer_too_big_for_a_float_is_left_out(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    digits: int,
+) -> None:
+    huge = json.loads("9" * digits)
+    nutriments = dict(PRODUCT["nutriments"], proteins_100g=huge)
+    odd = dict(PRODUCT, nutriments=nutriments, last_modified_t=huge)
+    monkeypatch.setattr(barcode, "fetch_off", lambda code: odd)
+
+    response = look_up(client, auth_headers, EAN13)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert barcode.unix_time(huge) is None
+    assert body["protein_per_100g"] is None and body["calories_per_100g"] == 120
+
+
 @pytest.mark.parametrize("cached", [False, True])
 def test_past_the_cap_on_calls_open_food_facts_is_not_asked(
     client: TestClient,

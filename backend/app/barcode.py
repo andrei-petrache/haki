@@ -331,7 +331,8 @@ def number(value: Any) -> float | None:
         return None
     try:
         result = float(value)
-    except TypeError, ValueError:
+    # OverflowError: an integer of 310 digits or more, which JSON allows
+    except TypeError, ValueError, OverflowError:
         return None
     return result if math.isfinite(result) else None
 
