@@ -60,6 +60,7 @@ def test_deleting_the_program_clears_the_link_on_postgresql(
         json={"performed_on": "2026-11-12"},
         headers=headers,
     ).json()
+    [listed] = pg_client.get("/workouts", headers=headers).json()
 
     pg_client.delete(f"/programs/{plan['id']}", headers=headers)
 
@@ -68,6 +69,9 @@ def test_deleting_the_program_clears_the_link_on_postgresql(
     assert stored["program_day_id"] is None
     assert started["program_id"] == plan["id"] and stored["program_id"] is None
     assert stored["exercises"] == started["exercises"]
+    assert (listed["program_day_id"], listed["program_id"]) == (day_id, plan["id"])
+    [unlinked] = pg_client.get("/workouts", headers=headers).json()
+    assert unlinked == {**listed, "program_day_id": None, "program_id": None}
 
 
 def test_moving_kept_days_keeps_every_workout_on_its_day_on_postgresql(

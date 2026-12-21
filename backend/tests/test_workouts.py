@@ -204,6 +204,8 @@ def test_list_workouts_returns_own_workouts_newest_first_with_counts(
             "note": None,
             "exercise_count": 2,
             "set_count": 4,
+            "program_day_id": None,
+            "program_id": None,
         },
         {
             "id": older["id"],
@@ -211,6 +213,8 @@ def test_list_workouts_returns_own_workouts_newest_first_with_counts(
             "note": "Leg day",
             "exercise_count": 1,
             "set_count": 2,
+            "program_day_id": None,
+            "program_id": None,
         },
     ]
 
