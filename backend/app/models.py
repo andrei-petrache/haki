@@ -576,6 +576,14 @@ class Workout(Base):
         order_by="WorkoutExercise.id",
     )
 
+    @property
+    def program_id(self) -> int | None:
+        """The program of the day it was started from, if that day still exists.
+
+        Reads program_day: load it with the workouts, or each one costs a query.
+        """
+        return self.program_day.program_id if self.program_day else None
+
 
 class WorkoutExercise(Base):
     """One exercise as done in one workout; its sets hang off this row."""

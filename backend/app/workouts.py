@@ -83,7 +83,7 @@ def to_response(workout: Workout) -> WorkoutResponse:
         performed_on=workout.performed_on,
         note=workout.note,
         program_day_id=workout.program_day_id,
-        program_id=workout.program_day.program_id if workout.program_day else None,
+        program_id=workout.program_id,
         exercises=[
             WorkoutExerciseResponse(
                 exercise_id=item.exercise_id,
@@ -116,6 +116,7 @@ def list_workouts(
     )
     query = (
         select(Workout, exercise_count, set_count)
+        .options(joinedload(Workout.program_day))
         .where(Workout.user_id == current_user.id)
         .order_by(Workout.performed_on.desc(), Workout.id.desc())
         .limit(limit)
@@ -128,6 +129,8 @@ def list_workouts(
             note=workout.note,
             exercise_count=exercises,
             set_count=sets,
+            program_day_id=workout.program_day_id,
+            program_id=workout.program_id,
         )
         for workout, exercises, sets in session.execute(query)
     ]

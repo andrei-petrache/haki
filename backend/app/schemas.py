@@ -444,6 +444,9 @@ class WorkoutSummary(BaseModel):
     note: str | None
     exercise_count: int
     set_count: int
+    # As in WorkoutResponse
+    program_day_id: int | None = None
+    program_id: int | None = None
 
 
 # A week has 7 days; 20 exercises a day is well past any real plan
