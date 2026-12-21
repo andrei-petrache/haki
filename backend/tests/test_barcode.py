@@ -5,7 +5,7 @@ import json
 import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -345,6 +345,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "http://example.com/")
             self.end_headers()
             return
+        if self.broken():
+            return
         if "huge" in self.path:
             body = b"x" * (barcode.MAX_RESPONSE_BYTES + 10)
         elif "missing" in self.path:
@@ -356,15 +358,78 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def broken(self) -> bool:
+        """Answers the ways a server can break HTTP or JSON, if asked to."""
+        if "bad-status" in self.path:
+            self.wfile.write(b"NONSENSE\r\n\r\n")
+        elif "long-header" in self.path:
+            self.send_response(200)
+            self.send_header("X-Long", "a" * 70_000)
+            self.end_headers()
+        elif "cut-short" in self.path:
+            self.send_response(200)
+            self.send_header("Content-Length", "1000")
+            self.end_headers()
+            self.wfile.write(b'{"status": 1')
+        elif "too-deep" in self.path:
+            body = b"[" * 200_000  # under the size cap, past the parser's depth
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+        else:
+            return False
+        return True
+
+
+BROKEN = ["bad-status", "long-header", "cut-short", "too-deep"]
+
 
 @pytest.fixture
-def local_off(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    server = HTTPServer(("127.0.0.1", 0), Handler)
+def local_off(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Open Food Facts played by a local server; yields its address."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    monkeypatch.setattr(barcode, "OFF_HOST", f"http://127.0.0.1:{server.server_port}")
-    yield
+    address = f"http://127.0.0.1:{server.server_port}"
+    monkeypatch.setattr(barcode, "OFF_HOST", address)
+    yield address
     server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.usefixtures("local_off")
+@pytest.mark.parametrize("path", BROKEN)
+def test_a_broken_answer_is_unavailable_not_an_error(path: str) -> None:
+    with pytest.raises(barcode.OffUnavailable):
+        barcode.fetch_off(path)
+
+
+@pytest.mark.parametrize("path", BROKEN)
+@pytest.mark.parametrize("cached", [False, True])
+def test_a_broken_answer_serves_the_old_copy_or_503(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    session: Session,
+    local_off: str,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    cached: bool,
+) -> None:
+    if cached:
+        old = datetime.now(UTC) - timedelta(days=40)
+        session.add(barcode.to_row("0" + EAN13, PRODUCT, old))
+        session.commit()
+    # The path the client asks for then names the way to break
+    monkeypatch.setattr(barcode, "OFF_HOST", f"{local_off}/{path}")
+
+    response = look_up(client, auth_headers, EAN13)
+
+    if cached:
+        assert response.status_code == 200 and response.json()["stale"] is True
+    else:
+        assert response.status_code == 503
+        assert response.json()["code"] == "barcode_unavailable"
 
 
 @pytest.mark.usefixtures("local_off")

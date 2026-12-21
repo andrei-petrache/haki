@@ -21,6 +21,7 @@ reached, a cached product up to 180 days old is served, marked stale.
 No barcode is ever logged: what a person scans is what they eat.
 """
 
+import http.client
 import json
 import math
 import threading
@@ -187,13 +188,21 @@ def fetch_off(code: str) -> dict[str, Any] | None:
         if error.code == 404:
             return None
         raise OffUnavailable(f"HTTP {error.code}") from error
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
+    # A garbled status line, an overlong header or a body cut short raise
+    # http.client's HTTPException, which is no OSError
+    except (
+        urllib.error.URLError,
+        http.client.HTTPException,
+        TimeoutError,
+        OSError,
+    ) as error:
         raise OffUnavailable(type(error).__name__) from error
     if len(body) > MAX_RESPONSE_BYTES:
         raise OffUnavailable("response too large")
     try:
         data = json.loads(body)
-    except ValueError as error:
+    # RecursionError: nested deeper than the parser can follow
+    except (ValueError, RecursionError) as error:
         raise OffUnavailable("not JSON") from error
     if not isinstance(data, dict):
         raise OffUnavailable("not an object")
