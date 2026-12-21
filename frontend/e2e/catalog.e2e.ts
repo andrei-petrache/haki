@@ -167,7 +167,7 @@ test('an exercise from the catalog in the workout editor: new, again, and a name
   const { body: exercises } = await api(page, 'GET', '/exercises')
   const names = (exercises as { name: string }[]).map((exercise) => exercise.name).sort()
   expect(names).toEqual(['Barbell Bench Press - Medium Grip', 'Dumbbell Bench Press'])
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Discard' }).click()
 })
 
 test('an exercise from the catalog in the program editor', async () => {

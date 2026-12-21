@@ -11,6 +11,8 @@ import { formatSet, formatShortDay, shorten } from './format'
 import { useI18n } from './i18n/context'
 import { recordPositions, useExerciseHistory } from './history'
 import WorkoutEditor from './WorkoutEditor'
+import { clearDraft, latestDraft, loadDraft } from './workoutDraft'
+import type { WorkoutDraft } from './workoutDraft'
 import type { WeightUnit } from './units'
 
 const NOTE_PREVIEW_LENGTH = 80
@@ -18,8 +20,8 @@ const NOTE_PREVIEW_LENGTH = 80
 type View =
   | { kind: 'list' }
   | { kind: 'detail'; id: number }
-  | { kind: 'new' }
-  | { kind: 'edit'; workout: Workout }
+  | { kind: 'new'; draft: WorkoutDraft | null }
+  | { kind: 'edit'; workout: Workout; draft: WorkoutDraft | null }
 
 /**
  * The workouts, newest first, a page at a time.
@@ -124,12 +126,15 @@ function WorkoutDetail({
   token,
   id,
   onBack,
+  onDeleted,
   onEdit,
   weightUnit,
 }: {
   token: string
   id: number
   onBack: () => void
+  /** Gone from the server: its draft on this device goes too */
+  onDeleted: () => void
   onEdit: (workout: Workout) => void
   weightUnit: WeightUnit
 }) {
@@ -170,7 +175,7 @@ function WorkoutDetail({
     setDeleting(true)
     try {
       await deleteWorkout(token, loaded.id)
-      onBack()
+      onDeleted()
     } catch (err) {
       setError(describeError(err))
       setDeleting(false)
@@ -239,24 +244,55 @@ export default function WorkoutsPage({
   token,
   weightUnit,
   openWorkoutId = null,
+  owner,
 }: {
   token: string
   weightUnit: WeightUnit
   openWorkoutId?: number | null
+  /** The signed-in account, whose unsaved workout this device keeps */
+  owner: number
 }) {
-  const [view, setView] = useState<View>(() =>
-    openWorkoutId === null ? { kind: 'list' } : { kind: 'detail', id: openWorkoutId },
-  )
+  const { t } = useI18n()
+  // A workout left unsaved here opens again where it was, unless the app
+  // asked for another one (just started from a program); then a line says so
+  const [view, setView] = useState<View>(() => {
+    if (openWorkoutId !== null) return { kind: 'detail', id: openWorkoutId }
+    const draft = latestDraft(localStorage, owner)
+    if (!draft) return { kind: 'list' }
+    return draft.initial ? { kind: 'edit', workout: draft.initial, draft } : { kind: 'new', draft }
+  })
   const showList = () => setView({ kind: 'list' })
   const showDetail = (id: number) => setView({ kind: 'detail', id })
+  const openNew = () => setView({ kind: 'new', draft: loadDraft(localStorage, owner, null) })
+  const openEdit = (workout: Workout) =>
+    setView({ kind: 'edit', workout, draft: loadDraft(localStorage, owner, workout.id) })
+  // Read again on every view: Save or Discard may just have cleared it
+  const pending = view.kind === 'list' || view.kind === 'detail' ? latestDraft(localStorage, owner) : null
 
   return (
     <div className="page">
+      {pending && (
+        <section className="card draft-banner" aria-label={t('workouts.draftTitle')}>
+          <p>{t('workouts.draftPending', { day: formatShortDay(pending.fields.performedOn) })}</p>
+          <button
+            type="button"
+            onClick={() =>
+              setView(
+                pending.initial
+                  ? { kind: 'edit', workout: pending.initial, draft: pending }
+                  : { kind: 'new', draft: pending },
+              )
+            }
+          >
+            {t('workouts.draftContinue')}
+          </button>
+        </section>
+      )}
       {view.kind === 'list' && (
         <WorkoutList
           token={token}
           onOpen={showDetail}
-          onNew={() => setView({ kind: 'new' })}
+          onNew={openNew}
         />
       )}
       {view.kind === 'detail' && (
@@ -264,7 +300,11 @@ export default function WorkoutsPage({
           token={token}
           id={view.id}
           onBack={showList}
-          onEdit={(workout) => setView({ kind: 'edit', workout })}
+          onDeleted={() => {
+            clearDraft(localStorage, owner, view.id)
+            showList()
+          }}
+          onEdit={openEdit}
           weightUnit={weightUnit}
         />
       )}
@@ -275,6 +315,8 @@ export default function WorkoutsPage({
           onSaved={showDetail}
           onCancel={showList}
           weightUnit={weightUnit}
+          owner={owner}
+          draft={view.draft}
         />
       )}
       {view.kind === 'edit' && (
@@ -284,6 +326,8 @@ export default function WorkoutsPage({
           onSaved={showDetail}
           onCancel={() => showDetail(view.workout.id)}
           weightUnit={weightUnit}
+          owner={owner}
+          draft={view.draft}
         />
       )}
     </div>
