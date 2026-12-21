@@ -11,9 +11,9 @@ Versiunea: `[VERSIUNEA]`. În vigoare de la: `[DATA]`.
 ## 1. Cine și ce
 
 Haki este o aplicație pentru jurnalul alimentar și jurnalul de antrenament. O
-ține, fără o echipă, din România, `[NUMELE COMPLET]`, `[ADRESA POȘTALĂ]`,
-`[E-MAIL DE CONTACT]`, care vorbește la persoana întâi în acest text. „Tu” ești
-persoana care are contul.
+administrează o singură persoană, din România: `[NUMELE COMPLET]`,
+`[ADRESA POȘTALĂ]`, `[E-MAIL DE CONTACT]`. În acest text, „eu” înseamnă acea
+persoană, iar „tu” ești persoana care are contul.
 
 Când îți faci cont, accepți acești termeni. Dacă nu ești de acord cu ei, te rog
 să nu-ți faci cont. [Politica de confidențialitate](privacy.ro.md) spune ce se
@@ -95,7 +95,8 @@ confidențialitate. Permisiunea se termină când le ștergi.
 ## 8. Închiderea contului
 
 **Tu** îți poți șterge contul oricând, din Profil. Are efect imediat și nu se
-poate anula, așa că descarcă-ți întâi datele.
+poate anula, așa că descarcă-ți întâi datele. Copiile de siguranță se șterg mai
+târziu, așa cum spune politica de confidențialitate.
 
 **Eu** pot închide un cont care încalcă grav sau repetat acești termeni. Îți
 spun de ce și, dacă legea sau siguranța cuiva nu mă împiedică, îți las timp
@@ -115,8 +116,8 @@ din ea.
 
 **Codul** este open source, sub
 [licența MIT](https://github.com/andrei-petrache/haki/blob/main/LICENSE). Îl
-poți folosi, modifica și distribui după acea licență, orice ar spune acești
-termeni. Licența nu îți dă dreptul la un cont aici, iar acești termeni nu îți
+poți folosi, modifica și distribui în condițiile acelei licențe, orice ar spune
+acești termeni. Licența nu îți dă dreptul la un cont aici, iar acești termeni nu îți
 iau niciunul dintre drepturile pe care ți le dă ea.
 
 ## 10. De unde vin datele
@@ -133,6 +134,7 @@ iau niciunul dintre drepturile pe care ți le dă ea.
   Conține informații din [Open Food Facts](https://world.openfoodfacts.org/),
   puse la dispoziție sub
   [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  Cum modifică Haki aceste date: `[LINK CĂTRE METODĂ, README SECȚIUNEA 4]`.
 
 Niciuna dintre aceste surse nu a aprobat Haki și nu are legătură cu el. Aceeași
 listă se găsește și în aplicație, la „Surse”.
@@ -150,8 +152,7 @@ pentru:
 - pierderi cauzate de faptul că aplicația este oprită sau că o funcție s-a
   schimbat;
 - înregistrări pierdute pe care le-ai fi putut păstra cu „Descarcă datele mele”;
-- decizii luate doar pe baza numerelor din aplicație, împotriva secțiunii 4
-  sau 5.
+- decizii luate doar pe baza numerelor din aplicație, contrar secțiunii 4 sau 5.
 
 > **Notă de lucru.** Un avocat trebuie să verifice întâi această secțiune.
 > Clauzele abuzive față de un consumator nu au efect (Question 3).
@@ -167,7 +168,7 @@ Dacă folosești Haki în calitate de consumator, păstrezi toate drepturile pe 
 litigiului ([reclamatiisal.anpc.ro](https://reclamatiisal.anpc.ro/)). Te rog
 să-mi scrii întâi mie: cele mai multe lucruri se pot rezolva repede.
 
-## 13. Schimbări ale acestor termeni
+## 13. Modificări ale acestor termeni
 
 Versiunea curentă și data ei se găsesc mereu `[UNDE]`. Despre schimbările care
 contează te anunț cu cel puțin `[15 ZILE]` înainte să se aplice, prin

@@ -91,7 +91,8 @@ you, as the privacy policy says. That permission ends when you delete them.
 ## 8. Closing your account
 
 **You** can delete your account at any time, in Profile. It takes effect at once
-and cannot be undone, so download your data first.
+and cannot be undone, so download your data first. Copies in backups go later, as
+the privacy policy says.
 
 **I** can close an account that seriously or repeatedly breaks these terms. I
 tell you why and, unless the law or someone's safety prevents it, I give you
@@ -127,6 +128,7 @@ of the rights it gives you.
   information from [Open Food Facts](https://world.openfoodfacts.org/), made
   available under the
   [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  How Haki changes this data: `[LINK TO THE METHOD, README SECTION 4]`.
 
 None of them has approved Haki or is connected with it. The same list is in the
 app, under "Credits".
