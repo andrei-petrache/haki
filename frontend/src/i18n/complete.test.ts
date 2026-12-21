@@ -26,6 +26,9 @@ const SAME_IN_BOTH = new Set([
   'quick.macro',
   'workouts.colSet',
   'rest.dismiss',
+  // Names of catalog sources, not translated
+  'source.usda',
+  'source.freeExerciseDb',
 ])
 
 function texts(entry: Entry): string[] {

@@ -545,6 +545,9 @@ export const ro: Dictionary = {
   'catalog.foodsTitle': 'Adaugă din catalog',
   'catalog.foodsPlaceholder': 'ex. feta, piept de pui',
   'catalog.foodRow': '{kcal}\u00a0kcal · P\u00a0{protein} · C\u00a0{carbs} · G\u00a0{fat} la 100\u00a0g · {source}',
+  'source.usda': 'USDA FoodData Central',
+  'source.hakiRoStaples': 'estimări Haki',
+  'source.freeExerciseDb': 'Free Exercise DB',
   'catalog.foodAdded': 'Am adăugat „{name}” la alimentele tale.',
   'catalog.foodExisting': '„{name}” e deja printre alimentele tale.',
   'catalog.foodTaken':

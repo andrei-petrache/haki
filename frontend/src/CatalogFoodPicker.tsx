@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, CATALOG_PAGE_SIZE, copyCatalogFood, describeError, searchCatalogFoods } from './api'
 import type { CatalogFood } from './api'
-import { catalogLanguage, catalogName, searchText } from './catalog'
+import { catalogLanguage, catalogName, searchText, sourceLabel } from './catalog'
 import { EstimateNote, EstimateTag } from './Estimate'
 import { formatDecimal } from './format'
 import { useI18n } from './i18n/context'
@@ -125,7 +125,7 @@ export default function CatalogFoodPicker({
                     protein: formatDecimal(item.protein_per_100g),
                     carbs: formatDecimal(item.carbs_per_100g),
                     fat: formatDecimal(item.fat_per_100g),
-                    source: item.source.name,
+                    source: sourceLabel(item.source, t),
                   })}
                 </span>
               </span>
