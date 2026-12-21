@@ -19,7 +19,9 @@ user and pod (30 a minute). Both caps live in memory: with N pods they
 allow N times as much, still a fixed bound. When Open Food Facts cannot be
 reached, a cached product up to 180 days old is served, marked stale.
 
-No barcode is ever logged: what a person scans is what they eat.
+This module logs no barcode: what a person scans is what they eat. The code
+is in the request's path, though, so the access logs (uvicorn's and Nginx's)
+record it with each lookup, as they record every path.
 """
 
 import http.client
