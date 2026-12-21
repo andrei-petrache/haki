@@ -11,6 +11,9 @@
 #
 # Usage: frontend/scripts/check-rate-limit.sh <image>
 #
+# It also checks the logs: the client's address, the path and the status are
+# there, a query string, a barcode or a day never is.
+#
 # No backend is needed. The container runs on a network of its own where
 # Docker's DNS resolves "backend" to the container itself (Nginx's resolver
 # ignores /etc/hosts, so --add-host would not do), so requests that pass the
@@ -52,6 +55,16 @@ start() {  # start [docker run options...]: one container at a time, on $port
   done
   docker logs "$name" >&2
   fail "Nginx did not start"
+}
+
+# not_logged <text...>: none of them in the container's logs, both streams
+not_logged() {
+  local logs text
+  logs="$(docker logs "$name" 2>&1)"
+  for text in "$@"; do
+    [[ "$logs" != *"$text"* ]] ||
+      fail "the logs hold '$text': $(grep -m1 -F -- "$text" <<<"$logs")"
+  done
 }
 
 stop() {
@@ -112,6 +125,23 @@ app_cc="$(curl -s -o /dev/null -D - "$base/" | tr -d '\r' | awk -F': ' 'tolower(
 echo "Cache-Control /api 503, /: ${api_cc:-<missing>}, ${app_cc:-<none>}"
 [[ "$api_cc" == no-store && "$app_cc" != *no-store* ]] ||
   fail "API answers should carry Cache-Control: no-store, and pages should not"
+
+# What a person typed stays out of the logs, also when the backend cannot be
+# reached (Nginx's own error message would quote the request); the path, the
+# status and the referring page stay in
+curl -s -o /dev/null -H "Referer: $base/page?q=typed-ref" \
+  "$base/api/foods/search?q=typed-word&x=typed%40example.com"
+for path in /api/weights/1987-06-05 /api//weights/1987-06-05 /api/catalog/foods/987654 \
+  /api/barcode/4006381333931?x=typed; do
+  curl -s --path-as-is -o /dev/null "$base$path"
+done
+not_logged typed 1987-06-05 987654 4006381333931
+line="$(docker logs "$name" 2>&1 | grep -F /api/foods/search || true)"
+echo "Logged for a search:       $line"
+[[ "$line" =~ ^[0-9.]+\ -\ -\ \[ && "$line" == *'"GET /api/foods/search HTTP/1.1" 503 '*"\"$base/page\""* ]] ||
+  fail "the access log should keep the address, the path, the status and the referring page"
+[[ "$(docker logs "$name" 2>&1 | grep -cE '"GET /api/+(weights|catalog/foods|barcode)/- HTTP/1.1" 503 ')" == 4 ]] ||
+  fail "a day, a catalog food and a barcode should be logged as -"
 stop
 
 start --network-alias backend
@@ -196,6 +226,10 @@ echo "Retry-After on 429:        ${retry_after:-<missing>}"
 others="$(statuses 20 GET /api/health) $(statuses 20 POST /api/auth/renew) $(statuses 5 GET /api/auth/login) $(statuses 5 GET /api/auth/me) $(statuses 5 PUT /api/auth/me)"
 echo "Not limited (health, auth) x55: $others"
 [[ "$others" != *429* ]] || fail "only POST login/signup, PUT password and DELETE account may be rate limited"
+
+# Neither the refused connections nor the rate limit above logged a barcode
+not_logged 4006381333931
+echo "Logs:                      no query string, day or barcode"
 
 # Behind a trusted proxy. Requests from the host reach the container from
 # its network's gateway (Docker's port forwarding), so trusting the
