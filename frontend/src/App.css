@@ -626,6 +626,43 @@ button.quick-open {
   overflow-wrap: anywhere;
 }
 
+/* A logged food's name: a tap opens its grams and meal, in place */
+button.entry-open {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.entry-open:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+
+button.entry-open[aria-expanded='true'] {
+  color: var(--accent-text);
+}
+
+/* The change form takes the row's whole width, under the name */
+.rows > li > form.entry-edit {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.4rem;
+  /* After the row's kcal and delete, though it comes right after the name */
+  order: 1;
+}
+
+.entry-edit .actions button,
+.entry-edit .segmented button {
+  min-height: 44px;
+}
+
 /* Your foods: the name asks for 14rem before the star and the buttons may
    share its line. On a phone they wrap under it, instead of squeezing the
    name to one word per line. */

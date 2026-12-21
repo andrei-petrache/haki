@@ -90,6 +90,15 @@ export function kcalFor(caloriesPer100g: number, grams: number): number {
   return (caloriesPer100g * grams) / 100
 }
 
+/**
+ * kcal of a logged entry once its grams change: its own kcal per gram (the
+ * food's, as the server counts), or 0 when there is nothing to scale from.
+ */
+export function rescaledKcal(calories: number, grams: number, newGrams: number): number {
+  if (!(grams > 0) || !Number.isFinite(newGrams) || newGrams <= 0) return 0
+  return (calories * newGrams) / grams
+}
+
 export type Headline =
   | { kind: 'left'; kcal: number }
   | { kind: 'over'; kcal: number }

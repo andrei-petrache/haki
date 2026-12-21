@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  MEAL_TYPES,
   copyCatalogFood,
   describeError,
   fetchCatalogSources,
@@ -11,6 +10,7 @@ import { catalogLanguage } from './catalog'
 import { foodPicks } from './foodPicks'
 import { formatDecimal, formatKcal } from './format'
 import { useI18n } from './i18n/context'
+import MealPicker from './MealPicker'
 import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, startGrams, stepGrams } from './logging'
 
 /** Chips on Today's one row: favourites first, then recent foods. */
@@ -23,25 +23,6 @@ type Candidate =
 
 function candidateKey(c: Candidate): string {
   return `${c.origin}-${c.food.id}`
-}
-
-/** Which meal new entries go to: four buttons, one pressed. */
-function MealPicker({ meal, onChange }: { meal: MealType; onChange: (meal: MealType) => void }) {
-  const { t } = useI18n()
-  return (
-    <div className="segmented" role="group" aria-label={t('log.mealGroup')}>
-      {MEAL_TYPES.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={option === meal}
-          onClick={() => onChange(option)}
-        >
-          {t(MEAL_LABELS[option])}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 /**

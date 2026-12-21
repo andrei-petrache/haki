@@ -7,6 +7,7 @@ import {
   keepOrder,
   matchesFilter,
   mealForHour,
+  rescaledKcal,
   startGrams,
   stepGrams,
 } from './logging'
@@ -103,5 +104,22 @@ describe('matchesFilter', () => {
 
   it('lets everything through for an empty filter', () => {
     expect(matchesFilter('Oats', '   ')).toBe(true)
+  })
+})
+
+describe('rescaledKcal', () => {
+  it('scales the entry by its own kcal per gram', () => {
+    expect(rescaledKcal(78, 150, 160)).toBeCloseTo(83.2)
+    expect(rescaledKcal(78, 150, 75)).toBeCloseTo(39)
+  })
+
+  it('keeps the kcal when the grams stay', () => {
+    expect(rescaledKcal(78, 150, 150)).toBe(78)
+  })
+
+  it('is 0 for no grams, a blank field or nothing to scale from', () => {
+    expect(rescaledKcal(78, 150, 0)).toBe(0)
+    expect(rescaledKcal(78, 150, NaN)).toBe(0)
+    expect(rescaledKcal(78, 0, 100)).toBe(0)
   })
 })
