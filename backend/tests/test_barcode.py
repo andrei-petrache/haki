@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,6 +19,7 @@ from app.config import settings
 from app.db import get_session
 from app.main import app
 from app.models import Base, OffProduct
+from app.version import API_VERSION
 
 EAN13 = "5901234123457"  # GS1's own example, valid check digit
 UPCA = "036000291452"  # the UPC-A on GS1's example, check digit 2
@@ -331,10 +332,14 @@ def test_off_and_without_login(
 
 
 class Handler(BaseHTTPRequestHandler):
+    # The User-Agent of every request it was sent
+    agents: ClassVar[list[str]] = []
+
     def log_message(self, *args: Any) -> None:
         pass
 
     def do_GET(self) -> None:  # noqa: N802
+        Handler.agents.append(self.headers.get("User-Agent", ""))
         if "redirect" in self.path:
             self.send_response(302)
             self.send_header("Location", "http://example.com/")
@@ -366,6 +371,16 @@ def local_off(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 def test_the_client_reads_found_and_missing_products() -> None:
     assert barcode.fetch_off(EAN13)["brands"] == "Olympus"  # type: ignore[index]
     assert barcode.fetch_off("missing") is None
+
+
+@pytest.mark.usefixtures("local_off")
+def test_the_client_names_the_app_and_its_version_and_no_one() -> None:
+    Handler.agents.clear()
+
+    barcode.fetch_off(EAN13)
+
+    assert Handler.agents == [f"Haki/{API_VERSION} (open-source nutrition app)"]
+    assert "@" not in Handler.agents[0]
 
 
 @pytest.mark.usefixtures("local_off")

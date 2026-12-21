@@ -28,14 +28,10 @@ from app.password_reset import router as password_reset_router
 from app.programs import router as programs_router
 from app.security import HashingBusy
 from app.summary import router as summary_router
+from app.version import API_VERSION
 from app.workouts import router as workouts_router
 
 logger = logging.getLogger(__name__)
-
-# Shown in /docs and /openapi.json. Without it FastAPI reports its default,
-# "0.1.0", which looks like the v0.1.0 release. The last release is v0.1.1;
-# Workouts came after it, so this is the next minor, not released yet.
-API_VERSION = "0.2.0.dev0"
 
 
 @asynccontextmanager
