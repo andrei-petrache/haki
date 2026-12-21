@@ -37,7 +37,7 @@ backend in PR #244.
 | 3 | Next program day on Today and Workouts, started in one tap | 4 | S | no | Boostcamp, Fitbod, StrongLifts, RP | – |
 | 4 | Workout summary at the end: time, sets, volume, records, against last time | 3 | S | no | Hevy, Boostcamp, Strong | 14 |
 | 5 | Tap budgets as tests: e2e tests that fail when a core task needs more taps | 3 | S | no | MacroFactor speed index | – |
-| 6 | Search ranks exact and starting matches first, and fills in the amount you last ate | 4 | S | yes: ranking, last grams per own food | Lifesum and Garmin complaints, MacroFactor | 8, 9 |
+| 6 | Search ranks exact and starting matches first | 4 | S | yes: ranking (haki-lead building it) | Lifesum complaint | 9 |
 | 7 | Change the amount or meal of a logged food | 4 | S | yes: `PUT /entries/{id}` | every diary app; Lifesum complaint | 7 |
 | 8 | Weekly training goal (1–7 sessions) with a streak of weeks and a pause | 4 | M | optional | Strava, FatSecret, Nike, Oura, Foodvisor | – |
 | 9 | Starter programs (full body 3 days, upper/lower 4 days, push/pull/legs) written by us | 4 | M | no | Boostcamp, Liftosaur, StrongLifts | 15 |
@@ -121,24 +121,25 @@ backend in PR #244.
   weight. They fail when the count goes up.
 - **Backend:** no.
 
-### 6. Better search: exact matches first, your last amount
+### 6. Better search: exact matches first
 
-- **Problem:** "egg" lists Eggplant before Egg; a picked food starts at 100 g
-  even when you always eat 120 g.
-- **Value:** fewer taps and fewer wrong entries on the second most common
+- **Problem:** "egg" lists Eggplant before Egg.
+- **Value:** fewer scrolls and fewer wrong picks on the second most common
   action.
-- **How:** rank exact name, then name starting with the query, then the rest;
-  own foods already come first. Fill in the last grams eaten of that food.
-- **Backend:** yes: ranking in `food_search.py` and `last_grams` on own-food
-  results.
+- **How:** rank exact name, then name starting with the query, then the rest,
+  inside each group (own foods, then the catalog). Own foods already start at
+  the amount last eaten (`last_logged`), so only the ranking is new.
+- **Backend:** yes, ranking in `food_search.py`; agreed with haki-lead on
+  21 Dec, who is building it.
 
 ### 7. Change a logged food
 
 - **Problem:** a wrong amount means delete and log again.
 - **Value:** everyday correction, expected by every diary user.
 - **How:** tap the entry, change grams or meal, save.
-- **Backend:** yes: `PUT /entries/{id}` through the existing ownership helper
-  (404 for another user's entry).
+- **Backend:** yes: `PUT /entries/{id}` with `grams` and `meal_type`, through
+  the existing ownership helper (404 for another user's entry); agreed with
+  haki-lead on 21 Dec, who is building it.
 
 ### 8. Weekly goal and streak of weeks
 
@@ -234,7 +235,7 @@ Audit fixes and ideas share the work, smallest first:
 6. Next program day on Today (idea 3).
 7. Workout summary (idea 4).
 8. Tap budgets as tests (idea 5), growing with each change.
-9. Search ranking and last amount (idea 6) and editing an entry (idea 7),
-   after haki-lead agrees on the backend.
+9. Search ranking (idea 6) and editing an entry (idea 7), once haki-lead's
+   backend changes are merged.
 10. Finish barcode from `feat/barcode-ui`, behind its flag, once PR #244 is
     merged.
