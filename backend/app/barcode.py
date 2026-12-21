@@ -35,7 +35,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import delete
+from sqlalchemy import String, delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -253,14 +253,36 @@ def number(value: Any) -> float | None:
     return result if math.isfinite(result) else None
 
 
-def text(value: Any, limit: int) -> str | None:
-    if not isinstance(value, str) or not value.strip():
+# The length of each text column of off_products, from the model itself
+LENGTHS = {
+    column.name: column.type.length
+    for column in OffProduct.__table__.columns
+    if isinstance(column.type, String) and column.type.length is not None
+}
+# 9999-12-31T23:59:59Z: past it a "Unix time" is no date we can show
+MAX_UNIX_TIME = 253_402_300_799
+
+
+def text(value: Any, column: str) -> str | None:
+    """A string as PostgreSQL can store it in `column`: no NUL (text columns
+    refuse it), no lone surrogate (not UTF-8), cut to the column's length."""
+    if not isinstance(value, str):
         return None
-    return value.strip()[:limit]
+    clean = value.replace("\x00", "").encode("utf-8", "replace").decode("utf-8")
+    return clean.strip()[: LENGTHS[column]].strip() or None
+
+
+def unix_time(value: Any) -> int | None:
+    """Seconds since 1970 from Open Food Facts, or None if no plausible date."""
+    seconds = number(value)
+    if seconds is None or not 0 <= seconds <= MAX_UNIX_TIME:
+        return None
+    return int(seconds)
 
 
 def to_row(gtin: str, product: dict[str, Any], now: datetime) -> OffProduct:
-    """What Open Food Facts gave, as it gave it (cut to the columns only)."""
+    """What Open Food Facts gave, as it gave it, cut to what the columns can
+    hold: a product they could not store would fail every lookup of it."""
     nutriments = product.get("nutriments")
     if not isinstance(nutriments, dict):
         nutriments = {}
@@ -268,19 +290,18 @@ def to_row(gtin: str, product: dict[str, Any], now: datetime) -> OffProduct:
     if kcal is None:
         kilojoules = number(nutriments.get("energy-kj_100g"))
         kcal = None if kilojoules is None else kilojoules / 4.184
-    modified = number(product.get("last_modified_t"))
     return OffProduct(
         gtin=gtin,
-        name=text(product.get("product_name"), 200)
-        or text(product.get("product_name_en"), 200),
-        name_ro=text(product.get("product_name_ro"), 200),
-        brand=text(product.get("brands"), 200),
-        quantity=text(product.get("quantity"), 100),
+        name=text(product.get("product_name"), "name")
+        or text(product.get("product_name_en"), "name"),
+        name_ro=text(product.get("product_name_ro"), "name_ro"),
+        brand=text(product.get("brands"), "brand"),
+        quantity=text(product.get("quantity"), "quantity"),
         calories_per_100g=kcal,
         protein_per_100g=number(nutriments.get("proteins_100g")),
         carbs_per_100g=number(nutriments.get("carbohydrates_100g")),
         fat_per_100g=number(nutriments.get("fat_100g")),
-        off_last_modified=None if modified is None else int(modified),
+        off_last_modified=unix_time(product.get("last_modified_t")),
         fetched_at=now,
     )
 

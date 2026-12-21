@@ -184,6 +184,57 @@ def test_kilojoules_stand_in_for_missing_kcal(
     assert body["complete"] is False and body["out_of_range"] == []
 
 
+# What PostgreSQL could not store, or no column could hold
+BAD = dict(
+    PRODUCT,
+    product_name="Iaurt\x00 grecesc",
+    product_name_ro=" \x00 ",
+    brands="Olym\ud800pus",
+    quantity="1 kg " * 100,
+    last_modified_t=1e30,
+)
+
+
+def test_a_product_is_cut_to_what_its_columns_hold() -> None:
+    row = barcode.to_row("0" + EAN13, BAD, datetime.now(UTC))
+
+    assert row.name == "Iaurt grecesc"
+    assert row.name_ro is None  # nothing left once the NUL is gone
+    assert row.brand == "Olym?pus"
+    assert row.quantity is not None and len(row.quantity) <= 100
+    assert row.off_last_modified is None
+
+
+def test_every_text_column_has_a_known_length() -> None:
+    assert barcode.LENGTHS == {
+        "gtin": 14,
+        "name": 200,
+        "name_ro": 200,
+        "brand": 200,
+        "quantity": 100,
+    }
+
+
+@pytest.mark.parametrize("value", [1e30, -1, float("inf"), "soon", True, None])
+def test_an_implausible_last_change_is_kept_as_none(value: Any) -> None:
+    assert barcode.unix_time(value) is None
+
+
+def test_a_plausible_last_change_is_kept() -> None:
+    assert barcode.unix_time("1700000000") == 1_700_000_000
+
+
+def test_a_product_with_odd_fields_is_answered(
+    client: TestClient, auth_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(barcode, "fetch_off", lambda code: dict(BAD))
+
+    response = look_up(client, auth_headers, EAN13)
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Iaurt grecesc"
+
+
 @pytest.fixture
 def request_sessions(client: TestClient) -> Iterator[list[Session]]:
     """The sessions the app's requests use, collected as they are opened."""
