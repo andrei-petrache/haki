@@ -2,8 +2,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.catalog_search import search_text
+from app.models import CatalogFood, CatalogSource
 from tests.test_catalog import FETA, catalog, catalog_food_id  # noqa: F401
 from tests.test_foods import create_food
 from tests.test_last_logged import log
@@ -26,6 +29,49 @@ def copy(client: TestClient, headers: Headers, item_id: int, language: str) -> A
     response = client.post("/foods/from-catalog", json=body, headers=headers)
     assert response.status_code == 201
     return response.json()
+
+
+def add_catalog_foods(session: Session, *names: tuple[str, str | None]) -> None:
+    """Catalog foods (English name, Romanian name) of a test source, with
+    search_text made as the import makes it."""
+    source = CatalogSource(
+        key="test-foods",
+        name="Test",
+        url="https://example.com",
+        license="CC0-1.0",
+        attribution="Test",
+        attribution_required=False,
+        share_alike=False,
+        version="1",
+    )
+    session.add(source)
+    session.flush()
+    session.add_all(
+        CatalogFood(
+            source_id=source.id,
+            source_ref=str(ref),
+            name=name,
+            name_ro=name_ro,
+            search_text=search_text(name, name_ro),
+            calories_per_100g=100,
+            protein_per_100g=1,
+            carbs_per_100g=1,
+            fat_per_100g=1,
+        )
+        for ref, (name, name_ro) in enumerate(names)
+    )
+    session.commit()
+
+
+# One food of each tier for "egg", a worse one first in the catalog's own
+# order (by name): a limit used to cut the exact match off
+EGGS = (
+    ("Boiled egg", "Ou fiert"),
+    ("Egg", "Ou"),
+    ("Egg, whole", "Ou întreg"),
+    ("Eggplant", "Vânătă"),
+    ("Scrambled eggs", "Omletă"),
+)
 
 
 @pytest.mark.usefixtures("catalog")
@@ -127,6 +173,145 @@ def test_own_foods_are_ordered_by_last_use_then_name(
         ("own", "Rice white"),
     ]
     assert results[0]["last_logged"]["grams"] == 80.0
+
+
+def test_own_foods_that_start_with_the_query_come_first(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    ids = {
+        name: create_food(client, auth_headers, name=name)["id"]
+        for name in ("Boiled egg", "Eggplant", "Egg whites", "Egg salad", "EGG")
+    }
+    log(client, auth_headers, ids["Eggplant"], 100)
+    log(client, auth_headers, ids["Egg salad"], 100)
+    log(client, auth_headers, ids["Boiled egg"], 100)
+
+    results = search(client, auth_headers, q="egg")
+
+    # Exact, then the query's word, then its letters, then the rest; inside
+    # a tier the logged one first, as before
+    assert rows(results) == [
+        ("own", "EGG"),
+        ("own", "Egg salad"),
+        ("own", "Egg whites"),
+        ("own", "Eggplant"),
+        ("own", "Boiled egg"),
+    ]
+
+
+def test_an_exact_match_ignores_diacritics_and_punctuation(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    for name in ("Brânzărie", "Brânză de vaci", "Brânză!"):
+        create_food(client, auth_headers, name=name)
+
+    results = search(client, auth_headers, q="BRANZA")
+
+    assert rows(results) == [
+        ("own", "Brânză!"),
+        ("own", "Brânză de vaci"),
+        ("own", "Brânzărie"),
+    ]
+
+
+@pytest.mark.usefixtures("catalog")
+def test_a_copy_ranks_by_its_best_name(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    egg_id = session.scalars(
+        select(CatalogFood.id).where(CatalogFood.name == "Egg, whole, raw")
+    ).one()
+    # "Ou întreg, crud" only contains "egg" in its catalog name, which
+    # starts with it as a word: ahead of a logged "Eggplant"
+    copy(client, auth_headers, egg_id, "ro")
+    eggplant = create_food(client, auth_headers, name="Eggplant")
+    log(client, auth_headers, eggplant["id"], 100)
+
+    results = search(client, auth_headers, q="egg")
+
+    own = [r for r in results if r["origin"] == "own"]
+    assert rows(own) == [("own", "Ou întreg, crud"), ("own", "Eggplant")]
+
+
+def test_catalog_foods_that_start_with_the_query_come_first(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    add_catalog_foods(session, *EGGS)
+
+    results = search(client, auth_headers, q="egg")
+
+    assert rows(results) == [
+        ("catalog", "Egg"),
+        ("catalog", "Egg, whole"),
+        ("catalog", "Eggplant"),
+        ("catalog", "Boiled egg"),
+        ("catalog", "Scrambled eggs"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("limit", "expected"),
+    [
+        (1, ["Egg"]),
+        (3, ["Egg", "Egg, whole", "Eggplant"]),
+        (4, ["Egg", "Egg, whole", "Eggplant", "Boiled egg"]),
+    ],
+)
+def test_the_limit_applies_after_ranking_the_catalog(
+    client: TestClient,
+    auth_headers: Headers,
+    session: Session,
+    limit: int,
+    expected: list[str],
+) -> None:
+    add_catalog_foods(session, *EGGS)
+
+    results = search(client, auth_headers, q="egg", limit=limit)
+
+    assert [r["name"] for r in results] == expected
+
+
+def test_catalog_ranks_by_the_name_in_the_language(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    add_catalog_foods(
+        session,
+        ("Apple pie with egg", "Plăcintă cu mere și ou"),
+        ("Stuffed eggs", "Ouă umplute"),
+        ("Egg", "Ou"),
+    )
+
+    romanian = search(client, auth_headers, q="ou", language="ro")
+    english = search(client, auth_headers, q="egg", language="en")
+
+    assert [r["name"] for r in romanian] == [
+        "Ou",
+        "Ouă umplute",
+        "Plăcintă cu mere și ou",
+    ]
+    assert [r["name"] for r in english] == [
+        "Egg",
+        "Apple pie with egg",
+        "Stuffed eggs",
+    ]
+
+
+def test_a_copied_food_leaves_the_catalogs_tiers(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    add_catalog_foods(session, *EGGS)
+    egg_id = session.scalars(
+        select(CatalogFood.id).where(CatalogFood.name == "Egg")
+    ).one()
+    copy(client, auth_headers, egg_id, "en")
+
+    results = search(client, auth_headers, q="egg", limit=2)
+
+    assert rows(results) == [
+        ("own", "Egg"),
+        ("catalog", "Egg, whole"),
+        ("catalog", "Eggplant"),
+    ]
 
 
 @pytest.mark.usefixtures("catalog")
