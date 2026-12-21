@@ -72,6 +72,11 @@ spec:
                 - |
                   # Every file readable by its owner only (0600)
                   umask 077
+                  # What a failed dump left holds user data: delete it. Never
+                  # one being written: a Job lives 15 minutes at most
+                  # (activeDeadlineSeconds), these were last written over an
+                  # hour ago. Before the dump, so it runs even if that fails
+                  find /backups -maxdepth 1 -type f -name 'haki-*.dump.part' -mmin +60 -print -delete
                   ts="$(date -u +%Y%m%d-%H%M%S)"
                   f="/backups/haki-$ts.dump"
                   pg_dump -Fc -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -f "$f.part"
