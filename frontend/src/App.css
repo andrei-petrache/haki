@@ -2069,6 +2069,68 @@ button.week-summary:hover:not(:disabled) {
   font-size: 1.4rem;
 }
 
+/* The summary after a new workout: totals, then each exercise against last time */
+.session-summary h2:focus {
+  outline: none;
+}
+
+.summary-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+
+.summary-stats > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-stats dd {
+  font-size: 1.4rem;
+}
+
+.summary-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-lines li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  overflow-wrap: anywhere;
+}
+
+.summary-name {
+  font-weight: 600;
+}
+
+.trend {
+  font-weight: 700;
+}
+
+.trend.up {
+  color: var(--accent-text);
+}
+
+.session-summary .actions button {
+  min-height: 44px;
+  min-width: 8rem;
+}
+
+@media (max-width: 30rem) {
+  .summary-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .session-summary .actions button {
+    flex: 1;
+  }
+}
+
 /* Volume by muscle: name, a bar against the largest, the value */
 .muscle-bars {
   display: flex;

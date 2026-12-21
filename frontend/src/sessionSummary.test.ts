@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Workout, WorkoutSet } from './api'
 import type { ExerciseHistory } from './history'
+import { translator } from './i18n/i18n'
 import {
   compareSessions,
   exerciseLines,
@@ -177,5 +178,18 @@ describe('withTick', () => {
 
     expect(first).toEqual({ first: '2026-12-22T16:00:00.000Z', last: '2026-12-22T16:00:00.000Z' })
     expect(second).toEqual({ first: '2026-12-22T16:00:00.000Z', last: '2026-12-22T16:40:00.000Z' })
+  })
+})
+
+describe('the words for it', () => {
+  it('has the Romanian plural forms', () => {
+    const t = translator('ro')
+
+    expect([1, 3, 20].map((count) => t('summary.minutes', { count }))).toEqual(['1 minut', '3 minute', '20 de minute'])
+    expect([1, 2, 21].map((count) => t('summary.records', { count }))).toEqual([
+      '1 record nou',
+      '2 recorduri noi',
+      '21 de recorduri noi',
+    ])
   })
 })

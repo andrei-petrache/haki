@@ -85,6 +85,8 @@ test('Save clears it: the tab opens on the list, not the editor', async () => {
   await firstRow().getByLabel('Weight (kg)', { exact: true }).fill('90')
   await firstRow().getByLabel('Reps', { exact: true }).fill('8')
   await page.getByRole('button', { name: 'Save' }).click()
+  // A new workout: its summary first, then the workout itself
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.locator('.workout-exercise .sets li').first()).toHaveText(/^8 × 90 kg/)
 
   await tab('Today').click()

@@ -195,5 +195,7 @@ test('a new workout: blank rows suggest last time, a tick takes it, an untick gi
   await block2.getByRole('button', { name: 'Remove exercise' }).click()
 
   await page.getByRole('button', { name: 'Save' }).click()
+  // A new workout: its summary first, then the workout itself
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.locator('.workout-exercise .sets li')).toHaveText([/^6 × 72[.,]5 kg/, /^5 × 72[.,]5 kg/])
 })

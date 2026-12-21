@@ -19,6 +19,8 @@ import type { WeightUnit } from './units'
 import ExerciseChoice from './ExerciseChoice'
 import { RestStart } from './RestTimer'
 import { restStore } from './restTimer'
+import { withTick } from './sessionSummary'
+import type { SessionTimes } from './sessionSummary'
 import {
   filledSet,
   firstOpenRow,
@@ -251,7 +253,8 @@ export default function WorkoutEditor({
 }: {
   token: string
   initial: Workout | null
-  onSaved: (id: number) => void
+  /** Saved: the workout as the server has it, and (new workouts only) when its sets were ticked */
+  onSaved: (saved: Workout, ticks: SessionTimes | null) => void
   onCancel: () => void
   weightUnit: WeightUnit
   /** The account whose draft this editor keeps on the device */
@@ -272,6 +275,9 @@ export default function WorkoutEditor({
   const [saveError, setSaveError] = useState<string | null>(null)
   // Sets ticked as done, by block: kept with the draft, not saved
   const [done, setDone] = useState<boolean[][]>(() => draft?.done ?? [])
+  // When the first and the last set of a new workout were ticked, for the
+  // time its summary shows: kept with the draft, not saved
+  const [ticks, setTicks] = useState<SessionTimes | null>(() => draft?.ticks ?? null)
   // The form as it opened (null until loaded): a draft is kept only once
   // something changed; one carried on from is kept from the start
   const opened = useRef<string | null>(draft ? '' : null)
@@ -330,8 +336,9 @@ export default function WorkoutEditor({
         done,
         unit: weightUnit,
         savedAt: new Date().toISOString(),
+        ticks,
       })
-  }, [fields, done, initial, workoutId, owner, weightUnit, busy])
+  }, [fields, done, ticks, initial, workoutId, owner, weightUnit, busy])
 
   /** Discard: this workout's draft goes, and the editor closes. */
   function discard() {
@@ -386,6 +393,7 @@ export default function WorkoutEditor({
     }
     // A set done: the rest between sets starts, as long as last time
     if (now) restStore.startLast()
+    if (now && !initial) setTicks((old) => withTick(old, new Date()))
     setDone((old) => {
       const next = old.map((row) => [...row])
       while (next.length <= block) next.push([])
@@ -495,7 +503,7 @@ export default function WorkoutEditor({
         ? await updateWorkout(token, initial.id, input)
         : await createWorkout(token, input)
       clearDraft(localStorage, owner, workoutId)
-      onSaved(saved.id)
+      onSaved(saved, initial ? null : ticks)
     } catch (err) {
       setSaveError(describeError(err))
     } finally {
