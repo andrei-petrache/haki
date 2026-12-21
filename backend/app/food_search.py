@@ -290,6 +290,7 @@ def catalog_matches(
             carbs_per_100g=item.carbs_per_100g,
             fat_per_100g=item.fat_per_100g,
             source_key=item.source.key,
+            estimated=item.source.estimated,
         )
         for item in [*leading, *rest]
     ]

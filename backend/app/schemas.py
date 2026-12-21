@@ -257,6 +257,9 @@ class CatalogFoodResult(BaseModel):
     fat_per_100g: float
     # The source's key, as GET /catalog/sources lists it, for the credit line
     source_key: str
+    # The source's values are Haki's own estimates. Here too, so the tag never
+    # depends on a second request
+    estimated: bool = False
 
 
 FoodSearchResult = Annotated[
