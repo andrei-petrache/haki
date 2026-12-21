@@ -1168,9 +1168,35 @@ button.chip[aria-pressed='true'] .chip-grams {
 .set-table-head,
 .set-row {
   display: grid;
-  grid-template-columns: 2rem minmax(5rem, 1.2fr) minmax(0, 2fr) minmax(3.5rem, 0.8fr) 44px 32px;
+  grid-template-columns: 2rem minmax(5rem, 1.2fr) minmax(0, 2fr) minmax(3.5rem, 0.8fr) 44px 44px;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* A cell's own label in a set row: read out in every row, shown only in a
+   phone's first row of each exercise (see the phone rules below) */
+.cell-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Thumb-sized: the plate buttons 40 × 44, remove 44 × 44, as the tick */
+.set-row .weight-input button.icon {
+  min-width: 40px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+}
+
+.set-row button.set-remove {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
 }
 
 .set-table-head {
@@ -1270,29 +1296,60 @@ button.tick[aria-pressed='true']:hover:not(:disabled) {
   padding: 0 0.7rem;
 }
 
-/* A phone: each set on two lines (number, last time and done; then the
-   weight with its plate buttons, reps and remove) */
+/* A phone: each set on two lines, in the order they are filled in, as on a
+   desktop: the weight first, then reps and done, with last time beside them */
 @media (max-width: 30rem) {
   .set-table-head {
     display: none;
   }
 
-  /* Line 1: number, last time, reps, done. Line 2: the weight with its
-     plate buttons across the row (room for "102,5"), then remove */
+  /* Line 1: number, the weight with its plate buttons across the row (room
+     for "102,5"), remove. Line 2: last time, reps, done */
   .set-row {
     grid-template-columns: 1.5rem minmax(0, 1fr) 4rem 44px;
     grid-template-areas:
-      'n last reps tick'
-      'n weight weight remove';
+      'n weight weight remove'
+      '. last reps tick';
+    align-items: end;
     row-gap: 0.35rem;
   }
 
-  .set-row .set-n { grid-area: n; align-self: start; padding-top: 0.6rem; }
-  .set-row .set-last { grid-area: last; flex-direction: row; gap: 0.5rem; align-items: baseline; }
+  .set-row .set-n { grid-area: n; line-height: 44px; }
+  .set-row .set-last {
+    grid-area: last;
+    flex-flow: row wrap;
+    column-gap: 0.5rem;
+    align-items: baseline;
+    align-self: center;
+  }
   .set-row .weight-input { grid-area: weight; }
   .set-row .set-reps { grid-area: reps; }
   .set-row .tick { grid-area: tick; }
-  .set-row .set-remove { grid-area: remove; justify-self: center; }
+  .set-row .set-remove { grid-area: remove; }
+
+  /* The first row's labels stand in for the hidden column heads */
+  .set-row-wrap.labelled .cell-label {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin-bottom: 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .set-row-wrap.labelled .set-last {
+    align-self: end;
+  }
+
+  .set-row-wrap.labelled .set-last .cell-label {
+    flex-basis: 100%;
+  }
 
   .rest-clock {
     font-size: 1.1rem;

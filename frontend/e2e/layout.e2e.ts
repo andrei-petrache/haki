@@ -1,7 +1,8 @@
 /**
  * The app's frame in direction A: bottom navigation on a phone, tabs at
  * the top on a desktop, one Log out on screen, and the dark theme down to
- * the browser's own controls, with a visible keyboard focus.
+ * the browser's own controls, with a visible keyboard focus; and a set row
+ * a thumb can use.
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
@@ -97,4 +98,42 @@ test('dark down to native controls, with a visible keyboard focus', async () => 
   expect(focused.outline).toBe('solid')
   expect(focused.color).toBe('rgb(255, 115, 102)')
   await page.screenshot({ path: `${SHOTS}/29-dark-today-phone.png`, fullPage: true })
+})
+
+test('a set row on a phone: labelled, the weight before reps, thumb-sized buttons', async () => {
+  await tabs().nth(2).click()
+  await page.getByRole('button', { name: 'New workout' }).click()
+  const block = page.locator('fieldset.exercise-block').first()
+  await block.getByRole('button', { name: '+ Add set' }).click()
+  const rows = block.locator('.set-row-wrap')
+  await expect(rows).toHaveCount(2)
+
+  // The first row names its cells, in place of the hidden column heads;
+  // the rows below only read them out
+  const first = rows.nth(0)
+  for (const name of ['Last time', 'Weight (kg)', 'Reps']) {
+    const label = first.locator('.cell-label', { hasText: name })
+    expect((await label.boundingBox())!.width, `${name} shown`).toBeGreaterThan(20)
+  }
+  for (const label of await rows.nth(1).locator('.cell-label').all()) {
+    expect((await label.boundingBox())!.width, 'second row label hidden').toBeLessThanOrEqual(1)
+  }
+
+  // The weight on the first line, reps under it: the order they are typed in
+  const weight = (await first.getByLabel('Weight (kg)', { exact: true }).boundingBox())!
+  const reps = (await first.getByLabel('Reps', { exact: true }).boundingBox())!
+  expect(weight.y + weight.height).toBeLessThanOrEqual(reps.y)
+  expect(weight.width, 'room to type 102.5').toBeGreaterThanOrEqual(72)
+
+  // Plate buttons, done and remove: all big enough for a thumb
+  const buttons = first.getByRole('button')
+  await expect(buttons).toHaveCount(4)
+  for (const button of await buttons.all()) {
+    const box = (await button.boundingBox())!
+    const name = await button.getAttribute('aria-label')
+    expect(box.width, `${name} width`).toBeGreaterThanOrEqual(40)
+    expect(box.height, `${name} height`).toBeGreaterThanOrEqual(44)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await block.screenshot({ path: `${SHOTS}/30-set-row-phone.png` })
 })
