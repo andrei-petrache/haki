@@ -1,7 +1,8 @@
 /**
  * The workout editor in direction A, on a 390 px phone: a workout started
  * from a program day shows the plan, last time row by row, which set is
- * next, and a tick that starts the rest, which -15 s, +15 s and Skip move.
+ * next, and a tick that starts the rest, which -15 s, +15 s and Skip move;
+ * a new workout suggests last time in its blank rows, and a tick takes it.
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
@@ -133,4 +134,66 @@ test('the day is words under the title, not a native field, and the picker moves
   await expect(page.locator('.workout-card').first()).toContainText(
     new RegExp(`^[A-Z][a-z]{2} ${Number(localDay(-1).slice(8))} [A-Z][a-z]{2}`),
   )
+})
+
+test('a new workout: blank rows suggest last time, a tick takes it, an untick gives it back', async () => {
+  await page.getByRole('button', { name: 'New workout' }).click()
+  await page.locator('fieldset.exercise-block select').first().selectOption({ label: 'E2E Bench' })
+  const first = rows().nth(0)
+  const weight = first.getByLabel('Weight (kg)', { exact: true })
+  const reps = first.getByLabel('Reps', { exact: true })
+
+  // Last time (yesterday's 6 x 72.5) stands in the blank fields
+  await expect(weight).toHaveValue('')
+  await expect(weight).toHaveAttribute('placeholder', '72.5')
+  await expect(reps).toHaveAttribute('placeholder', '6')
+  await page.locator('fieldset.exercise-block').first().screenshot({ path: `${SHOTS}/40-suggested-set-phone.png` })
+
+  // One tap: done as last time
+  await page.getByRole('button', { name: 'Set 1 of exercise 1 done' }).click()
+  await expect(weight).toHaveValue('72.5')
+  await expect(reps).toHaveValue('6')
+  await expect(page.getByRole('button', { name: 'Set 1 of exercise 1 done' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
+
+  // A new set is blank, with last time's second set standing in it
+  await page.getByRole('button', { name: '+ Add set' }).click()
+  const second = rows().nth(1)
+  await expect(second.getByLabel('Weight (kg)', { exact: true })).toHaveValue('')
+  await expect(second.getByLabel('Reps', { exact: true })).toHaveAttribute('placeholder', '7')
+
+  // A wrong tick, taken back: nothing it filled in stays
+  const tick2 = page.getByRole('button', { name: 'Set 2 of exercise 1 done' })
+  await tick2.click()
+  await expect(second.getByLabel('Reps', { exact: true })).toHaveValue('7')
+  await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
+  await tick2.click()
+  await expect(tick2).toHaveAttribute('aria-pressed', 'false')
+  await expect(second.getByLabel('Reps', { exact: true })).toHaveValue('')
+  await expect(second.getByLabel('Weight (kg)', { exact: true })).toHaveValue('')
+
+  // One fewer rep than last time: one edit, then the tick takes the weight
+  await second.getByLabel('Reps', { exact: true }).fill('5')
+  await tick2.click()
+  await expect(second.getByLabel('Weight (kg)', { exact: true })).toHaveValue('72.5')
+  await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
+
+  // + on a blank weight starts from the suggestion, not from 0
+  await page.getByRole('button', { name: '+ Add set' }).click()
+  await rows().nth(2).getByRole('button', { name: /^Increase the weight of .* by 1.25 kg$/ }).click()
+  await expect(rows().nth(2).getByLabel('Weight (kg)', { exact: true })).toHaveValue('73.75')
+  await rows().nth(2).getByRole('button', { name: 'Remove set 3 of exercise 1' }).click()
+
+  // Nothing to suggest: the tick says what is missing and leaves the set open
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  const block2 = page.locator('fieldset.exercise-block').nth(1)
+  await page.getByRole('button', { name: 'Set 1 of exercise 2 done' }).click()
+  await expect(block2.getByText('Enter the reps')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Set 1 of exercise 2 done' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('alert')).toHaveText('Enter the reps')
+  await expect(page.getByRole('region', { name: 'Rest timer' })).toHaveCount(0)
+  await block2.getByRole('button', { name: 'Remove exercise' }).click()
+
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('.workout-exercise .sets li')).toHaveText([/^6 × 72[.,]5 kg/, /^5 × 72[.,]5 kg/])
 })

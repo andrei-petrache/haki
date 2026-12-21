@@ -17,6 +17,7 @@ export default function WeightInput({
   of,
   onChange,
   compact = false,
+  placeholder,
 }: {
   value: string
   unit: WeightUnit
@@ -25,6 +26,8 @@ export default function WeightInput({
    * where the row's CSS shows it (the column head says it on a desktop)
    */
   compact?: boolean
+  /** Shown while blank: what the field stands for until typed */
+  placeholder?: string
   /** What the weight belongs to, for the buttons' labels: "set 2 of exercise 1" */
   of: string
   onChange: (text: string) => void
@@ -34,7 +37,9 @@ export default function WeightInput({
   // 2.5 in English, 2,5 in Romanian
   const stepText = new Intl.NumberFormat(locale).format(step)
   const max = maxWeightIn(unit)
-  const current = Number(value)
+  // Blank with a suggestion showing: the buttons start from what it shows
+  const base = value.trim() === '' && placeholder ? placeholder : value
+  const current = Number(base)
 
   return (
     <div className="weight-input">
@@ -47,6 +52,7 @@ export default function WeightInput({
           max={max}
           step="any"
           value={value}
+          placeholder={placeholder}
           onChange={(event) => onChange(event.target.value)}
         />
       </label>
@@ -56,7 +62,7 @@ export default function WeightInput({
         aria-label={t('weight.decrease', { of, step: stepText, unit })}
         // Blank, 0 or not a number: there is nothing to take away
         disabled={!(current > 0)}
-        onClick={() => onChange(stepWeight(value, unit, -1))}
+        onClick={() => onChange(stepWeight(base, unit, -1))}
       >
         −
       </button>
@@ -65,7 +71,7 @@ export default function WeightInput({
         className="icon"
         aria-label={t('weight.increase', { of, step: stepText, unit })}
         disabled={current >= max}
-        onClick={() => onChange(stepWeight(value, unit, 1))}
+        onClick={() => onChange(stepWeight(base, unit, 1))}
       >
         +
       </button>

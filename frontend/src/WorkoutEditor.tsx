@@ -19,7 +19,15 @@ import type { WeightUnit } from './units'
 import CatalogExercisePicker from './CatalogExercisePicker'
 import { RestStart } from './RestTimer'
 import { restStore } from './restTimer'
-import { firstOpenRow, lastSetText, plannedForBlocks, rowNote, untouchedPlan } from './workoutRows'
+import {
+  filledSet,
+  firstOpenRow,
+  lastSetText,
+  plannedForBlocks,
+  rowNote,
+  suggestedSet,
+  untouchedPlan,
+} from './workoutRows'
 import WeightInput from './WeightInput'
 import {
   DATE_KEY,
@@ -47,12 +55,22 @@ import {
 } from './workoutForm'
 import type { ExerciseFields, FormErrors, SetFields, WorkoutFields } from './workoutForm'
 
+function sameSet(a: SetFields, b: SetFields): boolean {
+  return a.reps === b.reps && a.weight === b.weight && (a.savedKg ?? null) === (b.savedKg ?? null)
+}
+
 function byName(a: Exercise, b: Exercise): number {
   return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 }
 
-function FieldError({ errors, field }: { errors: FormErrors; field: string }) {
-  return errors[field] ? <p className="error">{errors[field]}</p> : null
+function FieldError({ errors, field, alert = false }: { errors: FormErrors; field: string; alert?: boolean }) {
+  if (!errors[field]) return null
+  // alert: said at once, e.g. a tick refused on a row still missing a value
+  return (
+    <p className="error" role={alert ? 'alert' : undefined}>
+      {errors[field]}
+    </p>
+  )
 }
 
 function ExerciseBlock({
@@ -156,6 +174,8 @@ function ExerciseBlock({
         const isDone = done[setIndex] ?? false
         const note = rowNote(setIndex, isDone, firstOpen, untouchedPlan(set, planned, unit))
         const lastText = lastSetText(lastSets, setIndex, unit)
+        // Shown in the blank fields; the tick takes it (see toggleDone)
+        const suggestion = isDone ? null : suggestedSet(item.sets, setIndex, lastSets, unit)
         return (
           // Rows have no state of their own (the inputs are controlled), so the
           // index is a safe key even when a row in the middle is removed
@@ -172,6 +192,7 @@ function ExerciseBlock({
               <WeightInput
                 compact
                 value={set.weight}
+                placeholder={suggestion?.weight}
                 unit={unit}
                 of={t('workouts.setOf', { set: setIndex + 1, exercise: index + 1 })}
                 onChange={(weight) => setSet(setIndex, { weight })}
@@ -185,6 +206,7 @@ function ExerciseBlock({
                   max={MAX_REPS}
                   step={1}
                   value={set.reps}
+                  placeholder={suggestion?.reps}
                   onChange={(event) => setSet(setIndex, { reps: event.target.value })}
                 />
               </label>
@@ -208,7 +230,7 @@ function ExerciseBlock({
                 ×
               </button>
             </div>
-            <FieldError errors={errors} field={setKey(index, setIndex)} />
+            <FieldError errors={errors} field={setKey(index, setIndex)} alert />
             {record === setIndex && (
               <p className="record-line">
                 <span className="record">{t('history.record')}</span>
@@ -263,6 +285,8 @@ export default function WorkoutEditor({
   const [busy, setBusy] = useState(false)
   // Set synchronously, unlike busy: a double click must not save twice
   const saving = useRef(false)
+  // Rows a tick filled from a suggestion, by setKey: as they were, as filled
+  const tickFilled = useRef(new Map<string, { before: SetFields; after: SetFields }>())
 
   useEffect(() => {
     let cancelled = false
@@ -308,6 +332,32 @@ export default function WorkoutEditor({
 
   function toggleDone(block: number, setIndex: number) {
     const now = !(done[block]?.[setIndex] ?? false)
+    const key = setKey(block, setIndex)
+    const item = fields?.exercises[block]
+    const row = item?.sets[setIndex]
+    // Done as suggested: blank fields take last time's values (or the row
+    // above's); a row still missing something says so and stays open
+    if (now && item && row) {
+      const filled = filledSet(row, suggestedSet(item.sets, setIndex, lastSetsOf(item), weightUnit))
+      const problem = setError(filled, weightUnit)
+      if (problem) {
+        setErrors((old) => ({ ...old, [key]: problem }))
+        return
+      }
+      if (!sameSet(filled, row)) {
+        tickFilled.current.set(key, { before: row, after: filled })
+        setExercise(block, { ...item, sets: item.sets.map((set, i) => (i === setIndex ? filled : set)) })
+      }
+    }
+    // Unticked as the tick left it: the values it filled in go again, so a
+    // wrong tick saves nothing the user did not type
+    if (!now) {
+      const fill = tickFilled.current.get(key)
+      tickFilled.current.delete(key)
+      if (item && row && fill && sameSet(row, fill.after)) {
+        setExercise(block, { ...item, sets: item.sets.map((set, i) => (i === setIndex ? fill.before : set)) })
+      }
+    }
     // A set done: the rest between sets starts, as long as last time
     if (now) restStore.startLast()
     setDone((old) => {
@@ -371,6 +421,8 @@ export default function WorkoutEditor({
   }
 
   function removeExercise(index: number) {
+    // Rows move up: what a tick filled is no longer known by place
+    tickFilled.current.clear()
     setErrors((old) => clearRemovedExercise(old, index))
     setDone((old) => old.filter((_, i) => i !== index))
     setFields(
