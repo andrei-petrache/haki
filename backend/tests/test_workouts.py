@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
 from typing import Any
@@ -10,6 +10,8 @@ from sqlalchemy import Engine, event
 from tests.test_exercises import create_exercise
 
 DAY = "2026-11-01"
+# One clock read for the date-range tests, which freeze the app to it
+TODAY = date.today()
 
 
 def workout(*exercise_ids: int, **overrides: Any) -> dict[str, Any]:
@@ -131,11 +133,16 @@ def test_create_workout_accepts_bodyweight_sets(
 
 @pytest.mark.parametrize(
     "performed_on",
-    [date(2000, 1, 1), date.today(), date.today() + timedelta(days=1)],
+    [date(2000, 1, 1), TODAY, TODAY + timedelta(days=1)],
 )
 def test_create_workout_accepts_dates_in_range(
-    client: TestClient, auth_headers: dict[str, str], squat: int, performed_on: date
+    client: TestClient,
+    auth_headers: dict[str, str],
+    squat: int,
+    freeze_today: Callable[[date], None],
+    performed_on: date,
 ) -> None:
+    freeze_today(TODAY)
     body = workout(squat, performed_on=performed_on.isoformat())
 
     response = client.post("/workouts", json=body, headers=auth_headers)
@@ -293,7 +300,7 @@ def too_many_sets(exercise_id: int) -> dict[str, Any]:
     "overrides",
     [
         lambda e: {"performed_on": "1999-12-31"},
-        lambda e: {"performed_on": (date.today() + timedelta(days=2)).isoformat()},
+        lambda e: {"performed_on": (TODAY + timedelta(days=2)).isoformat()},
         lambda e: {"performed_on": "yesterday"},
         lambda e: {"note": "x" * 501},
         lambda e: {"exercises": [{"exercise_id": e, "sets": []}]},
@@ -317,8 +324,14 @@ def too_many_sets(exercise_id: int) -> dict[str, Any]:
     ],
 )
 def test_create_workout_rejects_invalid_values(
-    client: TestClient, auth_headers: dict[str, str], squat: int, overrides: Any
+    client: TestClient,
+    auth_headers: dict[str, str],
+    squat: int,
+    freeze_today: Callable[[date], None],
+    overrides: Any,
 ) -> None:
+    freeze_today(TODAY)
+
     response = client.post(
         "/workouts", json=workout(squat, **overrides(squat)), headers=auth_headers
     )

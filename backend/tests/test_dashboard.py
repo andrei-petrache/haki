@@ -1,5 +1,6 @@
 """The weekly dashboard (app/dashboard.py)."""
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
@@ -220,9 +221,14 @@ def test_another_users_week_is_theirs(
 
 @pytest.mark.parametrize("days", [None, 8])
 def test_a_week_out_of_range_is_refused(
-    client: TestClient, auth_headers: dict[str, str], days: int | None
+    client: TestClient,
+    auth_headers: dict[str, str],
+    freeze_today: Callable[[date], None],
+    days: int | None,
 ) -> None:
-    start = date(1999, 12, 31) if days is None else server_today() + timedelta(days)
+    today = server_today()
+    freeze_today(today)
+    start = date(1999, 12, 31) if days is None else today + timedelta(days)
 
     response = week(client, auth_headers, start)
 
