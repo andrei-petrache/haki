@@ -1,5 +1,7 @@
 """Password reset by e-mail (app/password_reset.py, app/mail.py)."""
 
+import logging
+import smtplib
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
@@ -9,9 +11,11 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy import Engine, event
 
 from app import mail, password_reset
 from app.config import Settings, settings
+from app.main import app
 from app.security import ACCESS, RESET, create_token, decode_reset_token
 from tests.conftest import register_and_login
 
@@ -129,6 +133,76 @@ def test_at_most_three_links_an_hour_per_account(
 
     assert answers == [202] * 5
     assert len(sent) == 3
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ConnectionRefusedError("no server"),
+        smtplib.SMTPRecipientsRefused({EMAIL: (550, b"no such mailbox")}),
+    ],
+)
+def test_a_failed_mail_changes_no_answer_and_is_logged_without_the_address(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    error: Exception,
+) -> None:
+    def refuse(message: EmailMessage) -> None:
+        raise error
+
+    register_and_login(client, EMAIL)
+    monkeypatch.setattr(settings, "mail_backend", "smtp")
+    monkeypatch.setattr(mail, "send", refuse)
+    # As a server answers: an error becomes a 500, it does not reach the caller
+    server = TestClient(app, raise_server_exceptions=False)
+
+    with caplog.at_level(logging.DEBUG):
+        known = ask(server)
+        unknown = ask(server, "nobody@example.com")
+
+    assert known.status_code == unknown.status_code == 202
+    assert known.json() == unknown.json()
+    [record] = [r for r in caplog.records if r.name == "app.mail"]
+    assert record.levelno == logging.ERROR
+    assert type(error).__name__ in record.getMessage()
+    assert EMAIL not in caplog.text
+    assert "#token=" not in caplog.text
+
+
+def test_everything_that_depends_on_the_account_comes_after_the_answer(
+    client: TestClient, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The time to the answer cannot tell what the answer hides."""
+    register_and_login(client, EMAIL)
+    events: list[str] = []
+    monkeypatch.setattr(
+        password_reset, "send_password_reset", lambda to, link: events.append("mail")
+    )
+    event.listen(
+        engine, "before_cursor_execute", lambda *args: events.append(f"sql {args[2]}")
+    )
+
+    async def recorded(scope: Any, receive: Any, send: Any) -> None:
+        async def record(message: Any) -> None:
+            if message["type"] == "http.response.start":
+                events.append("answer")
+            await send(message)
+
+        await app(scope, receive, record)
+
+    def before_and_after(email: str) -> tuple[list[str], list[str]]:
+        events.clear()
+        assert ask(TestClient(recorded), email).status_code == 202
+        answered = events.index("answer")
+        return events[:answered], events[answered + 1 :]
+
+    known_before, known_after = before_and_after(EMAIL)
+    unknown_before, unknown_after = before_and_after("nobody@example.com")
+
+    assert known_before == unknown_before
+    assert known_after[-1] == "mail"
+    assert "mail" not in unknown_after
 
 
 # Setting the new password

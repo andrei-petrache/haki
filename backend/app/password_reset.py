@@ -12,13 +12,14 @@ provider exists); off, both endpoints answer 404.
 
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import delete, func, select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from sqlalchemy import Connection, Engine, delete, func, select
+from sqlalchemy.orm import Session
 
 from app.auth import SessionDep, token_for
 from app.config import settings
 from app.errors import ApiError, ErrorCode
-from app.mail import send_password_reset
+from app.mail import deliver, send_password_reset
 from app.models import PasswordResetRequest, User
 from app.schemas import (
     AcceptedResponse,
@@ -34,9 +35,7 @@ from app.security import (
 )
 
 # Per account, so nobody can flood someone's mailbox. Counted in the
-# database (two pods). Two requests at the very same moment can both pass
-# the count before either is written: the cap can be passed by a request or
-# two, never without bound, which is enough for a mailbox
+# database (two pods), under a lock on the user
 MAX_REQUESTS_PER_HOUR = 3
 WINDOW = timedelta(hours=1)
 # The same answer whether or not the e-mail has an account
@@ -61,36 +60,59 @@ def reset_link(token: str) -> str:
     return f"{settings.public_base_url.rstrip('/')}/reset#token={token}"
 
 
+def send_reset_link(bind: Engine | Connection, user_id: int | None) -> None:
+    """Send the account a reset link, unless there is no account or it had
+    MAX_REQUESTS_PER_HOUR already."""
+    if user_id is None:
+        return
+    # A session of its own: the request's is not for work after the response
+    with Session(bind=bind) as session:
+        # Locked until the commit, so requests at once are counted one by
+        # one. NO KEY UPDATE does not block inserts of the user's own rows
+        user = session.get(User, user_id, with_for_update={"key_share": True})
+        if user is None:
+            return
+        now = datetime.now(UTC)
+        session.execute(
+            delete(PasswordResetRequest).where(
+                PasswordResetRequest.user_id == user.id,
+                PasswordResetRequest.created_at < now - WINDOW,
+            )
+        )
+        recent = session.scalar(
+            select(func.count())
+            .select_from(PasswordResetRequest)
+            .where(PasswordResetRequest.user_id == user.id)
+        )
+        # The address stored for the account, never one from the request
+        to = user.email
+        token = create_reset_token(user.id, password_stamp(user.password_changed_at))
+        allowed = (recent or 0) < MAX_REQUESTS_PER_HOUR
+        if allowed:
+            session.add(PasswordResetRequest(user_id=user.id, created_at=now))
+        session.commit()
+    # Outside the session: a slow mail server holds no database connection
+    if allowed:
+        send_password_reset(to, reset_link(token))
+
+
 @router.post("", status_code=status.HTTP_202_ACCEPTED, response_model=AcceptedResponse)
-def request_reset(data: PasswordResetIn, session: SessionDep) -> AcceptedResponse:
+def request_reset(
+    data: PasswordResetIn, session: SessionDep, background: BackgroundTasks
+) -> AcceptedResponse:
     """Send a reset link to the account's e-mail, if there is an account.
 
     Always 202 with the same body, so nobody learns which e-mails have an
-    account; above 3 requests an hour for one account, nothing is sent.
+    account; above 3 requests an hour for one account, nothing is sent. Nor
+    does the time to the answer tell: all that depends on the account comes
+    after it. Only the lookup comes before, so an unreachable database is
+    still a 503 and not a promise.
     """
-    user = session.scalar(select(User).where(User.email == data.email.lower()))
-    if user is None:
-        return AcceptedResponse(detail=ACCEPTED)
-    now = datetime.now(UTC)
-    session.execute(
-        delete(PasswordResetRequest).where(
-            PasswordResetRequest.user_id == user.id,
-            PasswordResetRequest.created_at < now - WINDOW,
-        )
-    )
-    recent = session.scalar(
-        select(func.count())
-        .select_from(PasswordResetRequest)
-        .where(PasswordResetRequest.user_id == user.id)
-    )
-    if (recent or 0) >= MAX_REQUESTS_PER_HOUR:
-        session.commit()
-        return AcceptedResponse(detail=ACCEPTED)
-    session.add(PasswordResetRequest(user_id=user.id, created_at=now))
+    user_id = session.scalar(select(User.id).where(User.email == data.email.lower()))
+    bind = session.get_bind()
+    # Give the connection back now, not after the mail
     session.commit()
-    token = create_reset_token(user.id, password_stamp(user.password_changed_at))
-    # The address stored for the account, never one from the request
-    send_password_reset(user.email, reset_link(token))
+    background.add_task(deliver, send_reset_link, bind, user_id)
     return AcceptedResponse(detail=ACCEPTED)
 
 
