@@ -443,6 +443,8 @@ export const ro: Dictionary = {
   'error.invalid_credentials': 'Email sau parolă greșită.',
   'error.wrong_password': 'Parola e greșită.',
   'error.invalid_reset_token': 'Linkul a expirat sau a fost deja folosit.',
+  'error.invalid_verification_token': 'Linkul a expirat sau a fost deja folosit.',
+  'error.verification_limit': 'Prea multe linkuri trimise. Încearcă din nou peste o oră.',
   'error.email_taken': 'Există deja un cont cu acest email.',
   'error.food_not_found': 'Alimentul nu mai există.',
   'error.food_name_taken': 'Ai deja un aliment cu acest nume.',
