@@ -570,7 +570,16 @@ function App({ resetToken }: { resetToken?: string | null }) {
       )}
       {onboarding === null && (<>
       {user && tab === 'today' && (
-        <TodayPage token={token} headerSlot={headerSlot} weightUnit={weightUnit} userId={user.id} />
+        <TodayPage
+          token={token}
+          headerSlot={headerSlot}
+          weightUnit={weightUnit}
+          userId={user.id}
+          onWorkoutStarted={(workoutId) => {
+            setOpenWorkoutId(workoutId)
+            setTab('workouts')
+          }}
+        />
       )}
       {user && tab === 'foods' && <FoodsPage token={token} />}
       {user && tab === 'workouts' && (
