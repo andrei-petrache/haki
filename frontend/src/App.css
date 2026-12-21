@@ -244,7 +244,7 @@ textarea::placeholder {
   color: var(--muted);
 }
 
-:is(input, select, textarea, button):focus-visible {
+:is(a, input, select, textarea, button):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
@@ -360,10 +360,12 @@ a {
     min-width: 44px;
   }
 
-  .credit a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  /* A source's link: the heading's whole width, padded to 44 px tall.
+     Padding, not min-height on an inline box, so the gap above and below
+     the words stays even. */
+  .credit h3 a {
+    display: block;
+    padding-block: calc((44px - 1lh) / 2);
   }
 }
 
@@ -2277,13 +2279,20 @@ button.week-summary:hover:not(:disabled) {
 }
 
 /* All four picks in view: on a phone the row scrolled and hid 2500 kcal
-   past the card's edge; now two by two there, one row on a desktop */
+   past the card's edge; now two by two there, one row on a desktop.
+   Fixed counts, not auto-fit, which made 3 + 1 on 412-430 px phones. */
 .onboarding-picks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   overflow: visible;
+}
+
+@media (max-width: 30rem) {
+  .onboarding-picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .onboarding-picks button.chip {
