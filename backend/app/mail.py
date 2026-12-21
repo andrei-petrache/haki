@@ -1,4 +1,5 @@
-"""Sending the few e-mails Haki sends (today: the password reset link).
+"""Sending the few e-mails Haki sends: the password reset link and the
+link that confirms an e-mail address.
 
 Two backends, chosen by settings.mail_backend:
 - "log" writes the link to the server log, for development. Prod refuses
@@ -37,6 +38,36 @@ def reset_message(to: str, link: str) -> EmailMessage:
     return message
 
 
+# (subject, text) by language
+VERIFICATION_TEXTS = {
+    "en": (
+        "Confirm your e-mail address for Haki",
+        "A Haki account uses this e-mail address.\n\n"
+        "To confirm that it is yours, open this link within 24 hours:\n{link}\n\n"
+        "If it is not your account, ignore this e-mail: the address stays "
+        "unconfirmed.",
+    ),
+    "ro": (
+        "Confirmă adresa de e-mail pentru Haki",
+        "Un cont Haki folosește această adresă de e-mail.\n\n"
+        "Ca să confirmi că este a ta, deschide linkul în cel mult 24 de ore:\n"
+        "{link}\n\n"
+        "Dacă nu este contul tău, ignoră acest e-mail: adresa rămâne neconfirmată.",
+    ),
+}
+
+
+def verification_message(to: str, link: str, language: str) -> EmailMessage:
+    """The verification e-mail, in English for a language it does not have."""
+    subject, text = VERIFICATION_TEXTS.get(language, VERIFICATION_TEXTS["en"])
+    message = EmailMessage()
+    message["From"] = settings.mail_from
+    message["To"] = to
+    message["Subject"] = subject
+    message.set_content(text.format(link=link))
+    return message
+
+
 def send(message: EmailMessage) -> None:
     """Send through SMTP, with TLS unless the server is local."""
     host, port = settings.smtp_host, settings.smtp_port
@@ -69,3 +100,12 @@ def send_password_reset(to: str, link: str) -> None:
         logger.warning("Password reset link (log backend): %s", link)
         return
     send(reset_message(to, link))
+
+
+def send_verification(to: str, link: str, language: str) -> None:
+    """Send the verification link to `to`, the address stored for the account,
+    like send_password_reset."""
+    if settings.mail_backend == "log":
+        logger.warning("E-mail verification link (log backend): %s", link)
+        return
+    send(verification_message(to, link, language))

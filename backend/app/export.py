@@ -3,7 +3,8 @@
 POST /auth/me/export {password} answers a JSON file, generated on the fly
 and streamed: nothing is written anywhere, nothing is cached. Every user
 table is in it (tests/test_export.py fails for a table that is not), each
-row with its columns as stored, except the password hash and its stamp.
+row with its columns as stored, except the password hash, its stamp and the
+hash of a verification link's token.
 
 All tables are read in one REPEATABLE READ transaction on PostgreSQL, so
 the export is one consistent moment: an entry added meanwhile never points
@@ -38,8 +39,12 @@ from app.security import verify_password
 
 FORMAT = "haki-export"
 VERSION = 1
-# Never exported: the password's hash, and the stamp that signs tokens
-SECRET_COLUMNS = {"users": {"password_hash", "password_changed_at"}}
+# Never exported: the password's hash, the stamp that signs tokens, and the
+# hash of a verification token
+SECRET_COLUMNS = {
+    "users": {"password_hash", "password_changed_at"},
+    "email_verification_tokens": {"token_hash"},
+}
 # Rows are fetched in batches of this many, so memory stays flat
 BATCH = 500
 

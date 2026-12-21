@@ -53,6 +53,12 @@ class User(Base):
         DateTime(timezone=True), default=None
     )
     daily_calorie_target: Mapped[int | None] = mapped_column(default=None)
+    # When the user proved that `email` is theirs (app/verification.py); null
+    # if never. It vouches for this address only: changing the address must
+    # clear this and delete the account's EmailVerificationTokens.
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
     # "en" or "ro"; null follows the browser's language
     language: Mapped[str | None] = mapped_column(String(5), default=None)
     # "manual": daily_calorie_target is the target. "adaptive": it is only
@@ -86,6 +92,25 @@ class PasswordResetRequest(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class EmailVerificationToken(Base):
+    """A verification link sent to an account (app/verification.py): only the
+    token's SHA-256. At most one per account is still valid; confirming
+    deletes them all. The others stay to count the links of the last hour,
+    and are deleted at the account's next request after it."""
+
+    __tablename__ = "email_verification_tokens"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_email_verification_tokens_token_hash"),
+        Index("ix_email_verification_tokens_user_id", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Consent(Base):

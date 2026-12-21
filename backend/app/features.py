@@ -15,6 +15,7 @@ CACHE_SECONDS = 60
 
 class FeaturesResponse(BaseModel):
     password_reset: bool
+    email_verification: bool
     body_weight: bool
     barcode: bool
     export: bool
@@ -26,6 +27,7 @@ def features(response: Response) -> FeaturesResponse:
     response.headers["Cache-Control"] = f"public, max-age={CACHE_SECONDS}"
     return FeaturesResponse(
         password_reset=settings.password_reset_enabled,
+        email_verification=settings.email_verification_enabled,
         body_weight=settings.body_weight_enabled,
         barcode=settings.barcode_enabled,
         # The export is a right (GDPR Art. 15 and 20): always on

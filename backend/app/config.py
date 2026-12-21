@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AwareDatetime, Field, field_validator, model_validator
 
 from app.db_config import DatabaseSettings
 
@@ -9,6 +9,9 @@ MIN_JWT_SECRET_BYTES = 32
 # The placeholder in .env.example starts with this; it is public on GitHub
 PLACEHOLDER_PREFIX = "change-me"
 GENERATE_HINT = 'python -c "import secrets; print(secrets.token_urlsafe(32))"'
+
+# Where compose serves the app; links from prod must lead elsewhere
+LOCAL_BASE_URL = "http://127.0.0.1:8080"
 
 
 class Settings(DatabaseSettings):
@@ -55,7 +58,15 @@ class Settings(DatabaseSettings):
     # prod until a real mail provider exists (phase 7, Andrei's choice: it
     # costs money); off, its endpoints answer 404.
     password_reset_enabled: bool = False
-    # "log" writes the reset link to the server log, "smtp" sends it through
+    # E-mail verification (app/verification.py): off by default, for the same
+    # reason; off, its endpoints answer 404 and signup sends no mail.
+    email_verification_enabled: bool = False
+    # Accounts made before this moment (ISO 8601, with a zone) count as
+    # existing ones and need no verification. Required with the flag: set it
+    # to when the flag goes live. Accounts made between a moment too early and
+    # the start get a reminder, and no password reset until they confirm.
+    email_verification_since: AwareDatetime | None = None
+    # "log" writes the links to the server log, "smtp" sends them through
     # SMTP_HOST (locally Mailpit, from compose). The log backend hands an
     # account to whoever can read the logs, so prod refuses it (below).
     mail_backend: Literal["log", "smtp"] = "log"
@@ -63,22 +74,52 @@ class Settings(DatabaseSettings):
     smtp_port: int = Field(default=1025, ge=1, le=65535)
     mail_from: str = "Haki <no-reply@haki.invalid>"
     # Links in e-mails are built from this, never from a request's Host
-    public_base_url: str = "http://127.0.0.1:8080"
+    public_base_url: str = LOCAL_BASE_URL
     # "prod" turns on the checks that only prod needs
     environment: Literal["dev", "staging", "prod"] = "dev"
 
     @model_validator(mode="after")
-    def prod_never_logs_reset_links(self) -> Settings:
+    def prod_never_logs_links(self) -> Settings:
         """A reset link in prod's logs would let anyone who reads them take
-        over an account: fail at startup instead."""
+        over an account, and a verification link vouch for an address that is
+        not theirs: fail at startup instead."""
         if (
             self.environment == "prod"
-            and self.password_reset_enabled
+            and (self.password_reset_enabled or self.email_verification_enabled)
             and self.mail_backend == "log"
         ):
             raise ValueError(
-                "PASSWORD_RESET_ENABLED needs MAIL_BACKEND=smtp in prod: "
-                "the log backend writes reset links to the log"
+                "PASSWORD_RESET_ENABLED and EMAIL_VERIFICATION_ENABLED need "
+                "MAIL_BACKEND=smtp in prod: the log backend writes links to the log"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def prod_links_lead_to_prod(self) -> Settings:
+        """With the local default, a link from prod would open the reader's own
+        computer: fail at startup instead. A feature that makes links adds
+        itself to `makers`."""
+        makers = {"EMAIL_VERIFICATION_ENABLED": self.email_verification_enabled}
+        on = [name for name, enabled in makers.items() if enabled]
+        if (
+            self.environment == "prod"
+            and on
+            and self.public_base_url.rstrip("/") == LOCAL_BASE_URL
+        ):
+            raise ValueError(
+                f"PUBLIC_BASE_URL must be set in prod for {', '.join(on)}: "
+                "links are built from it"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def verification_needs_its_start(self) -> Settings:
+        """Without it, accounts older than the feature would lose the
+        password reset: they never got a link to confirm."""
+        if self.email_verification_enabled and self.email_verification_since is None:
+            raise ValueError(
+                "EMAIL_VERIFICATION_ENABLED needs EMAIL_VERIFICATION_SINCE, the "
+                "moment it goes live: accounts made before need no verification"
             )
         return self
 
