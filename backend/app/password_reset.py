@@ -33,6 +33,7 @@ from app.security import (
     hash_password,
     password_stamp,
 )
+from app.verification import is_trusted
 
 # Per account, so nobody can flood someone's mailbox. Counted in the
 # database (two pods), under a lock on the user
@@ -61,8 +62,13 @@ def reset_link(token: str) -> str:
 
 
 def send_reset_link(bind: Engine | Connection, user_id: int | None) -> None:
-    """Send the account a reset link, unless there is no account or it had
-    MAX_REQUESTS_PER_HOUR already."""
+    """Send the account a reset link, unless there is no account, its address
+    still waits for its verification (app/verification.py), or it had
+    MAX_REQUESTS_PER_HOUR already.
+
+    All of it is decided here, after the answer: before it, the time taken
+    would tell these cases apart.
+    """
     if user_id is None:
         return
     # A session of its own: the request's is not for work after the response
@@ -70,7 +76,7 @@ def send_reset_link(bind: Engine | Connection, user_id: int | None) -> None:
         # Locked until the commit, so requests at once are counted one by
         # one. NO KEY UPDATE does not block inserts of the user's own rows
         user = session.get(User, user_id, with_for_update={"key_share": True})
-        if user is None:
+        if user is None or not is_trusted(user):
             return
         now = datetime.now(UTC)
         session.execute(
@@ -103,10 +109,10 @@ def request_reset(
     """Send a reset link to the account's e-mail, if there is an account.
 
     Always 202 with the same body, so nobody learns which e-mails have an
-    account; above 3 requests an hour for one account, nothing is sent. Nor
-    does the time to the answer tell: all that depends on the account comes
-    after it. Only the lookup comes before, so an unreachable database is
-    still a 503 and not a promise.
+    account; above 3 requests an hour for one account, or to an unverified
+    address, nothing is sent. Nor does the time to the answer tell: all that
+    depends on the account comes after it. Only the lookup comes before, so an
+    unreachable database is still a 503 and not a promise.
     """
     user_id = session.scalar(select(User.id).where(User.email == data.email.lower()))
     bind = session.get_bind()
@@ -131,5 +137,8 @@ def confirm_reset(data: PasswordResetConfirmIn, session: SessionDep) -> TokenRes
         raise ApiError(ErrorCode.INVALID_RESET_TOKEN)
     user.password_hash = hash_password(data.new_password)
     user.password_changed_at = datetime.now(UTC)
+    # The link reached the mailbox, which is all a verification proves
+    if settings.email_verification_enabled and user.email_verified_at is None:
+        user.email_verified_at = user.password_changed_at
     session.commit()
     return token_for(user)

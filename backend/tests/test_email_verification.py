@@ -13,9 +13,9 @@ from pydantic import ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app import mail, verification
+from app import mail, password_reset, verification
 from app.config import LOCAL_BASE_URL, Settings, settings
-from app.models import EmailVerificationToken
+from app.models import EmailVerificationToken, User
 from app.security import create_reset_token
 from app.verification import LinkSender
 from tests.conftest import register_and_login
@@ -377,7 +377,7 @@ def test_a_token_has_a_bounded_length(client: TestClient, token: str) -> None:
     assert confirm(client, token).status_code == 422
 
 
-# Accounts from before the feature
+# Accounts from before the feature, and the password reset
 
 
 def test_an_existing_account_gets_no_reminder_and_may_still_confirm(
@@ -390,6 +390,94 @@ def test_an_existing_account_gets_no_reminder_and_may_still_confirm(
     assert ask(client, headers).json() == EXISTING
     assert confirm(client, token_from(sent[-1][1])).status_code == 204
     assert state(client, headers) == VERIFIED
+
+
+@pytest.fixture
+def resets(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+    """The (address, link) of every reset e-mail sent, with the reset on."""
+    outbox: list[tuple[str, str]] = []
+    monkeypatch.setattr(settings, "password_reset_enabled", True)
+    monkeypatch.setattr(
+        password_reset,
+        "send_password_reset",
+        lambda to, link: outbox.append((to, link)),
+    )
+    return outbox
+
+
+def ask_reset(client: TestClient, email: str = EMAIL) -> Any:
+    return client.post("/auth/password-reset", json={"email": email})
+
+
+def test_a_reset_goes_only_to_a_verified_address_with_the_same_answer(
+    client: TestClient, sent: Outbox, resets: list[tuple[str, str]]
+) -> None:
+    signup(client)
+
+    unverified = ask_reset(client)
+    unknown = ask_reset(client, "nobody@example.com")
+
+    assert resets == []
+    assert unverified.status_code == unknown.status_code == 202
+    assert unverified.json() == unknown.json()
+
+    confirm(client, token_from(sent[0][1]))
+    verified = ask_reset(client)
+
+    assert [to for to, _ in resets] == [EMAIL]
+    assert verified.json() == unknown.json()
+
+
+def test_the_reset_looks_at_the_verification_only_after_the_answer(
+    client: TestClient, sent: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Before it, the time to the answer would tell who has an account
+    monkeypatch.setattr(settings, "password_reset_enabled", True)
+    signup(client)
+    looked: list[object] = []
+    later: list[tuple[object, ...]] = []
+    monkeypatch.setattr(password_reset, "is_trusted", looked.append)
+    monkeypatch.setattr(password_reset, "deliver", lambda *job: later.append(job))
+
+    ask_reset(client)
+
+    assert looked == []
+    [(job, *args)] = later
+    job(*args)
+    assert len(looked) == 1
+
+
+def test_a_reset_reaches_an_existing_account_and_verifies_its_address(
+    client: TestClient,
+    sent: Outbox,
+    resets: list[tuple[str, str]],
+    before_the_feature: Callable[[], None],
+) -> None:
+    register_and_login(client, EMAIL)
+    before_the_feature()
+
+    ask_reset(client)
+    body = {"token": token_from(resets[0][1]), "new_password": "a-brand-new-password"}
+    response = client.post("/auth/password-reset/confirm", json=body)
+
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    assert state(client, headers) == VERIFIED
+
+
+def test_with_the_flag_off_a_reset_goes_out_and_verifies_nothing(
+    client: TestClient,
+    session: Session,
+    resets: list[tuple[str, str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "email_verification_enabled", False)
+    signup(client)
+
+    ask_reset(client)
+    body = {"token": token_from(resets[0][1]), "new_password": "a-brand-new-password"}
+    assert client.post("/auth/password-reset/confirm", json=body).status_code == 200
+
+    assert session.scalar(select(User.email_verified_at)) is None
 
 
 # The e-mail and the settings
