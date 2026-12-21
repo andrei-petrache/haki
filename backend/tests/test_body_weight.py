@@ -1,6 +1,6 @@
 """Body weight and the adaptive target through the API (app/body.py)."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from typing import Any
 
@@ -18,6 +18,12 @@ TODAY = server_today()
 MONDAY = TODAY - timedelta(days=TODAY.weekday())
 # The 21 days this week's estimate looks at, oldest first
 WINDOW = [MONDAY - timedelta(days=n) for n in range(21, 0, -1)]
+
+
+@pytest.fixture(autouse=True)
+def frozen(freeze_today: Callable[[date], None]) -> None:
+    """The app's today is TODAY, even if the run crosses midnight."""
+    freeze_today(TODAY)
 
 
 @pytest.fixture(autouse=True)

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
@@ -10,7 +11,7 @@ from app.schemas import (
     MAX_SETS_PER_EXERCISE,
 )
 from tests.test_exercises import create_exercise
-from tests.test_workouts import DAY, count_queries
+from tests.test_workouts import DAY, TODAY, count_queries
 
 
 def planned(exercise_id: int, **overrides: Any) -> dict[str, Any]:
@@ -635,11 +636,16 @@ def test_start_workout_from_unknown_program_or_day_returns_404(
 
 @pytest.mark.parametrize(
     "performed_on",
-    [date(2000, 1, 1), date.today(), date.today() + timedelta(days=1)],
+    [date(2000, 1, 1), TODAY, TODAY + timedelta(days=1)],
 )
 def test_start_workout_accepts_dates_in_range(
-    client: TestClient, auth_headers: dict[str, str], squat: int, performed_on: date
+    client: TestClient,
+    auth_headers: dict[str, str],
+    squat: int,
+    freeze_today: Callable[[date], None],
+    performed_on: date,
 ) -> None:
+    freeze_today(TODAY)
     created = create_program(client, auth_headers, program(squat))
 
     response = client.post(
@@ -656,15 +662,20 @@ def test_start_workout_accepts_dates_in_range(
     "body",
     [
         {"performed_on": "1999-12-31"},
-        {"performed_on": (date.today() + timedelta(days=2)).isoformat()},
+        {"performed_on": (TODAY + timedelta(days=2)).isoformat()},
         {"performed_on": "yesterday"},
         {},
     ],
     ids=["before 2000", "after tomorrow", "not a date", "missing"],
 )
 def test_start_workout_rejects_invalid_dates(
-    client: TestClient, auth_headers: dict[str, str], squat: int, body: dict[str, Any]
+    client: TestClient,
+    auth_headers: dict[str, str],
+    squat: int,
+    freeze_today: Callable[[date], None],
+    body: dict[str, Any],
 ) -> None:
+    freeze_today(TODAY)
     created = create_program(client, auth_headers, program(squat))
 
     response = client.post(start_path(created), json=body, headers=auth_headers)

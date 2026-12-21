@@ -13,7 +13,8 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-not-for-production")
 # No metrics server per test client; tests/test_metrics.py starts its own
 os.environ.setdefault("METRICS_PORT", "0")
 
-from collections.abc import Iterator  # noqa: E402
+from collections.abc import Callable, Iterator  # noqa: E402
+from datetime import date  # noqa: E402
 from typing import Any  # noqa: E402
 
 import pytest  # noqa: E402
@@ -22,6 +23,7 @@ from sqlalchemy import Engine, create_engine, event  # noqa: E402
 from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
+from app import body, dashboard, schemas, summary  # noqa: E402
 from app.db import get_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
@@ -68,6 +70,30 @@ def client(engine: Engine) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def freeze_today(monkeypatch: pytest.MonkeyPatch) -> Callable[[date], None]:
+    """Make the app's today a given day until the test ends.
+
+    A test that computes a date from today and sends it reads the clock
+    once, the app reads it again; a run that crosses midnight in between
+    moves the app's limits a day past the test's dates. Freezing the app to
+    the test's day makes both one read. It replaces the clock where the app
+    looks it up: date.today() in app.schemas, server_today() elsewhere.
+    """
+
+    def freeze(day: date) -> None:
+        class FrozenDate(date):
+            @classmethod
+            def today(cls) -> date:
+                return day
+
+        monkeypatch.setattr(schemas, "date", FrozenDate)
+        for module in (body, dashboard, summary):
+            monkeypatch.setattr(module, "server_today", lambda: day)
+
+    return freeze
 
 
 def register_and_login(client: TestClient, email: str) -> dict[str, str]:
