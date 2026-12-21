@@ -265,6 +265,14 @@ class FoodResponse(BaseModel):
     source: SourceCredit | None = None
 
 
+class RecentFoodResponse(FoodResponse):
+    """A food in GET /foods/recent."""
+
+    # The meal it is usually logged at (app.foods.usual_meals); a plain
+    # string, as every meal in a response
+    usual_meal: str | None = None
+
+
 class OwnFoodResult(BaseModel):
     """A search result from the user's own foods."""
 

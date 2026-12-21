@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, SessionDep
 from app.barcode import credit, find_product, normalize, off_code
+from app.body import server_today
 from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.models import CatalogFood, Food, MealEntry, User
@@ -18,10 +19,14 @@ from app.schemas import (
     FoodResponse,
     IdPath,
     LastLogged,
+    RecentFoodResponse,
     SourceCredit,
 )
 
 router = APIRouter(prefix="/foods", tags=["foods"])
+
+# How far back a food's usual meal looks: habits change
+USUAL_MEAL_DAYS = 60
 
 
 def get_own_food(session: Session, user: User, food_id: int) -> Food:
@@ -68,6 +73,35 @@ def last_logged(
         food_id: to_last_logged(entry)
         for food_id, entry in newest_entries(session, user, food_ids).items()
     }
+
+
+def usual_meals(session: Session, user: User, food_ids: list[int]) -> dict[int, str]:
+    """The meal each food was logged at most often in the last USUAL_MEAL_DAYS
+    days, in one query; a tie goes to the meal logged last. Foods not logged
+    in those days are absent.
+
+    The days are the server's: one more or less at the far end of the window
+    changes nothing that matters, so the client sends no date.
+    """
+    if not food_ids:
+        return {}
+    today = server_today()
+    since = today - timedelta(days=USUAL_MEAL_DAYS)
+    times, newest = func.count(), func.max(MealEntry.id)
+    query = (
+        select(MealEntry.food_id, MealEntry.meal_type)
+        .where(
+            MealEntry.user_id == user.id,
+            MealEntry.eaten_on > since,
+            # Meals planned ahead are not habits; a day more, for time zones
+            MealEntry.eaten_on <= today + timedelta(days=1),
+            MealEntry.food_id.in_(food_ids),
+        )
+        .group_by(MealEntry.food_id, MealEntry.meal_type)
+        .order_by(times, newest)
+    )
+    # The most frequent comes last, and overwrites the others
+    return {food_id: meal for food_id, meal in session.execute(query)}
 
 
 def catalog_items(session: Session, foods: list[Food]) -> dict[int, CatalogFood]:
@@ -222,17 +256,20 @@ def list_foods(
     return food_responses(session, current_user, list(session.scalars(query)))
 
 
-@router.get("/recent", response_model=list[FoodResponse])
+@router.get("/recent", response_model=list[RecentFoodResponse])
 def list_recent_foods(
     current_user: CurrentUser,
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-) -> list[FoodResponse]:
+) -> list[RecentFoodResponse]:
     """Return the current user's foods by when they were last logged, newest
     first, each once. Foods never logged are left out.
 
     "Last logged" is the newest entry's id, not its day: a meal logged today
     for yesterday counts as used today, and ids never tie, unlike times.
+
+    Each says the meal it is usually logged at, for the client to put the
+    morning's foods first in the morning; the order here stays by last use.
     """
     last_use = (
         select(MealEntry.food_id, func.max(MealEntry.id).label("last_entry_id"))
@@ -248,7 +285,16 @@ def list_recent_foods(
         .order_by(last_use.c.last_entry_id.desc())
         .limit(limit)
     )
-    return food_responses(session, current_user, list(session.scalars(query)))
+    foods = food_responses(session, current_user, list(session.scalars(query)))
+    usual = usual_meals(session, current_user, [food.id for food in foods])
+    responses = []
+    for food in foods:
+        # Not logged lately: the meal of its last time is the best guess
+        last = food.last_logged.meal_type if food.last_logged else None
+        responses.append(
+            RecentFoodResponse(**food.model_dump(), usual_meal=usual.get(food.id, last))
+        )
+    return responses
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=FoodResponse)
