@@ -74,6 +74,9 @@ spec:
         - name: postgres
           # The tag comes from images: in kustomization.yaml
           image: postgres
+          # Errors are logged without their DETAIL, which quotes users' data
+          # (Key (email)=(...) on a second signup), as in compose.yaml
+          args: ["-c", "log_error_verbosity=terse"]
           ports:
             - name: postgres
               containerPort: 5432

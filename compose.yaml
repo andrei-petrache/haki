@@ -24,6 +24,9 @@ services:
     # Single source of truth: CI's integration job reads this image from here
     image: postgres:18.7-trixie
     container_name: haki-db
+    # Errors are logged without their DETAIL, which quotes users' data: a
+    # second signup would log Key (email)=(...). Same in k8s/base/postgres.yaml
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

@@ -21,6 +21,12 @@ metadata:
     app.kubernetes.io/component: gateway
     app.kubernetes.io/part-of: haki
 spec:
+  # No access log: Envoy's default holds the client's address next to the
+  # path with its query string (search words, days). Nginx, right behind,
+  # logs the same requests without it; Envoy's metrics stay.
+  telemetry:
+    accessLog:
+      disable: true
   provider:
     type: Kubernetes
     kubernetes:
