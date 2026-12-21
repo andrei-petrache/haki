@@ -70,6 +70,17 @@ class AcceptedResponse(BaseModel):
     detail: str
 
 
+class EmailVerificationConfirmIn(BaseModel):
+    # 32 random bytes, base64url: 43 characters
+    token: str = Field(min_length=1, max_length=200)
+
+
+class EmailVerificationResponse(BaseModel):
+    verified: bool
+    # Whether to remind the user; false for accounts older than the feature
+    reminder: bool
+
+
 class AccountDeleteIn(BaseModel):
     """The current password, so a stolen session alone cannot delete it."""
 

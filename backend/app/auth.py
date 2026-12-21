@@ -32,6 +32,7 @@ from app.security import (
     renew_access_token,
     verify_password,
 )
+from app.verification import LinkSenderDep
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -105,7 +106,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 @router.post(
     "/signup", status_code=status.HTTP_201_CREATED, response_model=UserResponse
 )
-def signup(data: SignupRequest, session: SessionDep) -> User:
+def signup(data: SignupRequest, session: SessionDep, links: LinkSenderDep) -> User:
     """Register a new account."""
     user = User(
         email=data.email.lower(),
@@ -121,6 +122,8 @@ def signup(data: SignupRequest, session: SessionDep) -> User:
         session.rollback()
         raise ApiError(ErrorCode.EMAIL_TAKEN) from None
     session.refresh(user)
+    # Nothing while EMAIL_VERIFICATION_ENABLED is off
+    links.send(session, user)
     return user
 
 

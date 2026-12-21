@@ -25,6 +25,8 @@ class ErrorCode(StrEnum):
     INVALID_CREDENTIALS = "invalid_credentials"
     WRONG_PASSWORD = "wrong_password"
     INVALID_RESET_TOKEN = "invalid_reset_token"
+    INVALID_VERIFICATION_TOKEN = "invalid_verification_token"
+    VERIFICATION_LIMIT = "verification_limit"
     EMAIL_TAKEN = "email_taken"
     FOOD_NOT_FOUND = "food_not_found"
     FOOD_NAME_TAKEN = "food_name_taken"
@@ -77,6 +79,15 @@ ERRORS: dict[ErrorCode, tuple[HTTPStatus, str]] = {
     ErrorCode.INVALID_RESET_TOKEN: (
         HTTPStatus.BAD_REQUEST,
         "This reset link is invalid or has expired",
+    ),
+    # Unknown, expired, used, or replaced by a newer link
+    ErrorCode.INVALID_VERIFICATION_TOKEN: (
+        HTTPStatus.BAD_REQUEST,
+        "This confirmation link is invalid or has expired",
+    ),
+    ErrorCode.VERIFICATION_LIMIT: (
+        HTTPStatus.TOO_MANY_REQUESTS,
+        "Too many confirmation links, try again in an hour",
     ),
     ErrorCode.EMAIL_TAKEN: (HTTPStatus.CONFLICT, "Email already registered"),
     ErrorCode.FOOD_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Food not found"),

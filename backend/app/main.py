@@ -16,6 +16,7 @@ from app.config import settings
 from app.consent import router as consent_router
 from app.dashboard import router as dashboard_router
 from app.db import database_is_reachable
+from app.email_verification import router as email_verification_router
 from app.entries import router as entries_router
 from app.errors import ErrorCode, error_response, install_error_handlers
 from app.exercises import router as exercises_router
@@ -61,6 +62,7 @@ app.include_router(programs_router)
 app.include_router(catalog_router)
 app.include_router(body_router)
 app.include_router(password_reset_router)
+app.include_router(email_verification_router)
 app.include_router(export_router)
 app.include_router(features_router)
 app.include_router(consent_router)

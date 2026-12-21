@@ -120,6 +120,14 @@ def fill_account(client: TestClient, headers: dict[str, str]) -> None:
         assert asked.status_code == 202, asked.text
     finally:
         settings.password_reset_enabled = enabled
+    # And a verification link, for an account that never confirmed one
+    enabled = settings.email_verification_enabled
+    settings.email_verification_enabled = True
+    try:
+        sent = client.post("/auth/email-verification", headers=headers)
+        assert sent.status_code == 202, sent.text
+    finally:
+        settings.email_verification_enabled = enabled
 
 
 def delete_account(
