@@ -137,11 +137,11 @@ class Erasure(Base):
 
 
 class OffProduct(Base):
-    """A product from Open Food Facts, cached as it came (app/barcode.py).
+    """A product from Open Food Facts, cached (app/barcode.py).
 
     A database of its own under the ODbL: never mixed with the catalog or
-    with users' foods, nothing of ours added, published unmodified on
-    request. Only products found are stored. Not user data: no user_id."""
+    with users' foods. Not a plain copy: app/barcode.py lists what is changed.
+    Only products found are stored. Not user data: no user_id."""
 
     __tablename__ = "off_products"
 
@@ -151,8 +151,8 @@ class OffProduct(Base):
     name_ro: Mapped[str | None] = mapped_column(String(200), default=None)
     brand: Mapped[str | None] = mapped_column(String(200), default=None)
     quantity: Mapped[str | None] = mapped_column(String(100), default=None)
-    # As Open Food Facts gives them; null where it gives none. Out-of-range
-    # values are kept here and left out of the answer
+    # Null where Open Food Facts gives no number; missing kcal come from its
+    # kilojoules. Out-of-range values are kept here, left out of the answer
     calories_per_100g: Mapped[float | None] = mapped_column(default=None)
     protein_per_100g: Mapped[float | None] = mapped_column(default=None)
     carbs_per_100g: Mapped[float | None] = mapped_column(default=None)

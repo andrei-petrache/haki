@@ -4,11 +4,25 @@ GET /barcode/{code} answers a product's name and nutrients per 100 g, from
 Open Food Facts, credited, under the ODbL. It creates no food: the client
 fills the usual "new food" form with it and the user saves their own food.
 
-Products are cached in `off_products`, a database of their own: what Open
-Food Facts gave, unmodified, never mixed with our catalog or users' foods,
-and published as it is on request (ODbL share-alike). Only products found
-are stored; a code Open Food Facts lacks is remembered for a day in memory,
-so made-up codes cannot grow the table.
+Products are cached in `off_products`, a database of their own, never mixed
+with our catalog or users' foods. Only products found are stored; a code
+Open Food Facts lacks is remembered for a day in memory, so made-up codes
+cannot grow the table.
+
+The table is not a plain copy, so it is offered under the ODbL too (share-
+alike; docs/legal/README.md, section 4). What to_row changes:
+- only these fields are kept: barcode, name, Romanian name, brand, quantity,
+  date of last change, and kcal, protein, carbohydrates and fat per 100 g;
+- the barcode is the one asked for, zero-padded to 14 digits;
+- a missing name is replaced by the English one;
+- texts lose NUL characters and the spaces around them, get "?" for each
+  half of a broken character (a lone surrogate), and are cut to 200
+  characters, quantities to 100; one left empty is null;
+- numbers written as text are read as numbers; what is no finite number is
+  null, and so is a date of last change outside 1970-9999;
+- missing kcal are worked out from kilojoules (kJ / 4.184).
+Values no food could have (negative, or too high) are stored as given and
+left out only of the answer.
 
 The call to Open Food Facts goes to one fixed host, with no redirects, 5 s
 for the whole answer to arrive (fetch_off says what that does not bound) and
@@ -385,8 +399,9 @@ def unix_time(value: Any) -> int | None:
 
 
 def to_row(gtin: str, product: dict[str, Any], now: datetime) -> OffProduct:
-    """What Open Food Facts gave, as it gave it, cut to what the columns can
-    hold: a product they could not store would fail every lookup of it."""
+    """What Open Food Facts gave, cut to what the columns can hold: a product
+    they could not store would fail every lookup of it. The module's docstring
+    lists every change made here, and the legal texts rely on it."""
     nutriments = product.get("nutriments")
     if not isinstance(nutriments, dict):
         nutriments = {}
