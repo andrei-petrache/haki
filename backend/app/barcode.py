@@ -191,8 +191,16 @@ class OffUnavailable(Exception):
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+    """Leaves every redirect the HTTP error it is, without reading Location.
+
+    Refusing it in redirect_request would be too late: urllib parses Location
+    first, and a malformed one raises a bare ValueError."""
+
+    def http_error_302(self, *args: Any) -> None:
         return None
+
+    http_error_301 = http_error_303 = http_error_302
+    http_error_307 = http_error_308 = http_error_302
 
 
 class DeadlineReader(io.RawIOBase):
