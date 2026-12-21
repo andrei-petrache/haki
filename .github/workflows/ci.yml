@@ -400,6 +400,9 @@ jobs:
       - name: Smoke test through Nginx
         run: scripts/smoke-test.sh
 
+      - name: Check that the logs hold no user data
+        run: scripts/check-log-privacy.sh
+
       - name: Show the stack's logs
         if: failure()
         run: docker compose logs --no-color
