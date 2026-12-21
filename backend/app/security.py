@@ -55,6 +55,11 @@ def verify_password(password: str, hashed: str) -> bool:
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
+def as_utc(moment: datetime) -> datetime:
+    """SQLite returns a time without its zone; it is UTC."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
 def password_stamp(changed_at: datetime | None) -> int | None:
     """The moment of the last password change, in whole microseconds since
     the epoch, or None if the password was never changed.
@@ -62,14 +67,11 @@ def password_stamp(changed_at: datetime | None) -> int | None:
     A token carries it (claim "pwc") and must match the user's current one,
     so a password change refuses every token issued before it. Exact, unlike
     "iat", which has whole seconds: a token from the same second as the
-    change would pass, or the fresh one would fail. SQLite returns the time
-    without its zone; it is UTC.
+    change would pass, or the fresh one would fail.
     """
     if changed_at is None:
         return None
-    if changed_at.tzinfo is None:
-        changed_at = changed_at.replace(tzinfo=UTC)
-    return (changed_at - EPOCH) // timedelta(microseconds=1)
+    return (as_utc(changed_at) - EPOCH) // timedelta(microseconds=1)
 
 
 @dataclass(frozen=True)
