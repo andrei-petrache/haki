@@ -11,7 +11,12 @@ import { MUSCLE_KEYS, change, mondayOf, muscleRows, weekLabel, weekdayShort } fr
 
 type Loaded = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; week: Week }
 
-function useWeek(token: string, monday: string): Loaded {
+/**
+ * The week from Monday. A new `version` loads it again, keeping what is
+ * shown until the answer comes (no flash back to nothing), and after it
+ * if the reload fails.
+ */
+function useWeek(token: string, monday: string, version = 0): Loaded {
   const [loaded, setLoaded] = useState<{ monday: string; value: Loaded } | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -20,12 +25,18 @@ function useWeek(token: string, monday: string): Loaded {
         if (!cancelled) setLoaded({ monday, value: { kind: 'ok', week } })
       })
       .catch((err) => {
-        if (!cancelled) setLoaded({ monday, value: { kind: 'error', message: describeError(err) } })
+        if (cancelled) return
+        // A failed reload of the same week keeps the totals already shown
+        setLoaded((prev) =>
+          prev?.monday === monday && prev.value.kind === 'ok'
+            ? prev
+            : { monday, value: { kind: 'error', message: describeError(err) } },
+        )
       })
     return () => {
       cancelled = true
     }
-  }, [token, monday])
+  }, [token, monday, version])
   return loaded && loaded.monday === monday ? loaded.value : { kind: 'loading' }
 }
 
@@ -40,9 +51,18 @@ function signed(value: number): string {
  * On Today, above the weight: the week so far in one line, which opens the
  * whole week. Says nothing while it loads or when it fails (a shortcut).
  */
-export function WeekSummary({ token, onOpen }: { token: string; onOpen: () => void }) {
+export function WeekSummary({
+  token,
+  version,
+  onOpen,
+}: {
+  token: string
+  // Today's count of changes: logging, changing or deleting food loads it again
+  version: number
+  onOpen: () => void
+}) {
   const { t } = useI18n()
-  const loaded = useWeek(token, mondayOf(localDateString()))
+  const loaded = useWeek(token, mondayOf(localDateString()), version)
   if (loaded.kind !== 'ok') return null
   const { totals } = loaded.week
   return (

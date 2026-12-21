@@ -860,7 +860,7 @@ export default function TodayPage({
       {/* Under the meals: logging food stays the first thing on screen */}
       {/* Only on today's page: it starts a workout for today */}
       {day === localDateString() && <NextProgramDay token={token} onStarted={onWorkoutStarted} />}
-      <WeekSummary token={token} onOpen={() => setShowWeek(true)} />
+      <WeekSummary token={token} version={version} onOpen={() => setShowWeek(true)} />
       <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
       <Toast message={toast} onDone={clearToast} />
     </div>
