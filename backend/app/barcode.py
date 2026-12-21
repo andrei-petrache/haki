@@ -11,7 +11,8 @@ are stored; a code Open Food Facts lacks is remembered for a day in memory,
 so made-up codes cannot grow the table.
 
 The call to Open Food Facts goes to one fixed host, with no redirects, a 5 s
-timeout and at most 512 KB read; the path holds only digits. Calls are
+timeout per read, 5 s for the body to arrive (read_body says what that does
+not bound) and at most 512 KB read; the path holds only digits. Calls are
 capped per pod (OFF_REQUESTS_PER_MINUTE, 45 by default: Open Food Facts
 allows 100 a minute per address, and the pods share one), and lookups per
 user and pod (30 a minute). Both caps live in memory: with N pods they
@@ -52,7 +53,11 @@ FIELDS = (
 )
 # Names the app and its version, never a person or an address
 USER_AGENT = f"Haki/{API_VERSION} (open-source nutrition app)"
+# Each socket operation (connect, one read) times out after TIMEOUT_SECONDS;
+# the body must have arrived DEADLINE_SECONDS after the call began
 TIMEOUT_SECONDS = 5
+DEADLINE_SECONDS = 5
+CHUNK_BYTES = 64 * 1024
 MAX_RESPONSE_BYTES = 512 * 1024
 FRESH = timedelta(days=30)
 STALE_AT_MOST = timedelta(days=180)
@@ -176,14 +181,41 @@ class NoRedirects(urllib.request.HTTPRedirectHandler):
 opener = urllib.request.build_opener(NoRedirects)
 
 
+def read_body(response: http.client.HTTPResponse, deadline: float) -> bytes:
+    """The body, a chunk at a time, given up past `deadline` or the size cap.
+
+    The socket timeout bounds each read, not the call: a server sending a
+    byte every few seconds would hold the request's thread indefinitely.
+    The deadline is checked before each read, so one read may overrun it
+    by up to TIMEOUT_SECONDS. Not bounded by it: the DNS lookup (it takes no
+    timeout) and a server dripping its status line or headers, which are
+    read before the response reaches us (each read there still times out)."""
+    chunks: list[bytes] = []
+    size = 0
+    while True:
+        if time.monotonic() > deadline:
+            raise OffUnavailable("too slow")
+        chunk = response.read1(CHUNK_BYTES)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+        if size > MAX_RESPONSE_BYTES:
+            raise OffUnavailable("response too large")
+    if response.length:  # Content-Length promised more than came
+        raise OffUnavailable("body cut short")
+    return b"".join(chunks)
+
+
 def fetch_off(code: str) -> dict[str, Any] | None:
     """The product's JSON from Open Food Facts, or None if it has none.
     `code` holds digits only (normalize), so the URL can name nothing else."""
     url = f"{OFF_HOST}/api/v2/product/{code}?fields={FIELDS}"
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    deadline = time.monotonic() + DEADLINE_SECONDS
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-            body = response.read(MAX_RESPONSE_BYTES + 1)
+            body = read_body(response, deadline)
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
@@ -197,8 +229,6 @@ def fetch_off(code: str) -> dict[str, Any] | None:
         OSError,
     ) as error:
         raise OffUnavailable(type(error).__name__) from error
-    if len(body) > MAX_RESPONSE_BYTES:
-        raise OffUnavailable("response too large")
     try:
         data = json.loads(body)
     # RecursionError: nested deeper than the parser can follow
