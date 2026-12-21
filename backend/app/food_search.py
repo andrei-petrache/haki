@@ -34,7 +34,7 @@ from app.catalog import (
     search_query,
 )
 from app.catalog_search import normalize, query_words, search_text
-from app.foods import newest_entries, to_last_logged
+from app.foods import is_estimated, newest_entries, to_last_logged
 from app.models import CatalogFood, Food, User
 from app.schemas import (
     CatalogFoodResult,
@@ -204,19 +204,19 @@ def own_matches(
     """
     query = " ".join(words)
     rows = session.execute(
-        select(Food, CatalogFood.name, CatalogFood.name_ro)
+        select(Food, CatalogFood)
         .outerjoin(CatalogFood, Food.catalog_food_id == CatalogFood.id)
         .where(Food.user_id == user.id)
     )
     names: dict[int, tuple[str | None, str | None]] = {}
+    items: dict[int, CatalogFood | None] = {}
     matched = []
-    for food, catalog_name, catalog_name_ro in rows:
-        if all(
-            word in search_text(food.name, catalog_name, catalog_name_ro)
-            for word in words
-        ):
+    for food, item in rows:
+        catalog_names = (item.name, item.name_ro) if item else (None, None)
+        if all(word in search_text(food.name, *catalog_names) for word in words):
             matched.append(food)
-            names[food.id] = (catalog_name, catalog_name_ro)
+            names[food.id] = catalog_names
+            items[food.id] = item
     newest = newest_entries(session, user, [food.id for food in matched])
 
     def rank(food: Food) -> tuple[int, bool, int, str, int]:
@@ -244,6 +244,7 @@ def own_matches(
             catalog_food_id=food.catalog_food_id,
             catalog_name=names[food.id][0],
             catalog_name_ro=names[food.id][1],
+            estimated=is_estimated(food, items[food.id]),
         )
         for food in sorted(matched, key=rank)[:limit]
     ]

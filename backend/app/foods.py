@@ -60,19 +60,38 @@ def last_logged(
     }
 
 
-def catalog_names(
-    session: Session, foods: list[Food]
-) -> dict[int, tuple[str, str | None]]:
-    """The catalog's (name, name_ro) of each food copied from it, in one query."""
+def catalog_items(session: Session, foods: list[Food]) -> dict[int, CatalogFood]:
+    """The catalog food, with its source, of each food copied from it, by the
+    catalog's id, in one query."""
     ids = {food.catalog_food_id for food in foods if food.catalog_food_id}
     if not ids:
         return {}
-    rows = session.execute(
-        select(CatalogFood.id, CatalogFood.name, CatalogFood.name_ro).where(
-            CatalogFood.id.in_(ids)
-        )
+    items = session.scalars(select(CatalogFood).where(CatalogFood.id.in_(ids)))
+    return {item.id: item for item in items}
+
+
+NUTRIENT_FIELDS = (
+    "calories_per_100g",
+    "protein_per_100g",
+    "carbs_per_100g",
+    "fat_per_100g",
+)
+
+
+def is_estimated(food: Food, item: CatalogFood | None) -> bool:
+    """Whether a food's values are Haki's own estimates; `item` is the
+    catalog food it was copied from, if any.
+
+    An edited copy keeps its catalog_food_id, so the link alone does not say
+    whose numbers it holds: they are still the estimate only while all four
+    equal the catalog's. Any other number is the user's own. A new name
+    changes nothing.
+    """
+    return (
+        item is not None
+        and item.source.estimated
+        and all(getattr(food, f) == getattr(item, f) for f in NUTRIENT_FIELDS)
     )
-    return {row.id: (row.name, row.name_ro) for row in rows}
 
 
 def language_for(asked: str | None, user: User) -> str:
@@ -84,19 +103,21 @@ def language_for(asked: str | None, user: User) -> str:
 def food_responses(
     session: Session, user: User, foods: list[Food]
 ) -> list[FoodResponse]:
-    """The foods as responses, each with how it was last logged and the
-    catalog's names of the ones copied from it."""
+    """The foods as responses, each with how it was last logged and, for the
+    ones copied from the catalog, its names there and whether its values are
+    estimates."""
     last = last_logged(session, user, [food.id for food in foods])
-    names = catalog_names(session, foods)
+    items = catalog_items(session, foods)
     responses = []
     for food in foods:
-        name, name_ro = names.get(food.catalog_food_id or 0, (None, None))
+        item = items.get(food.catalog_food_id or 0)
         responses.append(
             FoodResponse.model_validate(food).model_copy(
                 update={
                     "last_logged": last.get(food.id),
-                    "catalog_name": name,
-                    "catalog_name_ro": name_ro,
+                    "catalog_name": item.name if item else None,
+                    "catalog_name_ro": item.name_ro if item else None,
+                    "estimated": is_estimated(food, item),
                 }
             )
         )
