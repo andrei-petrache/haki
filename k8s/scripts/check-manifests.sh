@@ -267,6 +267,16 @@ for overlay in k8s/overlays/*/; do
   [[ "$backend_url" == "$expected" ]] \
     || fail "$overlay: BACKEND_URL is '$backend_url', expected '$expected'"
 
+  # Users' data stays out of the logs: Envoy's access log would hold query
+  # strings, PostgreSQL's errors their DETAIL (Key (email)=(...))
+  [[ "$(yq -N 'select(.kind == "EnvoyProxy") | .spec.telemetry.accessLog.disable' \
+    <<<"$rendered")" == true ]] \
+    || fail "$overlay: the EnvoyProxy must keep its access log off"
+  [[ "$(yq -N 'select(.kind == "StatefulSet" and .metadata.name == "haki-db")
+    | .spec.template.spec.containers[] | select(.name == "postgres") | .args | join(" ")' \
+    <<<"$rendered")" == *"-c log_error_verbosity=terse"* ]] \
+    || fail "$overlay: PostgreSQL must run with log_error_verbosity=terse"
+
   # ArgoCD's order and protections (staging syncs through ArgoCD; on prod
   # the annotations are inert). The migration is a Sync hook between the
   # database and the backend, never PreSync (it would start before the new
