@@ -157,7 +157,7 @@ ERRORS: dict[ErrorCode, tuple[HTTPStatus, str]] = {
     ),
     ErrorCode.IDEMPOTENCY_KEY_REUSED: (
         HTTPStatus.CONFLICT,
-        "This Idempotency-Key was used for another entry",
+        "This Idempotency-Key was used for another request",
     ),
     ErrorCode.INVALID_BARCODE: (
         HTTPStatus.UNPROCESSABLE_ENTITY,

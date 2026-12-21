@@ -1,10 +1,16 @@
+import hashlib
+import json
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
-from sqlalchemy import func, select
+from pydantic import BaseModel
+from sqlalchemy import Select, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth import CurrentUser, SessionDep
+from app.entries import IdempotencyKey, parse_key
 from app.errors import ApiError, ErrorCode
 from app.locks import lock_account
 from app.models import Exercise, User, Workout, WorkoutExercise, WorkoutSet
@@ -35,22 +41,76 @@ def check_own(workout: Workout | None, user: User) -> Workout:
     return workout
 
 
-def get_own_workout(session: Session, user: User, workout_id: int) -> Workout:
-    """Load one of the user's workouts with everything in it, or reject with 404.
+def whole_workout() -> Select[tuple[Workout]]:
+    """Selects workouts with everything in them.
 
     The exercises, their names and their sets come in a fixed number of
     queries, however many there are (no query per exercise).
     """
-    query = (
-        select(Workout)
-        .options(
-            selectinload(Workout.exercises).joinedload(WorkoutExercise.exercise),
-            selectinload(Workout.exercises).selectinload(WorkoutExercise.sets),
-            joinedload(Workout.program_day),
-        )
-        .where(Workout.id == workout_id)
+    return select(Workout).options(
+        selectinload(Workout.exercises).joinedload(WorkoutExercise.exercise),
+        selectinload(Workout.exercises).selectinload(WorkoutExercise.sets),
+        joinedload(Workout.program_day),
     )
+
+
+def get_own_workout(session: Session, user: User, workout_id: int) -> Workout:
+    """Load one of the user's workouts with everything in it, or reject with 404."""
+    query = whole_workout().where(Workout.id == workout_id)
     return check_own(session.scalar(query), user)
+
+
+def request_digest(data: BaseModel, **path: int) -> str:
+    """SHA-256 of a request that creates a workout, its body and the ids in
+    its path, to tell the same one sent again from another one under the
+    same Idempotency-Key.
+
+    Of the validated values, so 60 and 60.0 are the same weight, and without
+    the defaults: a phone may send a workout days later, and an optional
+    field added to the API meanwhile must not change the digest.
+    """
+    request = path | data.model_dump(mode="json", exclude_defaults=True)
+    text = json.dumps(request, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def find_replayed(
+    session: Session, user: User, key: uuid.UUID | None, digest: str
+) -> Workout | None:
+    """The user's workout made with this key, if any, as it is now; 409 if
+    another request made it (a client bug).
+
+    A workout edited since (PUT) is still returned: the request is compared
+    with the one that made the workout, not with what the workout holds.
+    """
+    if key is None:
+        return None
+    query = whole_workout().where(Workout.user_id == user.id, Workout.client_key == key)
+    existing = session.scalar(query)
+    if existing is not None and existing.client_digest != digest:
+        raise ApiError(ErrorCode.IDEMPOTENCY_KEY_REUSED)
+    return existing
+
+
+def create_once(
+    session: Session, user: User, workout: Workout, digest: str, response: Response
+) -> Workout:
+    """Commit a new workout. With a key, two requests at once both pass the
+    lookup; the unique index lets one in, and the other gets its workout."""
+    if workout.client_key is not None:
+        workout.client_digest = digest
+    session.add(workout)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        existing = find_replayed(session, user, workout.client_key, digest)
+        if existing is None:
+            raise
+        response.status_code = status.HTTP_200_OK
+        return existing
+    # The rows just written, still in the session (expire_on_commit=False)
+    return workout
 
 
 def build_exercises(
@@ -150,19 +210,29 @@ def read_workout(
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=WorkoutResponse)
 def create_workout(
-    data: WorkoutIn, current_user: CurrentUser, session: SessionDep
+    data: WorkoutIn,
+    response: Response,
+    current_user: CurrentUser,
+    session: SessionDep,
+    idempotency_key: IdempotencyKey = None,
 ) -> WorkoutResponse:
-    """Record a whole workout in one transaction: all of it or nothing."""
+    """Record a whole workout in one transaction: all of it or nothing: 201.
+    With an Idempotency-Key already used for the same body: 200 and that
+    workout as it is now; for another body: 409 idempotency_key_reused."""
+    key = parse_key(idempotency_key)
+    digest = request_digest(data)
+    # Before the exercises are checked: the workout is there already
+    if existing := find_replayed(session, current_user, key, digest):
+        response.status_code = status.HTTP_200_OK
+        return to_response(existing)
     workout = Workout(
         user_id=current_user.id,
         performed_on=data.performed_on,
         note=data.note,
         exercises=build_exercises(session, current_user, data),
+        client_key=key,
     )
-    session.add(workout)
-    session.commit()
-    # The rows just written, still in the session (expire_on_commit=False)
-    return to_response(workout)
+    return to_response(create_once(session, current_user, workout, digest, response))
 
 
 @router.put("/{workout_id}", response_model=WorkoutResponse)

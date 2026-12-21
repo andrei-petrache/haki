@@ -545,8 +545,8 @@ class Food(Base):
 
 
 def client_key_index(table: str) -> Index:
-    """One entry per user and Idempotency-Key; entries without a key (null)
-    are not indexed at all."""
+    """One row per user and Idempotency-Key; rows without a key (null) are
+    not indexed at all."""
     return Index(
         f"uq_{table}_user_id_client_key",
         "user_id",
@@ -673,6 +673,7 @@ class Workout(Base):
     __tablename__ = "workouts"
     __table_args__ = (
         Index("ix_workouts_user_id_performed_on", "user_id", "performed_on"),
+        client_key_index("workouts"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -695,6 +696,12 @@ class Workout(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # As on MealEntry: the client's Idempotency-Key, or null. With it, the
+    # SHA-256 of the request that made the workout: everything in a workout
+    # can be edited, so its rows cannot tell whether a request sent again is
+    # the same one (app/workouts.py)
+    client_key: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
+    client_digest: Mapped[str | None] = mapped_column(String(64), default=None)
 
     # Read-only: the day's program_id, for the client to read the plan
     program_day: Mapped[ProgramDay | None] = relationship()

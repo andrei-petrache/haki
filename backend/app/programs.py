@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth import CurrentUser, SessionDep
+from app.entries import IdempotencyKey, parse_key
 from app.errors import ApiError, ErrorCode
 from app.foods import commit_or_conflict
 from app.locks import lock_account
@@ -31,7 +32,13 @@ from app.schemas import (
     WorkoutResponse,
     WorkoutStartIn,
 )
-from app.workouts import LimitQuery, OffsetQuery
+from app.workouts import (
+    LimitQuery,
+    OffsetQuery,
+    create_once,
+    find_replayed,
+    request_digest,
+)
 from app.workouts import to_response as workout_response
 
 router = APIRouter(prefix="/programs", tags=["programs"])
@@ -322,8 +329,10 @@ def start_workout(
     program_id: IdPath,
     day_id: IdPath,
     data: WorkoutStartIn,
+    response: Response,
     current_user: CurrentUser,
     session: SessionDep,
+    idempotency_key: IdempotencyKey = None,
 ) -> WorkoutResponse:
     """Start a workout from one day of a program, with its planned sets.
 
@@ -332,7 +341,16 @@ def start_workout(
     done, and the previous version of the app reads it too. It remembers the
     day in program_day_id, for the plan next to it; deleting or replacing
     the day only clears that link (ON DELETE SET NULL).
+
+    Idempotency-Key as for POST /workouts: the same start sent again returns
+    the workout it made, with what was logged in it since, even after the
+    program was changed or deleted.
     """
+    key = parse_key(idempotency_key)
+    digest = request_digest(data, program_id=program_id, day_id=day_id)
+    if existing := find_replayed(session, current_user, key, digest):
+        response.status_code = status.HTTP_200_OK
+        return workout_response(existing)
     # FOR SHARE: an edit that drops this day meanwhile would make the insert
     # below fail its foreign key (a 500); this waits for the edit to commit
     # and then sees the day gone, a clean 404
@@ -356,7 +374,8 @@ def start_workout(
             )
             for item in day.exercises
         ],
+        client_key=key,
     )
-    session.add(workout)
-    session.commit()
-    return workout_response(workout)
+    return workout_response(
+        create_once(session, current_user, workout, digest, response)
+    )
