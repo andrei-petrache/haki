@@ -1,9 +1,12 @@
 # Override for the throwaway end-to-end stack, used only by scripts/e2e.sh:
-#   docker compose -p haki-e2e -f compose.yaml -f frontend/e2e/compose.e2e.yaml ...
+#   E2E_TAG=e2e docker compose -p haki-e2e \
+#     -f compose.yaml -f frontend/e2e/compose.e2e.yaml ...
+# (project haki-e2e-<suffix> goes with E2E_TAG=e2e-<suffix>)
 # Paths are relative to the repository root (the first file's directory).
 # Nothing here may touch the dev stack: no fixed container names, no ports on
 # the host, no named volume (the database lives in memory and goes with the
-# stack), and its own image tags.
+# stack), and its own image tags (E2E_TAG, one per project, so parallel runs
+# neither share nor remove each other's images).
 
 services:
   db:
@@ -14,10 +17,10 @@ services:
       - /var/lib/postgresql
 
   migrate:
-    image: haki-backend:e2e
+    image: haki-backend:${E2E_TAG:?}
 
   backend:
-    image: haki-backend:e2e
+    image: haki-backend:${E2E_TAG:?}
     environment:
       # Body weight is off by default (consent comes with phase 4); the
       # end-to-end tests cover it switched on
@@ -36,7 +39,7 @@ services:
     image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
 
   frontend:
-    image: haki-frontend:e2e
+    image: haki-frontend:${E2E_TAG:?}
     ports: !reset []
 
   # Playwright and its browsers, pinned to the exact version in package.json
