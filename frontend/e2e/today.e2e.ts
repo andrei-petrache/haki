@@ -82,7 +82,7 @@ test('search: your foods first, then the catalog; Add logs what the stepper says
   await search('milk')
   await expect(logger().getByRole('heading', { name: 'Yours' })).toBeVisible()
   await expect(logger().getByRole('heading', { name: 'Catalog' })).toBeVisible()
-  await expect(logger()).toContainText('Values from USDA FoodData Central')
+  await expect(logger()).toContainText(/Values from .*USDA FoodData Central/)
   const milk = result(/^Milk/)
   await milk.locator('.result-head').click()
   await expect(milk.locator('input[type="number"]')).toHaveValue('100')
