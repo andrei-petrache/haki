@@ -91,7 +91,7 @@ def test_the_shipped_files_are_valid() -> None:
     assert foods.source.license == "CC0-1.0"
     assert exercises.source.license == "Unlicense"
     assert len(foods.foods) >= 100
-    assert len(exercises.exercises) >= 80
+    assert len(exercises.exercises) >= 250
 
 
 def test_every_shipped_item_has_a_romanian_name() -> None:
@@ -118,6 +118,145 @@ def test_names_are_unique_per_language() -> None:
     for items in (foods.foods, exercises.exercises):
         for names in ([i.name for i in items], [i.name_ro for i in items]):
             assert len(names) == len(set(names))
+
+
+def test_no_two_exercises_share_a_name_or_a_synonym() -> None:
+    # A shared one would find whichever comes first in the alphabet
+    exercises = load_files(DATA_DIR)[1].exercises
+    owners: dict[str, set[str]] = {}
+    for item in exercises:
+        for name in (item.name, item.name_ro or "", *item.synonyms):
+            owners.setdefault(normalize(name), set()).add(item.ref)
+
+    assert {name: refs for name, refs in owners.items() if len(refs) > 1} == {}
+
+
+# The muscles the weekly dashboard has a name for (frontend/src/week.ts)
+DASHBOARD_MUSCLES = {
+    "abdominals",
+    "abductors",
+    "adductors",
+    "biceps",
+    "calves",
+    "chest",
+    "forearms",
+    "glutes",
+    "hamstrings",
+    "lats",
+    "lower back",
+    "middle back",
+    "neck",
+    "quadriceps",
+    "shoulders",
+    "traps",
+    "triceps",
+}
+
+
+def test_every_exercise_counts_under_a_muscle_of_the_dashboard() -> None:
+    for item in load_files(DATA_DIR)[1].exercises:
+        primary, secondary = set(item.primary_muscles), set(item.secondary_muscles)
+        assert primary, item.ref
+        assert primary | secondary <= DASHBOARD_MUSCLES, item.ref
+        assert not primary & secondary, item.ref
+
+
+# Checked by hand: the exercises people log most, by the muscle the week's
+# volume should count them under
+PRIMARY_MUSCLE = {
+    "chest": [
+        "Barbell_Bench_Press_-_Medium_Grip",
+        "Dumbbell_Bench_Press",
+        "Barbell_Incline_Bench_Press_-_Medium_Grip",
+        "Incline_Dumbbell_Press",
+        "Machine_Bench_Press",
+        "Dumbbell_Flyes",
+        "Cable_Crossover",
+        "Butterfly",
+        "Pushups",
+        "Dips_-_Chest_Version",
+    ],
+    "quadriceps": [
+        "Barbell_Squat",
+        "Front_Barbell_Squat",
+        "Goblet_Squat",
+        "Hack_Squat",
+        "Smith_Machine_Squat",
+        "Leg_Press",
+        "Leg_Extensions",
+        "Dumbbell_Lunges",
+        "Bodyweight_Walking_Lunge",
+        "Split_Squat_with_Dumbbells",
+        "Trap_Bar_Deadlift",
+    ],
+    "hamstrings": [
+        "Lying_Leg_Curls",
+        "Seated_Leg_Curl",
+        "Romanian_Deadlift",
+        "Stiff-Legged_Barbell_Deadlift",
+        "Stiff-Legged_Dumbbell_Deadlift",
+    ],
+    "glutes": ["Barbell_Hip_Thrust", "Sumo_Deadlift", "One-Legged_Cable_Kickback"],
+    "abductors": ["Thigh_Abductor"],
+    "adductors": ["Thigh_Adductor"],
+    "calves": ["Standing_Calf_Raises", "Seated_Calf_Raise"],
+    "lower back": ["Barbell_Deadlift", "Hyperextensions_Back_Extensions"],
+    "lats": [
+        "Pullups",
+        "Chin-Up",
+        "Wide-Grip_Lat_Pulldown",
+        "Close-Grip_Front_Lat_Pulldown",
+        "Straight-Arm_Pulldown",
+    ],
+    "middle back": [
+        "Bent_Over_Barbell_Row",
+        "One-Arm_Dumbbell_Row",
+        "Seated_Cable_Rows",
+        "T-Bar_Row_with_Handle",
+        "Leverage_Iso_Row",
+    ],
+    "traps": ["Barbell_Shrug", "Dumbbell_Shrug"],
+    "shoulders": [
+        "Standing_Military_Press",
+        "Dumbbell_Shoulder_Press",
+        "Machine_Shoulder_Military_Press",
+        "Side_Lateral_Raise",
+        "Standing_Low-Pulley_Deltoid_Raise",
+        "Reverse_Machine_Flyes",
+        "Face_Pull",
+        "Upright_Barbell_Row",
+    ],
+    "biceps": [
+        "Barbell_Curl",
+        "Dumbbell_Bicep_Curl",
+        "EZ-Bar_Curl",
+        "Hammer_Curls",
+        "Preacher_Curl",
+        "Standing_Biceps_Cable_Curl",
+    ],
+    "triceps": [
+        "Triceps_Pushdown",
+        "Triceps_Pushdown_-_Rope_Attachment",
+        "EZ-Bar_Skullcrusher",
+        "Seated_Triceps_Press",
+        "Close-Grip_Barbell_Bench_Press",
+    ],
+    "abdominals": ["Crunches", "Cable_Crunch", "Hanging_Leg_Raise", "Plank"],
+}
+
+
+def test_the_most_logged_exercises_count_under_the_right_muscle() -> None:
+    by_ref = {item.ref: item for item in load_files(DATA_DIR)[1].exercises}
+
+    wrong = {
+        ref: by_ref[ref].primary_muscles
+        for muscle, refs in PRIMARY_MUSCLE.items()
+        for ref in refs
+        if by_ref[ref].primary_muscles != [muscle]
+    }
+
+    assert sum(len(refs) for refs in PRIMARY_MUSCLE.values()) >= 60
+    assert wrong == {}
 
 
 # Importing

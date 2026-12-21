@@ -6,7 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog_import import import_catalog
+from app.catalog_search import normalize
 from app.models import CatalogExercise, CatalogFood
+from tests.exercise_searches import COMMON_SEARCHES
 
 Headers = dict[str, str]
 
@@ -260,6 +262,57 @@ def test_search_exercises_in_romanian(
     assert squat["primary_muscles"] == ["quadriceps"]
     assert squat["equipment"] == "barbell"
     assert squat["source"]["key"] == "free-exercise-db"
+
+
+def test_common_searches_find_the_expected_exercise_first(
+    client: TestClient, auth_headers: Headers, catalog: None, session: Session
+) -> None:
+    # One test for all: importing the catalog for each would be slow
+    wrong = []
+    for query, language, ref in COMMON_SEARCHES:
+        expected = catalog_exercise_id(session, ref)
+        for typed in (query, normalize(query), query.upper()):
+            found = search(
+                client, auth_headers, "exercises", q=typed, language=language
+            )
+            if not found or found[0]["id"] != expected:
+                wrong.append((typed, names(found[:3])))
+
+    assert wrong == []
+
+
+def test_exercise_names_that_match_better_come_first(
+    client: TestClient, auth_headers: Headers, catalog: None
+) -> None:
+    found = names(
+        search(client, auth_headers, "exercises", q="glute bridge", limit=100)
+    )
+
+    # The name itself, before the longer ones that hold it
+    assert found[0] == "Glute Bridge"
+    assert set(found[1:]) >= {"Barbell Glute Bridge", "Single-Leg Glute Bridge"}
+
+
+def test_exercise_pages_of_a_search_do_not_overlap(
+    client: TestClient, auth_headers: Headers, catalog: None
+) -> None:
+    everything = search(client, auth_headers, "exercises", q="press", limit=100)
+
+    pages = [
+        search(client, auth_headers, "exercises", q="press", limit=20, offset=offset)
+        for offset in range(0, 100, 20)
+    ]
+
+    assert [item for page in pages for item in page] == everything
+
+
+def test_synonyms_are_searched_but_not_shown(
+    client: TestClient, auth_headers: Headers, catalog: None
+) -> None:
+    found = search(client, auth_headers, "exercises", q="tgu")
+
+    assert names(found) == ["Turkish Get-Up"]
+    assert "tgu" not in str(found).lower()
 
 
 def test_filter_exercises_by_primary_muscle(

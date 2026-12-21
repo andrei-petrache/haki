@@ -3,11 +3,14 @@ from SQLite's in ways the unit tests cannot see."""
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.catalog_import import import_catalog
 from app.catalog_search import normalize
+from app.models import CatalogExercise
 from tests.conftest import register_and_login
+from tests.exercise_searches import COMMON_SEARCHES
 
 pytestmark = pytest.mark.integration
 
@@ -29,17 +32,40 @@ def test_search_without_diacritics_on_postgresql(
     assert [item["name_ro"] for item in response.json()] == ["Brânză feta"]
 
 
-def test_romanian_order_on_postgresql(
-    pg_client: TestClient, headers: dict[str, str]
+def test_common_exercise_searches_on_postgresql(
+    db: Session, pg_client: TestClient, headers: dict[str, str]
 ) -> None:
-    response = pg_client.get(
-        "/catalog/exercises", params={"language": "ro", "limit": 100}, headers=headers
-    )
+    ids = {item.source_ref: item.id for item in db.scalars(select(CatalogExercise))}
+
+    wrong = []
+    for query, language, ref in COMMON_SEARCHES:
+        for typed in (query, normalize(query)):
+            found = pg_client.get(
+                "/catalog/exercises",
+                params={"q": typed, "language": language, "limit": 1},
+                headers=headers,
+            ).json()
+            if [item["id"] for item in found] != [ids[ref]]:
+                wrong.append((typed, [item["name"] for item in found]))
+
+    assert wrong == []
+
+
+def test_romanian_order_on_postgresql(
+    db: Session, pg_client: TestClient, headers: dict[str, str]
+) -> None:
+    items = []
+    while page := pg_client.get(
+        "/catalog/exercises",
+        params={"language": "ro", "limit": 100, "offset": len(items)},
+        headers=headers,
+    ).json():
+        items += page
 
     # The database collation orders them ("Împins" among the I words, spaces
     # ignored at first): checked letter by letter, without diacritics
-    initials = [normalize(item["name_ro"])[0] for item in response.json()]
-    assert len(initials) == 88
+    initials = [normalize(item["name_ro"])[0] for item in items]
+    assert len(initials) == db.scalar(select(func.count(CatalogExercise.id)))
     assert initials == sorted(initials)
 
 
