@@ -427,8 +427,8 @@ class BarcodeResponse(BaseModel):
     brand: str | None
     quantity: str | None
     # Each null when Open Food Facts lacks it or it is outside what a food
-    # may hold (out_of_range names those): the form never gets a value
-    # POST /foods would refuse
+    # may hold (out_of_range names those; all of them when one is negative):
+    # the form never gets a value POST /foods would refuse
     calories_per_100g: float | None
     protein_per_100g: float | None
     carbs_per_100g: float | None
@@ -450,14 +450,16 @@ def to_response(row: OffProduct, stale: bool) -> BarcodeResponse:
         "fat_per_100g": row.fat_per_100g,
     }
     bounds = {"calories_per_100g": MAX_CALORIES_PER_100G}
-    out = [
-        field
-        for field, value in values.items()
-        if value is not None and not 0 <= value <= bounds.get(field, 100)
-    ]
     macros = ("protein_per_100g", "carbs_per_100g", "fat_per_100g")
-    if sum(values[m] or 0 for m in macros) > 100:
-        out += [m for m in macros if values[m] is not None and m not in out]
+    given = {field: value for field, value in values.items() if value is not None}
+    if any(value < 0 for value in given.values()):
+        # The entry is wrong and we cannot tell where else, so no value of it
+        # is used; in the sum below, a negative one would hide an excess
+        out = list(given)
+    else:
+        out = [field for field, v in given.items() if v > bounds.get(field, 100)]
+        if sum(given.get(m, 0) for m in macros) > 100:
+            out += [m for m in macros if m in given and m not in out]
     for field in out:
         values[field] = None
     code = off_code(row.gtin)

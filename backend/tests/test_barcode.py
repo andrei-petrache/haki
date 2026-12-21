@@ -174,6 +174,39 @@ def test_values_a_food_could_not_hold_are_left_out(
     }
 
 
+@pytest.mark.parametrize(
+    ("kcal", "protein", "carbs", "fat"),
+    [
+        (500, -50, 90, 60),  # sums to 100, with 150 g of carbs and fat
+        (500, -1, 50, 10),
+        (-5, 5, 4, 10),
+    ],
+)
+def test_a_negative_value_makes_the_others_unusable(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    kcal: float,
+    protein: float,
+    carbs: float,
+    fat: float,
+) -> None:
+    nutriments = {
+        "energy-kcal_100g": kcal,
+        "proteins_100g": protein,
+        "carbohydrates_100g": carbs,
+        "fat_100g": fat,
+    }
+    odd = dict(PRODUCT, nutriments=nutriments)
+    monkeypatch.setattr(barcode, "fetch_off", lambda code: odd)
+
+    body = look_up(client, auth_headers, EAN13).json()
+
+    fields = {f"{n}_per_100g" for n in ("calories", "protein", "carbs", "fat")}
+    assert {field for field in fields if body[field] is None} == fields
+    assert set(body["out_of_range"]) == fields
+
+
 def test_kilojoules_stand_in_for_missing_kcal(
     client: TestClient, auth_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
