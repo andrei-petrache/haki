@@ -27,19 +27,147 @@ with the shifts noted below.
 | S8 | 4. GitOps | ArgoCD: the cluster's state lives in Git; staging updates itself on merge; a rollback is a `git revert` | Done |
 | S9 | 4. GitOps | Prod updated only with approval: promotion between environments behind a gate. CI updates the image tag in Git (until then, a code change reaches staging through a separate pull request that changes the tag). Choose and test the explicit exception that lets an older image pass the migration hook for a rollback. Feature **Programs** (weekly plans, e.g. Push/Pull/Legs), shipped staging first, then prod, with a revert drill of its migration on staging | Done |
 
-## Next: the feature chooses the sprint
+## Where the product phases stand
 
-In this order:
+Checked in the code on 22 December 2026. "Prod" means the images prod runs
+since that day (`85038f7`, revision `2fabf00`); "staging" means merged, but
+off or not yet promoted in prod.
 
-| # | Product phase | The DevOps topic it carries | Status |
+### 1. Catalog: done in prod, except images and size
+
+| Item | State |
+| --- | --- |
+| USDA foods (138) and free-exercise-db exercises (88), imported by a Job, searched and copied into the user's own lists | Prod (#118, #131, #132, #133, #141; screens #140, #150, #165) |
+| 109 Romanian dishes and staples, our estimates | Prod (names #208, values #252) |
+| Saying that a value is our estimate | Staging: "Haki estimate" on catalog foods in search and the picker (#317). Own copies and logged meals carry it only in the API (#312) |
+| Exercise images | Missing: their origin is unclear, so they are neither shipped nor served |
+| The complete catalog ([catalog plan](../catalog-plan.md)) | Missing |
+
+### 2. Fast logging: done in prod
+
+| Item | State |
+| --- | --- |
+| Recent foods, favourites, copy a meal, quick add | Prod (#145, #147, #148, #168; screens #172) |
+| One search over own foods and the catalog, better name matches first | Prod (#210, #213, #286); Romanian diacritics in the ranking not yet (#302) |
+| Change a logged food's grams and meal | API in prod (#283); the screen on staging (#308) |
+| In the gym: last time, records, rest timer, kg or lb | Prod (#93, #122, #126, #129, #182, #193) |
+| Set rows filled from last time, unsaved workout kept on the device, exercise search | Prod (#292, #293, #294) |
+| The next program day on Today, started in one tap | Staging (#304, #318) |
+| Prometheus, Grafana and alerts, failed publishes included | Partly: staging only (#110, #113, #114, #155, #161), and an alert reaches nobody |
+
+### 3. Body weight and the adaptive target: done on staging, except the training-volume link and Argo Rollouts
+
+| Item | State |
+| --- | --- |
+| Weigh-ins, trend, adaptive calorie target | Staging (#215, #221). The code is in prod, switched off (`BODY_WEIGHT_ENABLED`) |
+| A target linked to training volume | Missing: the target uses food and weight only |
+| Argo Rollouts, blue-green with automatic rollback | Missing: after the beta basics (below) |
+
+### 4. Trust: partly
+
+| Item | State |
+| --- | --- |
+| Account deletion, data export | Prod (#191, #195; #222, #225) |
+| Consent to health data, asked before body weight and withdrawn in Profile | Staging (#233, #236): switched off in prod with body weight |
+| Password reset | Staging, with links only in the log (#222, #223, #225). Prod waits for real e-mail |
+| E-mail verification | Missing |
+| Nightly backups, with the erasure log | Partly: deployed in prod on 22 December 2026 (#240, #246, #249), first run due that night at 02:30; the fixes for failures and missed nights (#313) wait for the next promotion |
+| Restore drill | Done on 22 December 2026 from a prod dump, into a throwaway database |
+| Secrets handling | Missing: Secrets are still created by hand (`k8s/README.md`) |
+
+### 5. Mobile: done in prod, except barcodes
+
+| Item | State |
+| --- | --- |
+| Installable app that opens offline | Prod (#227) |
+| Meals logged offline, sent once when back online | Prod (#231, #235, #242) |
+| Workouts saved offline | Missing: only the unsaved draft stays on the device (#293) |
+| Barcode lookup through Open Food Facts | Partly: Nginx's budget (#248) and the staging switch (#253) are merged; the lookup itself is still in review (#244) |
+
+### 6. Dashboard: done in prod
+
+| Item | State |
+| --- | --- |
+| The week: calories against the target, training volume by muscle | Prod (#243, #251) |
+| A blue-green release | Missing: moves with Argo Rollouts |
+
+### 7. Go-live: split in two
+
+A private beta from Andrei's PC comes first, AWS after it (next section).
+
+## Next: a private beta from Andrei's PC
+
+Decided in December 2026: the first real users come to the cluster that
+already runs, on Andrei's PC, before anything is paid for on AWS. In this
+order:
+
+| # | Step | What is there now | What is missing |
 | --- | --- | --- | --- |
-| 1 | **Catalog**: exercises from free-exercise-db, generic foods from USDA, curated Romanian basics. Before serving free-exercise-db's images, check where they come from: the repository is under the Unlicense, but its images may have another origin | Data migrations as opposed to schema migrations, an import Job, static assets | Next |
-| 2 | **Fast logging**: recents, favourites, copy a meal, quick add; in the gym: last time's numbers, a rest timer, personal records, kg/lb | Prometheus and Grafana, alerts (failed publishes included) | Next |
-| 3 | **Body weight** and an adaptive calorie target, linked to training volume | Argo Rollouts: blue-green with automatic rollback | Next |
-| 4 | **Trust**: GDPR account deletion, data export and consent; password reset; e-mail verification | Scheduled backups and a restore drill, secrets handling | Next |
-| 5 | **Mobile**: a PWA with offline logging; barcode scanning through Open Food Facts, cached and attributed | Caching, an external service | Next |
-| 6 | **Dashboard**: weekly calories and training volume | A blue-green release | Next |
-| 7 | **Go-live**: AWS with Terraform, a domain, TLS, e-mail, monitoring, a private beta; a last pass and the portfolio documentation (the old S14) | Terraform, costs; the hosting choice (EKS or something cheaper) | Next |
+| 1 | **Backups that work every night, and a copy off the PC** | The CronJob, deployed in prod on 22 December 2026, first run due that night at 02:30; a restore tested that day | A first good run; a promotion that brings #313 to prod; an encrypted copy off the PC, in the EU (in review: #321; the account is Andrei's) |
+| 2 | **Public access through a tunnel, with HTTPS and correct client IPs** | Envoy drops `X-Forwarded-For`, because nothing stands in front of it; the limits count an IPv6 client by its /64 (#324, not in prod yet) | The tunnel, with the real client IP passed on to Nginx: without it, all users share one login limit (in review: #320). HTTPS, before anyone else gets in. The account and the domain are Andrei's, and so is switching it on |
+| 3 | **Privacy policy and terms** | Drafts in English and Romanian, not in force, with the list of gaps to close ([`docs/legal`](../legal/README.md), #315) | The gaps marked "before the beta", Andrei's answers and approval, and showing both in the app |
+| 4 | **Alerts that reach a person, and an uptime check from outside** | Eight alert rules for staging and the monitoring, seen only in Prometheus and Grafana | Alerts for prod and a channel to send them (in review: #325; the account is Andrei's), and a check that also notices when the PC is off |
+| 5 | **Real e-mail, for password reset** | The reset works with any SMTP server; prod refuses to start with reset on and the log-only mail | A provider (it may cost money: Andrei), then the switch in prod |
+| 6 | **E-mail verification** | Nothing on `main` | The whole flow (backend in review: #316); it needs step 5 |
+| 7 | **Session length** | In prod, a login lasts 30 minutes. On `main`, the backend can renew it: 7 days without use, 30 at most, and a password change still ends it (#326) | The app does not renew yet; then a promotion, on the condition below |
+| 8 | **Closed signup** | Anyone who reaches the app can sign up | Open product decision (Andrei): whether and how, for example an invite code |
+| 9 | **Barcode go-live** | See phase 5 | The lookup (in review: #244), Andrei's answer on the ODbL (below), then the switch in prod |
+
+**Condition for the next promotion:** nothing with #326 goes to prod before the
+app logs out every open tab when the token is removed. Today a logout ends
+only its own tab, and the token another tab still holds now lasts 7 days, not
+30 minutes.
+
+GDPR: calorie intake against a weight goal is health data (Article 9), so real
+users need explicit consent, a privacy policy, data export, account deletion
+and hosting in the EU. Consent covers body weight only: the food diary still
+asks for none ([`docs/legal`](../legal/README.md), gap 1).
+
+Body weight also stays off in prod until Andrei decides that it is part of
+the beta.
+
+After the beta basics: **Argo Rollouts** (blue-green, automatic rollback).
+After the beta: **AWS with Terraform**, a last pass and the portfolio
+documentation (the old S14).
+
+## Open questions for Andrei
+
+- **ODbL**: the draft terms treat our Open Food Facts table as a derived
+  database, and offer the method of making it to whoever asks (#315). Is that
+  the answer?
+- **The legal drafts** leave questions only Andrei or a lawyer can answer:
+  whether the food diary needs consent, the minimum age, the name and address
+  to publish, how long logs are kept, who may join
+  ([section 3](../legal/README.md), #315).
+- **Claude sessions and users' data**: before other people use the app,
+  either the sessions can no longer read prod's logs and data, or the privacy
+  policy names Anthropic as a recipient (found in #315).
+- **Old dumps**: the manual ones made up to 13 November 2026 are past the 30
+  days of the backup policy. Delete them once nightly backups run?
+
+## Backlog
+
+Small and known; none of them blocks the beta.
+
+- Show "Haki estimate" also on the user's own copies and in logged meals (the
+  API already says it, #312).
+- Before the Romanian staples' values are first revised, store a marker on
+  copied foods: older copies lose the estimate flag otherwise (found in #312).
+- Before the barcode go-live: a food saved from a lookup keeps a mark of its
+  source, so the credit stays (found in #315). Live lookups will not serve
+  many users under Open Food Facts' limit per address: import its data export
+  for the products sold here into the same separate table.
+- Workouts take "today" from the server's local date, body weight from UTC:
+  use one (found in #299).
+- A new workout has no idempotency key, so a retry after a timeout can save
+  it twice. Reuse the meal entries' pattern if it is cheap (found in #310).
+- Make `check-manifests.sh` stricter about prod's feature flags (found in #300)
+  and about hooks (found in #313).
+- PostgreSQL 18.7 fixes bugs that could damage GIN indexes, and recommends a
+  `REINDEX` if damage is suspected. Optional here, for the catalog's three:
+  `REINDEX CONCURRENTLY`, staging first, prod after a dump.
+- The end-to-end tests as a CI job (#306, open).
+- More ideas, ranked: [`docs/research/ideas.md`](../research/ideas.md).
 
 ## Why: the market (research, November 2026)
 
@@ -66,17 +194,6 @@ In this order:
 | free-exercise-db | 800+ exercises with images | Unlicense (a public-domain dedication); credited anyway |
 | wger | Exercises | CC-BY-SA (attribution and share-alike); not mixed in unless needed |
 
-## Before real users
-
-- GDPR: calorie intake against a weight goal is health data (Article 9), so
-  explicit consent, a privacy policy, data export, account deletion (there
-  is no endpoint for it yet) and hosting in the EU.
-- Password reset and e-mail verification.
-- Mobile use in the gym: a PWA first (installable, works offline), native
-  later if needed.
-- International basics: kg/lb, dates and numbers in the user's locale,
-  translations (Romanian first).
-
 ## S9 progress
 
 - [x] CI updates the image tag in Git: the `bump-staging` job opens the tag
@@ -100,16 +217,20 @@ In this order:
   end (`terraform destroy`), with a budget alert.
 - Estimated total: 20-40 USD with that discipline. Every step that costs money
   is announced before it runs.
-- These rules hold until go-live (phase 7). A live app runs 24/7, so
-  "destroy every evening" no longer fits prod; the hosting (EKS or something
-  cheaper) and its budget are decided then.
+- They hold until prod itself moves to AWS, after the beta. A live app runs
+  24/7, so "destroy every evening" no longer fits prod; the hosting (EKS or
+  something cheaper) and its budget are decided then.
 
 ## Changes to the plan
 
+- **The beta runs from Andrei's PC, before AWS** (December 2026). Phases 1-6
+  are mostly built, and what stands between them and real users is backups,
+  access, legal texts, alerts and e-mail, not hosting. Argo Rollouts moves
+  after those basics, AWS with Terraform after the beta.
 - **The feature chooses the sprint** (decided on 11 November 2026): Haki is
-  meant to become a live app, and the work after S9 follows the seven
-  product phases above instead of the DevOps areas. The DevOps of the old
-  S9-S10 to S13 moves with them: Prometheus, Grafana and alerts to phase 2,
+  meant to become a live app, and the work after S9 follows seven product
+  phases (their states are above) instead of the DevOps areas. The DevOps of
+  the old S9-S10 to S13 moves with them: Prometheus, Grafana and alerts to phase 2,
   Argo Rollouts to 3, scheduled backups and the restore drill to 4, the
   Dashboard and its blue-green release to 6, AWS with Terraform to 7. The
   old S14, a last pass over everything and the portfolio documentation, is
@@ -127,8 +248,7 @@ In this order:
 
 ## Pace
 
-The original plan aimed at May 2027 at 8-10 hours a week. The first sprints
-went much faster; Kubernetes and AWS are harder conceptually, so the pace will
-slow there. A realistic finish: March-April 2027. That estimate was made for
-the old plan; the seven phases are more work, and it is redone once the
-first of them is planned.
+The original plan aimed at May 2027 at 8-10 hours a week. Phases 1-6 were
+mostly built in three days of November (11-13) and one of December. The
+beta depends less on code than on decisions, accounts and texts, so it has
+no date yet; neither has AWS.
