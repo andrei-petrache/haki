@@ -5,7 +5,7 @@ picks an item gets a copy in their own list: POST /foods/from-catalog and
 POST /exercises/from-catalog.
 """
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 from sqlalchemy import (
@@ -55,18 +55,34 @@ def search_query[M: (CatalogFood, CatalogExercise)](
     pages never overlap.
     """
     words = query_words(q)[:MAX_QUERY_WORDS]
-    query = select(model).options(joinedload(model.source))
-    for word in words:
-        # Normalized words hold only letters and digits: no LIKE wildcards
-        query = query.where(model.search_text.contains(word))
+    return (
+        select(model)
+        .options(joinedload(model.source))
+        .where(*search_conditions(model, words))
+        .order_by(*search_order(model, words, language))
+    )
+
+
+def search_conditions[M: (CatalogFood, CatalogExercise)](
+    model: type[M], words: list[str]
+) -> list[ColumnElement[bool]]:
+    """search_query's filter: every word somewhere in the names."""
+    # Normalized words hold only letters and digits: no LIKE wildcards
+    return [model.search_text.contains(word) for word in words]
+
+
+def search_order[M: (CatalogFood, CatalogExercise)](
+    model: type[M], words: list[str], language: CatalogLanguage
+) -> list[ColumnElement[Any]]:
+    """search_query's order (see there)."""
     name = model.name
     if language == "ro":
         name = func.coalesce(model.name_ro, model.name)
-    order = [func.lower(name), model.id]
+    order: list[ColumnElement[Any]] = [func.lower(name), model.id]
     if words:
         starts_a_word = model.search_text.contains(f" {words[0]}")
         order.insert(0, case((starts_a_word, 0), else_=1))
-    return query.order_by(*order)
+    return order
 
 
 def get_catalog_item[M: (CatalogFood, CatalogExercise)](

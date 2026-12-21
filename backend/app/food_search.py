@@ -13,11 +13,16 @@ those before "Boiled egg". Within a tier each origin keeps its own order.
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, true
+from sqlalchemy.orm import Session, joinedload
 
 from app.auth import CurrentUser, SessionDep
-from app.catalog import MAX_QUERY_WORDS, search_query
+from app.catalog import (
+    MAX_QUERY_WORDS,
+    search_conditions,
+    search_order,
+    search_query,
+)
 from app.catalog_search import normalize, query_words, search_text
 from app.foods import newest_entries, to_last_logged
 from app.models import CatalogFood, Food, User
@@ -56,10 +61,92 @@ def name_tier(query: str, *names: str | None) -> int:
     return best
 
 
-def catalog_name(item: CatalogFood, language: CatalogLanguage) -> str:
+def catalog_name(name: str, name_ro: str | None, language: CatalogLanguage) -> str:
     """The name a catalog food is listed under: Romanian when asked for
     and known, else English."""
-    return item.name_ro if language == "ro" and item.name_ro else item.name
+    return name_ro if language == "ro" and name_ro else name
+
+
+# The most catalog foods read for ranking (see ranked_ids)
+MAX_RANKED = 500
+# How much longer than the query a name may be and still likely be the
+# query itself, e.g. with punctuation: "Egg." for "egg"
+MAX_EXTRA_CHARACTERS = 3
+
+
+def ranked_ids(
+    session: Session,
+    words: list[str],
+    language: CatalogLanguage,
+    *conditions: ColumnElement[bool],
+) -> list[int]:
+    """Ids of the catalog foods matching `words` whose name in `language`
+    starts with the query, by name_tier, then in the catalog's order.
+
+    Such a food can sit anywhere in the catalog's order, past the limit, so
+    these are read before the limit applies. The tier needs normalize(),
+    which SQL cannot run on both databases: SQL picks the candidates, Python
+    ranks them.
+
+    search_text is " <English name> <Romanian name> ", normalized. A name
+    that starts with the query puts " <query>" at the start of search_text
+    when it is the English name (always for "en", and for "ro" when there
+    is no Romanian name), a prefix the trigram index serves. A Romanian name
+    starts after the English one, at a length SQL does not know, so those
+    rows are read wherever " <query>" starts a word.
+
+    At most MAX_RANKED are read, those likely of a better tier first: names
+    hardly longer than the query, shortest first (an exact match, whatever
+    its punctuation); then names that start with the query's words, then
+    with its letters; then the catalog's order. For a Romanian name SQL
+    can only guess its start, from the name in lower case (diacritics
+    kept). A food past that cap is not ranked: it can only show among the
+    rest, in the catalog's order. That happens only when more than
+    MAX_RANKED names start with the query (e.g. one letter), and costs the
+    last of them in that order their tier.
+    """
+    query = " ".join(words)
+    text = CatalogFood.search_text
+    if language == "ro":
+        english_first = CatalogFood.name_ro.is_(None)
+        romanian_first = func.lower(CatalogFood.name_ro).startswith(query)
+        rankable = or_(
+            and_(english_first, text.startswith(f" {query}")),
+            and_(~english_first, text.contains(f" {query}")),
+        )
+        starts_with_words = or_(
+            and_(english_first, text.startswith(f" {query} ")),
+            and_(~english_first, romanian_first, text.contains(f" {query} ")),
+        )
+        starts_with = or_(english_first, romanian_first)
+        shown = func.coalesce(CatalogFood.name_ro, CatalogFood.name)
+    else:
+        rankable = text.startswith(f" {query}")
+        starts_with_words = text.startswith(f" {query} ")
+        starts_with = true()
+        shown = CatalogFood.name
+    hardly_longer = len(query) + MAX_EXTRA_CHARACTERS
+    position = func.row_number().over(
+        order_by=search_order(CatalogFood, words, language)
+    )
+    rows = session.execute(
+        select(CatalogFood.id, CatalogFood.name, CatalogFood.name_ro, position)
+        .where(*search_conditions(CatalogFood, words), *conditions, rankable)
+        .order_by(
+            case(
+                (func.length(shown) <= hardly_longer, func.length(shown)),
+                else_=hardly_longer + 1,
+            ),
+            case((starts_with_words, 0), (starts_with, 1), else_=2),
+            position,
+        )
+        .limit(MAX_RANKED)
+    ).all()
+    ranked = sorted(
+        (name_tier(query, catalog_name(name, name_ro, language)), place, item_id)
+        for item_id, name, name_ro, place in rows
+    )
+    return [item_id for tier, _, item_id in ranked if tier != OTHER]
 
 
 def own_matches(
@@ -135,36 +222,27 @@ def catalog_matches(
     copied = select(Food.catalog_food_id).where(
         Food.user_id == user.id, Food.catalog_food_id.is_not(None)
     )
-    matches = search_query(CatalogFood, query, language).where(
-        CatalogFood.id.not_in(copied)
-    )
-    # A name that starts with the query can sit anywhere in the catalog's
-    # order, past the limit, so all of those are read and ranked before the
-    # limit applies. Each has a word that starts with the query, so only
-    # such foods are read, not every food that contains its letters. The
-    # tier needs normalize(), which SQL cannot run on both databases.
-    starts_a_word = session.scalars(
-        matches.where(CatalogFood.search_text.contains(f" {query}"))
-    ).all()
-    tiers = {
-        item.id: name_tier(query, catalog_name(item, language))
-        for item in starts_a_word
+    not_copied = CatalogFood.id.not_in(copied)
+    leading_ids = ranked_ids(session, words, language, not_copied)[:limit]
+    by_id = {
+        item.id: item
+        for item in session.scalars(
+            select(CatalogFood)
+            .options(joinedload(CatalogFood.source))
+            .where(CatalogFood.id.in_(leading_ids))
+        )
     }
-    # sorted() is stable: within a tier, the catalog's order stays
-    leading = sorted(
-        (item for item in starts_a_word if tiers[item.id] != OTHER),
-        key=lambda item: tiers[item.id],
-    )[:limit]
+    leading = [by_id[item_id] for item_id in leading_ids]
     rest: list[CatalogFood] = []
     if len(leading) < limit:
-        # Not cut above, so `leading` holds every food of a better tier
-        if leading:
-            matches = matches.where(CatalogFood.id.not_in([i.id for i in leading]))
+        matches = search_query(CatalogFood, query, language).where(not_copied)
+        if leading_ids:
+            matches = matches.where(CatalogFood.id.not_in(leading_ids))
         rest = list(session.scalars(matches.limit(limit - len(leading))))
     return [
         CatalogFoodResult(
             id=item.id,
-            name=catalog_name(item, language),
+            name=catalog_name(item.name, item.name_ro, language),
             calories_per_100g=item.calories_per_100g,
             protein_per_100g=item.protein_per_100g,
             carbs_per_100g=item.carbs_per_100g,

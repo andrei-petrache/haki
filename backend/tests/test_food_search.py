@@ -271,6 +271,35 @@ def test_the_limit_applies_after_ranking_the_catalog(
     assert [r["name"] for r in results] == expected
 
 
+@pytest.mark.parametrize(
+    ("language", "q", "exact"), [("en", "egg", "Egg."), ("ro", "ou", "Ou.")]
+)
+def test_an_exact_match_past_the_cap_and_the_limit_is_found(
+    client: TestClient,
+    auth_headers: Headers,
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    language: str,
+    q: str,
+    exact: str,
+) -> None:
+    # "." sorts after ",": the exact match is last in the catalog's order,
+    # past both the cap on ranked foods and the limit
+    monkeypatch.setattr("app.food_search.MAX_RANKED", 2)
+    add_catalog_foods(
+        session,
+        ("Boiled egg", "Ou fiert, de găină"),
+        ("Egg, a", "Ou, a"),
+        ("Egg, b", "Ou, b"),
+        ("Egg, c", "Ou, c"),
+        ("Egg.", "Ou."),
+    )
+
+    results = search(client, auth_headers, q=q, language=language, limit=1)
+
+    assert rows(results) == [("catalog", exact)]
+
+
 def test_catalog_ranks_by_the_name_in_the_language(
     client: TestClient, auth_headers: Headers, session: Session
 ) -> None:
