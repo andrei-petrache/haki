@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { firstOpenRow, lastSetText, plannedForBlocks, rowNote, untouchedPlan } from './workoutRows'
+import {
+  filledSet,
+  firstOpenRow,
+  lastSetText,
+  plannedForBlocks,
+  rowNote,
+  suggestedSet,
+  untouchedPlan,
+} from './workoutRows'
 
 const bench = { exercise_id: 1, exercise_name: 'Bench', sets: 4, reps: 6, weight_kg: 72.5 }
 const squat = { exercise_id: 2, exercise_name: 'Squat', sets: 5, reps: 5, weight_kg: 100 }
@@ -47,4 +55,42 @@ describe('the rows', () => {
     expect(lastSetText(last, 2, 'kg')).toBeNull()
     expect(lastSetText(null, 0, 'kg')).toBeNull()
   })
+})
+
+describe('filling rows from last time', () => {
+  const last = [
+    { reps: 5, weight_kg: 70 },
+    { reps: 4, weight_kg: 72.5 },
+  ]
+  const blank = { reps: '', weight: '' }
+
+  it('suggests last time in the same place, keeping its kilograms', () => {
+    const rows = [blank, blank]
+
+    expect(suggestedSet(rows, 1, last, 'kg')).toEqual({ reps: '4', weight: '72.5', savedKg: 72.5 })
+    expect(suggestedSet(rows, 0, last, 'lb')).toEqual({ reps: '5', weight: '154.32', savedKg: 70 })
+  })
+
+  it('past last time, follows the row above: as typed, or as it would be filled', () => {
+    const typed = [blank, { reps: '6', weight: '75' }, blank]
+    const untyped = [blank, blank, blank]
+
+    expect(suggestedSet(typed, 2, last, 'kg')).toEqual({ reps: '6', weight: '75', savedKg: undefined })
+    expect(suggestedSet(untyped, 2, last, 'kg')).toEqual({ reps: '4', weight: '72.5', savedKg: 72.5 })
+  })
+
+  it('has nothing to suggest without history or a row above with values', () => {
+    expect(suggestedSet([blank], 0, null, 'kg')).toBeNull()
+    expect(suggestedSet([blank, blank], 1, [], 'kg')).toBeNull()
+  })
+
+  it('fills only the blank fields', () => {
+    const suggestion = { reps: '5', weight: '70', savedKg: 70 }
+
+    expect(filledSet(blank, suggestion)).toEqual({ reps: '5', weight: '70', savedKg: 70 })
+    expect(filledSet({ reps: '3', weight: '' }, suggestion)).toEqual({ reps: '3', weight: '70', savedKg: 70 })
+    expect(filledSet({ reps: '', weight: '80' }, suggestion)).toEqual({ reps: '5', weight: '80', savedKg: undefined })
+    expect(filledSet(blank, null)).toBe(blank)
+  })
+
 })
