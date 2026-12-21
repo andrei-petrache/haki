@@ -625,6 +625,8 @@ class MealEntryResponse(Nutrients):
     # typed in by hand and for a quick entry
     catalog_name: str | None = None
     catalog_name_ro: str | None = None
+    # As on the entry's food; a quick entry's numbers are the user's own
+    estimated: bool = False
 
 
 class DailySummary(BaseModel):

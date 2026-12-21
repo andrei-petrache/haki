@@ -10,7 +10,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
-from app.foods import get_own_food
+from app.foods import get_own_food, is_estimated
 from app.models import MEAL_TYPES, Food, MealEntry, QuickEntry, User
 from app.schemas import (
     IdPath,
@@ -58,6 +58,7 @@ def to_response(entry: MealEntry) -> MealEntryResponse:
         food_name=entry.food.name,
         catalog_name=catalog.name if catalog else None,
         catalog_name_ro=catalog.name_ro if catalog else None,
+        estimated=is_estimated(entry.food, catalog),
         eaten_on=entry.eaten_on,
         meal_type=entry.meal_type,
         grams=entry.grams,
