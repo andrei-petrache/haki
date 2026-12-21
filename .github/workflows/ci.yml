@@ -198,6 +198,11 @@ jobs:
 
       - name: Check the manifests
         run: k8s/scripts/check-manifests.sh
+      # The pull request that would open prod to the internet, tried on a
+      # copy: it must be refused as it stands today, and pass once made as
+      # docs/go-live/tunnel.md says
+      - name: Rehearse switching the tunnel on
+        run: k8s/scripts/check-tunnel-switch-on.sh
 
       # promtool from the Prometheus image k8s/monitoring deploys (Docker is
       # on the runner), so a rule that its version would not load, or that

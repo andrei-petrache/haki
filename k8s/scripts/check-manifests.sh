@@ -10,7 +10,9 @@
 # in compose.yaml, the app images are pinned to a commit SHA, the migration
 # Job runs the backend's tag unless a rollback pin says otherwise, and the
 # frontend proxies to the backend of its own namespace. The Cloudflare Tunnel
-# (k8s/components/tunnel) is in no overlay; it is checked as if prod had it.
+# (k8s/components/tunnel) may be in the overlay tunnel_overlay names, today
+# none; it is checked as if prod had it. The edits that switch it on are
+# rehearsed by k8s/scripts/check-tunnel-switch-on.sh.
 #
 # Usage: k8s/scripts/check-manifests.sh   (from the repository root)
 # Needs kustomize, kubeconform and mikefarah/yq (scripts/install-tools.sh).
@@ -55,8 +57,11 @@ validate() {  # validate [files or directories...], else stdin
 db_image="$(yq '.services.db.image' compose.yaml)"
 # The app image tags shared by the overlays that include it, relative to k8s/
 images_component=components/images
-# Public access through a Cloudflare Tunnel: in no overlay yet
+# Public access through a Cloudflare Tunnel, and the one overlay that may
+# have it: none until Andrei decides, then k8s/overlays/prod
+# (docs/go-live/tunnel.md, step 4)
 tunnel_component=components/tunnel
+tunnel_overlay=""
 
 # Cluster-wide resources, applied once per cluster, not by an overlay
 echo "== k8s/platform (Kubernetes $k8s_version)"
@@ -183,8 +188,8 @@ for overlay in k8s/overlays/*/; do
 
   # Public access is a decision of its own, like a feature flag in prod: made
   # in this check, not in the overlay alone (docs/go-live/tunnel.md)
-  [[ "$(yq ".components // [] | any_c(. == \"../../$tunnel_component\")" \
-    "$overlay/kustomization.yaml")" == false ]] \
+  # Read from the result: the component has more than one spelling as a path
+  [[ "$rendered" != *haki-cloudflared* || "$overlay" == "$tunnel_overlay" ]] \
     || fail "$overlay: k8s/$tunnel_component opens it to the internet; not without Andrei's decision"
   # Reset links would point at the placeholder
   [[ "$rendered" != *haki.example.com* ]] \
@@ -384,21 +389,25 @@ EOF
   echo "Images: $(tr '\n' ' ' <<<"$images")"
 done
 
-# The tunnel, as the pull request that switches it on would deliver it: prod's
-# overlay plus the component, in a temporary copy
+# The tunnel, as the pull request that switches it on delivers it: two
+# temporary copies of prod's overlay, one with the component and one without,
+# whichever of the two prod is today
 echo "== k8s/$tunnel_component on prod (Kubernetes $k8s_version)"
-switched_on="$(mktemp -d k8s/overlays/.tunnel-XXXXXX)"
-trap 'rm -rf "$switched_on"' EXIT
-cp k8s/overlays/prod/*.yaml "$switched_on/"
-yq -i ".components += [\"../../$tunnel_component\"]" "$switched_on/kustomization.yaml"
-rendered="$(kustomize build "$switched_on")"
+tunnel_on="$(mktemp -d k8s/overlays/.tunnel-on-XXXXXX)"
+tunnel_off="$(mktemp -d k8s/overlays/.tunnel-off-XXXXXX)"
+trap 'rm -rf "$tunnel_on" "$tunnel_off"' EXIT
+cp k8s/overlays/prod/*.yaml "$tunnel_off/"
+yq -i "del(.components[] | select(test(\"/$tunnel_component/*\$\")))" "$tunnel_off/kustomization.yaml"
+cp "$tunnel_off"/*.yaml "$tunnel_on/"
+yq -i ".components += [\"../../$tunnel_component\"]" "$tunnel_on/kustomization.yaml"
+rendered="$(kustomize build "$tunnel_on")"
 validate <<<"$rendered"
 # Without the component's own resources and the three objects it patches,
-# prod is as before
+# prod is the same
 rest='select(.metadata.name != "haki-cloudflared"
   and .kind != "ClientTrafficPolicy" and .kind != "HTTPRoute"
   and (.kind != "Deployment" or .metadata.name != "haki-backend"))'
-diff <(kustomize build k8s/overlays/prod | yq "$rest") <(yq "$rest" <<<"$rendered") \
+diff <(kustomize build "$tunnel_off" | yq "$rest") <(yq "$rest" <<<"$rendered") \
   || fail "k8s/$tunnel_component changes more of prod than the client address and PUBLIC_BASE_URL"
 cloudflared="$(yq -N 'select(.kind == "Deployment" and .metadata.name == "haki-cloudflared")
   | .spec.template.spec' <<<"$rendered")"
@@ -438,9 +447,9 @@ of_kind() { yq -N "select(.kind == \"$1\")" <<<"$rendered"; }
     (.spec.ingress | length | tostring)] | join(" ")')" \
   == "haki-cloudflared Ingress,Egress 0" ]] \
   || fail "k8s/$tunnel_component: the NetworkPolicy must close cloudflared both ways, with no ingress"
-rm -rf "$switched_on"
+rm -rf "$tunnel_on" "$tunnel_off"
 trap - EXIT
-echo "Tunnel: $(yq '.containers[0].image' <<<"$cloudflared"), in no overlay"
+echo "Tunnel: $(yq '.containers[0].image' <<<"$cloudflared"), allowed in: ${tunnel_overlay:-no overlay}"
 
 # Monitoring: deployed by ArgoCD into its own namespace. Nothing reachable
 # from outside the cluster, nothing that holds secrets or a volume, strict
