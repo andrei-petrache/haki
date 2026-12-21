@@ -814,6 +814,11 @@ A dump that fails leaves a `haki-*.dump.part`, which may hold user data: each
 run first deletes those last written over an hour ago. A running Job's own
 file is never that old (`activeDeadlineSeconds` ends a Job after 15 minutes).
 
+If the PC is off at 02:30, the backup runs when it comes back, until 01:30
+the next night (`startingDeadlineSeconds`, 23 hours), and waits up to 6
+minutes for the database to start. However many nights were missed, only the
+latest one runs.
+
 The files go to the PersistentVolumeClaim `haki-backups`, created once by
 hand like the Secrets (ArgoCD may not touch volumes), and the project
 `haki-prod` must allow CronJobs (applied by hand, as every project):
