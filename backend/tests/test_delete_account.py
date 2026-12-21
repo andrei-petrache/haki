@@ -87,11 +87,22 @@ def fill_account(client: TestClient, headers: dict[str, str]) -> None:
             ],
         },
     )
+    today = server_today().isoformat()
+    goal = client.put(
+        "/auth/me/training-goal",
+        params={"date": today},
+        json={"weekly_goal": 3},
+        headers=headers,
+    )
+    assert goal.status_code == 200, goal.text
+    pause = client.put(
+        "/auth/me/training-pause", params={"date": today}, headers=headers
+    )
+    assert pause.status_code == 200, pause.text
     # Body weight sits behind a flag, off by default: on for this part only
     enabled = settings.body_weight_enabled
     settings.body_weight_enabled = True
     try:
-        today = server_today().isoformat()
         # Weight needs the health-data consent first
         consent = {"version": CURRENT_VERSIONS["health_data"], "locale": "en"}
         given = client.put(
