@@ -20,7 +20,10 @@ export default function WeightInput({
 }: {
   value: string
   unit: WeightUnit
-  /** In a table row: the label is read out but not shown (the column says it) */
+  /**
+   * In a table row: the label is a cell label, read out but shown only
+   * where the row's CSS shows it (the column head says it on a desktop)
+   */
   compact?: boolean
   /** What the weight belongs to, for the buttons' labels: "set 2 of exercise 1" */
   of: string
@@ -36,7 +39,7 @@ export default function WeightInput({
   return (
     <div className="weight-input">
       <label>
-        <span className={compact ? 'visually-hidden' : undefined}>{t('weight.label', { unit })}</span>
+        <span className={compact ? 'cell-label' : undefined}>{t('weight.label', { unit })}</span>
         <input
           type="number"
           inputMode="decimal"

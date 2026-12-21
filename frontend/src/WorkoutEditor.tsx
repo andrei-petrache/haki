@@ -159,10 +159,13 @@ function ExerciseBlock({
         return (
           // Rows have no state of their own (the inputs are controlled), so the
           // index is a safe key even when a row in the middle is removed
-          <div key={setIndex} className="set-row-wrap">
+          // The first row carries the cells' labels on a phone, where the
+          // column heads are hidden: a head for the rows below it
+          <div key={setIndex} className={`set-row-wrap${setIndex === 0 ? ' labelled' : ''}`}>
             <div className={`set-row${isDone ? ' done' : ''}${note === 'plan' ? ' plan' : ''}`}>
               <span className="set-n">{setIndex + 1}</span>
               <span className="set-last">
+                <span className="cell-label">{t('workouts.colLast')}</span>
                 {lastText ?? '—'}
                 {note && <span className={`set-note ${note}`}>{t(note === 'next' ? 'workouts.next' : 'workouts.fromPlan')}</span>}
               </span>
@@ -174,7 +177,7 @@ function ExerciseBlock({
                 onChange={(weight) => setSet(setIndex, { weight })}
               />
               <label className="set-reps">
-                <span className="visually-hidden">{t('workouts.reps')}</span>
+                <span className="cell-label">{t('workouts.reps')}</span>
                 <input
                   type="number"
                   inputMode="numeric"
