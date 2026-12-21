@@ -1,8 +1,8 @@
 """add off_products
 
 Expand-only: one new table, which the previous version of the app never
-reads: products from Open Food Facts, cached as they came, under the
-ODbL and apart from our own data (app/barcode.py). No user data.
+reads: products from Open Food Facts, cached under the ODbL and apart
+from our own data (app/barcode.py). No user data.
 A rollback pin keeps working.
 
 Revision ID: 49efcc863c08
