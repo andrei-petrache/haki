@@ -217,6 +217,8 @@ class FoodResponse(BaseModel):
     # by hand. If the user renamed the copy, `name` differs from both and wins.
     catalog_name: str | None = None
     catalog_name_ro: str | None = None
+    # The values are Haki's own estimates (app.foods.is_estimated)
+    estimated: bool = False
 
 
 class OwnFoodResult(BaseModel):
@@ -237,6 +239,8 @@ class OwnFoodResult(BaseModel):
     # by hand. If the user renamed the copy, `name` differs from both and wins.
     catalog_name: str | None = None
     catalog_name_ro: str | None = None
+    # As on FoodResponse
+    estimated: bool = False
 
 
 class CatalogFoodResult(BaseModel):

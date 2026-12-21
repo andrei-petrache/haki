@@ -289,7 +289,9 @@ class CatalogFood(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    source: Mapped[CatalogSource] = relationship()
+    # Always loaded in the same query as the food: whoever shows its values
+    # must know whether they are estimates (app.foods.is_estimated)
+    source: Mapped[CatalogSource] = relationship(lazy="joined")
 
 
 class CatalogExercise(Base):
