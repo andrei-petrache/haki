@@ -542,13 +542,14 @@ kubectl -n argocd get application monitoring \
   -o jsonpath='{.status.sync.status} {.status.health.status}{"\n"}'   # Synced Healthy
 ```
 
-Fourteen alert rules, in `k8s/monitoring/prometheus/alerts.yml`. Those that
+Fifteen alert rules, in `k8s/monitoring/prometheus/alerts.yml`. Those that
 name prod's users or prod's data are `critical`, the rest `warning`:
 
 | Alert | Fires when |
 |---|---|
 | `HakiProdDown` (critical) | the backend, the frontend, the database or the gateway's proxy has had nothing ready in prod for 5 minutes |
 | `HakiProdBackupOld` (critical) | the last good backup is more than 26 hours old, for 30 minutes: after a night with the PC off, the late run gets the time to finish |
+| `HakiProdBackupCopyOld` (critical) | the newest backup copied off the PC is more than 26 hours old, for 2 hours; silent until the copy is switched on (it renews the Lease `haki-offsite-copy`) |
 | `HakiProdBackupFailed` (critical) | a backup Job failed and none has succeeded since |
 | `HakiProd5xx`, `HakiStagingApi5xx` | more than 5% of the requests get a 5xx for 10 minutes, with a little traffic |
 | `HakiPodRestartLoop` | 3 restarts in 15 minutes, or CrashLoopBackOff for 5 |
