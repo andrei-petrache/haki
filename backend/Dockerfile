@@ -50,5 +50,7 @@ EXPOSE 8000
 # Prometheus metrics, scraped from inside the cluster only (app/metrics.py)
 EXPOSE 9000
 
-# Migrations are not run here; they run as a separate one-off step
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Migrations are not run here; they run as a separate one-off step.
+# No access log: Nginx logs every request already, without the query string
+# (search words, days), which uvicorn's would hold; the rest are probes.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

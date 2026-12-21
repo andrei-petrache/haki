@@ -52,7 +52,7 @@ Requirements: Docker.
 ```bash
 docker compose up -d --build      # http://127.0.0.1:8080
 docker compose ps                 # all services healthy, migrate "Exited (0)"
-docker compose logs -f backend    # follow the backend logs
+docker compose logs -f frontend backend   # requests (Nginx), then errors
 docker compose down               # stop; data stays in the db-data volume
 ```
 

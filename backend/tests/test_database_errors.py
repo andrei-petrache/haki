@@ -2,10 +2,11 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db import get_session
+from app.db import engine as app_engine
+from app.db import get_session, hide_row_values
 from app.main import app
 from app.security import create_access_token
 
@@ -64,3 +65,9 @@ def test_unreachable_database_error_details_stay_out_of_response(
 
     assert "sqlite" not in response.text.lower()
     assert "nonexistent-dir" not in response.text
+
+
+def test_the_apps_engine_keeps_values_out_of_its_errors() -> None:
+    # What each does: tests/integration/test_database_errors_pg.py
+    assert app_engine.hide_parameters is True
+    assert event.contains(app_engine, "handle_error", hide_row_values)
