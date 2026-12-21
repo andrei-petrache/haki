@@ -24,7 +24,9 @@ NEW_PASSWORD = "new-staple-battery-horse"
 IDLE = timedelta(minutes=settings.access_token_expire_minutes)
 LONGEST = timedelta(days=settings.session_max_days)
 SECOND = timedelta(seconds=1)
-START = datetime(2027, 1, 4, 18, 0, tzinfo=UTC)
+# Far ahead: accounts are created at the database's real time, and a login
+# older than its account is refused
+START = datetime(2100, 1, 4, 18, 0, tzinfo=UTC)
 
 SetClock = Callable[[datetime], None]
 

@@ -21,7 +21,9 @@ from app.schemas import (
     UserResponse,
 )
 from app.security import (
+    CLOCK_SKEW_SECONDS,
     TokenClaims,
+    as_utc,
     create_access_token,
     decode_token,
     hash_password,
@@ -61,13 +63,26 @@ def get_token_claims(
 ClaimsDep = Annotated[TokenClaims, Depends(get_token_claims)]
 
 
+def issued_for(claims: TokenClaims, user: User) -> bool:
+    """Whether a valid token was issued for this very account, as it is now.
+
+    Not after a password change: the stamp moved. Nor when the login is older
+    than the account: a restored or new database hands user ids out again,
+    and a token signed before it would open the account that now has its id.
+    The margin is for the clocks of two pods, and for accounts whose time the
+    database's clock set.
+    """
+    created = as_utc(user.created_at).timestamp()
+    return (
+        claims.password_stamp == password_stamp(user.password_changed_at)
+        and claims.signed_in_at >= created - CLOCK_SKEW_SECONDS
+    )
+
+
 def get_current_user(claims: ClaimsDep, session: SessionDep) -> User:
     """Resolve the user from the bearer token, or reject the request with 401."""
     user = session.get(User, claims.user_id)
-    # A token from before the user's last password change is refused
-    if user is None or claims.password_stamp != password_stamp(
-        user.password_changed_at
-    ):
+    if user is None or not issued_for(claims, user):
         raise unauthorized(ErrorCode.INVALID_TOKEN)
     return user
 
@@ -91,7 +106,13 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 )
 def signup(data: SignupRequest, session: SessionDep) -> User:
     """Register a new account."""
-    user = User(email=data.email.lower(), password_hash=hash_password(data.password))
+    user = User(
+        email=data.email.lower(),
+        password_hash=hash_password(data.password),
+        # This clock, not the database's default: the tokens' login time comes
+        # from it too, and issued_for compares the two
+        created_at=datetime.now(UTC),
+    )
     session.add(user)
     try:
         session.commit()

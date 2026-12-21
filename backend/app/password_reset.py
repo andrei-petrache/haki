@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, func, select
 
-from app.auth import SessionDep, token_for
+from app.auth import SessionDep, issued_for, token_for
 from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.mail import send_password_reset
@@ -104,11 +104,7 @@ def confirm_reset(data: PasswordResetConfirmIn, session: SessionDep) -> TokenRes
     """
     claims = decode_reset_token(data.token)
     user = None if claims is None else session.get(User, claims.user_id)
-    if (
-        claims is None
-        or user is None
-        or claims.password_stamp != password_stamp(user.password_changed_at)
-    ):
+    if claims is None or user is None or not issued_for(claims, user):
         raise ApiError(ErrorCode.INVALID_RESET_TOKEN)
     user.password_hash = hash_password(data.new_password)
     user.password_changed_at = datetime.now(UTC)
