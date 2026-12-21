@@ -19,7 +19,14 @@ class Settings(DatabaseSettings):
 
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
+    # How long a login lasts without the app being opened: a client renews
+    # its token (POST /auth/renew) when it is used, so this is the idle limit.
+    # 7 days
+    access_token_expire_minutes: int = Field(default=7 * 24 * 60, ge=1, le=43_200)
+    # The most a login lasts however often it is renewed, then the password
+    # is asked again. This also bounds what a stolen token can do. NIST SP
+    # 800-63B recommends at most 30 days for a password alone (AAL1)
+    session_max_days: int = Field(default=30, ge=1, le=90)
     # Each Argon2 hash or check allocates 64 MiB, so at most this many run at
     # once: about 4 x 64 MiB = 256 MiB. Size the pod's memory limit from it.
     password_hash_concurrency: int = Field(default=4, ge=1, le=64)
