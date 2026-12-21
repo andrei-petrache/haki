@@ -518,6 +518,9 @@ UNEXPECTED: dict[str, Any] = {
 }
 
 
+REDIRECTS = [301, 302, 303, 307, 308]
+
+
 class Handler(BaseHTTPRequestHandler):
     # The User-Agent of every request it was sent
     agents: ClassVar[list[str]] = []
@@ -528,8 +531,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         Handler.agents.append(self.headers.get("User-Agent", ""))
         if "redirect" in self.path:
-            self.send_response(302)
-            self.send_header("Location", "http://example.com/")
+            code = next(c for c in REDIRECTS if str(c) in self.path)
+            self.send_response(code)
+            malformed = "malformed" in self.path
+            to = "http://[bad" if malformed else f"http://{self.headers['Host']}/"
+            self.send_header("Location", to)
             self.end_headers()
             return
         if self.broken():
@@ -594,7 +600,14 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
 
-BROKEN = ["bad-status", "long-header", "cut-short", "too-deep", *UNEXPECTED]
+BROKEN = [
+    "bad-status",
+    "long-header",
+    "cut-short",
+    "too-deep",
+    "redirect-302-malformed",
+    *UNEXPECTED,
+]
 
 
 @pytest.fixture
@@ -687,10 +700,22 @@ def test_the_client_names_the_app_and_its_version_and_no_one() -> None:
 
 
 @pytest.mark.usefixtures("local_off")
-@pytest.mark.parametrize("path", ["redirect", "huge"])
-def test_the_client_never_follows_a_redirect_nor_reads_too_much(path: str) -> None:
-    with pytest.raises(barcode.OffUnavailable):
-        barcode.fetch_off(path)
+@pytest.mark.parametrize("location", ["fine", "malformed"])
+@pytest.mark.parametrize("code", REDIRECTS)
+def test_the_client_never_follows_a_redirect(code: int, location: str) -> None:
+    Handler.agents.clear()
+
+    # Followed, it would find a product
+    with pytest.raises(barcode.OffUnavailable, match=f"HTTP {code}"):
+        barcode.fetch_off(f"redirect-{code}-{location}")
+
+    assert len(Handler.agents) == 1
+
+
+@pytest.mark.usefixtures("local_off")
+def test_the_client_never_reads_too_much() -> None:
+    with pytest.raises(barcode.OffUnavailable, match="too large"):
+        barcode.fetch_off("huge")
 
 
 def test_the_client_gives_up_on_an_unreachable_host(
