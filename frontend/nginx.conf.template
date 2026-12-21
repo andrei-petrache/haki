@@ -100,7 +100,6 @@ server {
     add_header Cache-Control $api_cache_control always;
 
     limit_req_status 429;
-    limit_req_log_level warn;
 
     # The backend's name is resolved per request (cached 30 s), not once at
     # start: Nginx then starts even before the name resolves (e.g. a cold
