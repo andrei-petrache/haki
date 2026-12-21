@@ -39,7 +39,7 @@ import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
 import Onboarding from './Onboarding'
 import { RestBar } from './RestTimer'
-import { TOKEN_KEY, afterRejected } from './session'
+import { TOKEN_KEY, afterRejected, endedElsewhere } from './session'
 import TodayPage from './TodayPage'
 import { loadWeightUnit, parseWeightUnit, saveWeightUnit } from './units'
 import type { WeightUnit } from './units'
@@ -410,8 +410,9 @@ function App({ resetToken }: { resetToken?: string | null }) {
   }
 
   // Stable across renders, so effects that use it don't re-run needlessly
-  const handleLogout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY)
+  // Log out of this tab only, leaving storage alone: for a logout or a
+  // login another tab made, whose token storage may hold by now
+  const logOutHere = useCallback(() => {
     // The setup belonged to the account that signed up, not the next one
     sessionStorage.removeItem(ONBOARDING_KEY)
     setOnboarding(null)
@@ -420,6 +421,26 @@ function App({ resetToken }: { resetToken?: string | null }) {
     setTab('today')
     setLoadError(null)
   }, [])
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY)
+    logOutHere()
+  }, [logOutHere])
+
+  // Logged out in another tab, or logged in there as someone else: this
+  // tab logs out too, at once and without a request. A token lasts days;
+  // without this, a tab left open would carry on with full access. The
+  // offline queue stays: it only ever goes out with its own account's token
+  useEffect(() => {
+    if (!token) return
+    const onStorage = (event: StorageEvent) => {
+      // key null: storage cleared altogether, newValue null then too
+      if (event.storageArea !== localStorage || (event.key !== TOKEN_KEY && event.key !== null)) return
+      if (endedElsewhere(token, event.newValue)) logOutHere()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [token, logOutHere])
 
   // A 401 on an authenticated call: the token expired or was signed out. If
   // another tab stored a newer one meanwhile (a password change there), carry

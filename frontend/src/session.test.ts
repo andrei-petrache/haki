@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TOKEN_KEY, afterRejected, tokenSubject } from './session'
+import { TOKEN_KEY, afterRejected, endedElsewhere, tokenSubject } from './session'
 
 function storage(value: string | null) {
   const data = new Map<string, string>()
@@ -44,5 +44,21 @@ describe('tokenSubject', () => {
     expect(tokenSubject('not-a-token')).toBeNull()
     expect(tokenSubject(jwt({ exp: 1 }))).toBeNull()
     expect(tokenSubject('x.%%%.y')).toBeNull()
+  })
+})
+
+describe('endedElsewhere', () => {
+  const jwt = (sub: string) => `x.${btoa(JSON.stringify({ sub })).replace(/=+$/, '')}.y`
+
+  it('ends on a logout in another tab', () => {
+    expect(endedElsewhere(jwt('1'), null)).toBe(true)
+  })
+
+  it('ends when another account logged in there', () => {
+    expect(endedElsewhere(jwt('1'), jwt('2'))).toBe(true)
+  })
+
+  it("carries on with the same account's new token", () => {
+    expect(endedElsewhere(jwt('1'), jwt('1'))).toBe(false)
   })
 })

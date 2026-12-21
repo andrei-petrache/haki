@@ -16,6 +16,18 @@ export function afterRejected(storage: Pick<Storage, 'getItem' | 'removeItem'>, 
 }
 
 /**
+ * Whether this tab's session ended because another tab changed the stored
+ * token to `stored`: logged out (null), or another account logged in. The
+ * same account's new token (a renewal, a password change) does not end it.
+ * Judged on the change itself, not on what storage holds when the event
+ * arrives: a logout and a new login can both land before this tab looks.
+ */
+export function endedElsewhere(own: string, stored: string | null): boolean {
+  if (stored === null) return true
+  return tokenSubject(stored) !== tokenSubject(own)
+}
+
+/**
  * The account a token belongs to: its "sub" claim (the user id), read from
  * the payload without verifying anything. Only to compare, e.g. that the
  * offline queue sends an account's entries with that account's token; the
