@@ -338,3 +338,39 @@ def test_a_single_entry_never_loads_the_source_by_itself(
     # It comes with the catalog food, joined, in the query that loads that
     assert any("JOIN catalog_sources" in statement for statement in statements)
     assert not any("FROM catalog_sources" in statement for statement in statements)
+
+
+# Catalog rows of the search
+
+
+def catalog_results(
+    client: TestClient, headers: Headers, q: str, limit: int = 50
+) -> list[dict[str, Any]]:
+    found = get(client, headers, "/foods/search", q=q, limit=limit)
+    return [result for result in found if result["origin"] == "catalog"]
+
+
+def test_catalog_results_say_whether_their_source_is_estimated(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    soup_id = catalog_food_id(session, TRIPE_SOUP)
+    feta_id = catalog_food_id(session, FETA)
+
+    soups = catalog_results(client, auth_headers, "ciorba de burta")
+    fetas = catalog_results(client, auth_headers, "feta")
+
+    estimated = {result["id"]: result["estimated"] for result in [*soups, *fetas]}
+    assert estimated[soup_id] is True
+    assert estimated[feta_id] is False
+
+
+def test_catalog_results_take_the_same_queries_however_many(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    def queries(limit: int) -> int:
+        with count_queries() as statements:
+            results = catalog_results(client, auth_headers, "ciorba", limit)
+        assert [result["estimated"] for result in results] == [True] * limit
+        return len(statements)
+
+    assert queries(6) == queries(1)
