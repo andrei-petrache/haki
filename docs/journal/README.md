@@ -7,8 +7,8 @@ become a live app that can compete on the market, and each new feature
 carries the next DevOps topic. This journal records what I built, what I
 learned and why I chose what I chose.
 
-- [Plan](plan.md): the sprints done (S0 to S9), the seven product phases
-  that follow, and where each one stands.
+- [Plan](plan.md): the sprints done (S0 to S9), where each product phase
+  stands, and the road to a private beta.
 - [Glossary](glossary.md): every new term, explained in one line.
 - [Decisions and lessons](decisions.md): the choices that shaped the project
   and the bugs that review and tests caught before they shipped.
@@ -20,6 +20,8 @@ Newest first. Sprints follow the project plan; the review is
 
 | Date | Sprint | What shipped | Key commits |
 | --- | --- | --- | --- |
+| 21-22 Dec | Restart | Prod on `2fabf00`: PostgreSQL 18.7, the week at a glance, 109 Romanian staples, set rows filled from last time, workouts kept as drafts, exercise search, better food search, the nightly backup deployed (#305); a restore tested; security updates (#277, #278, #279); the MIT License (#307). On `main` after it: a logged food edited in place (#308), the first-run setup (#310), "Haki estimate" on the foods we computed (#312, #317), the next program day on Today (#318), a sturdier nightly backup (#313), drafts of the legal texts (#315), the week on Today that follows every change (#319), IPv6 clients limited per /64 (#324), the backend for longer logins (#326) | `9715501`, `99e3f49`, `efd1fb5`, `c3ea4bb`, `8ece2b2` |
+| 11-13 Nov | Phases 1-6 | The catalog, fast logging, the redesign (#213), body weight with an adaptive target, account deletion, export, consent, password reset, the installable app with offline logging, the weekly dashboard, English and Romanian, monitoring for staging. Prod promoted five times: #96, #197, #203, #228, #241. Body weight and the reset stay off in prod | `d23efba`, `a788d0b`, `e2d871c`, `6bb73f6`, `f864384` |
 | 11 Nov | S9 (done) | The first promotion to prod: Programs on prod through the approved workflow (#82), with a dump right before the merge and a manual sync of 18 s, migration included; the ruleset on `bot/**` (only the tag bot writes those branches); `prod-guard` accepts the bot's commit as GitHub signs it (#85) and automated sync in one shape (#83); automated sync for prod, without prune (#84) | `fdc9943`, `df47b3c`, `a572e97`, `dfe3829` |
 | 9-10 Nov | S9 (days 3-4) | Prod under ArgoCD: the staging tags in a shared component (#68); the Application `haki-prod` pinned to one commit SHA and taken over by hand with every pod and volume kept (#69); `prod-guard` on `pull_request_target` and `haki-apps` applying `haki-prod.yaml` from `main` (#70); the `promote-prod` workflow with approval in the environment `prod` (#75), judged by the images prod runs (#77); the publish log names each push (#74) | `00e3da8`, `0669212`, `f784f43`, `c339f35`, `c0d2f07` |
 | 4 Nov | S9 (day 2) | Programs API: weekly plans, their days and planned exercises, and a workout started from a day; on staging through the first real auto-merge (#60), 8 min 5 s from the merge to the last new pod Ready; the revert drill with the rollback pin (#61) and its lift (#62) | `0ab4935`, `f0d9605`, `387843a`, `3ecb61d` |
@@ -40,25 +42,34 @@ Newest first. Sprints follow the project plan; the review is
 
 ## How I work
 
-Two Claude sessions and me in the middle:
+Until S9, two Claude sessions with me in the middle: a mentor on claude.ai
+that planned and reviewed, and Claude Code, which wrote the code and waited
+for my OK before every commit.
 
-- **Mentor** (claude.ai): plans each sprint, writes the prompts and reviews
-  the reports and diffs.
-- **Claude Code** (on Windows, in Git Bash; the repository's commands run in
-  WSL Ubuntu): writes the code, runs the tests, shows me the diff and waits
-  for my OK before every commit.
-- **Me**: carry the messages, give the OKs, push, open the pull requests and
-  merge them once all 9 required CI checks are green.
+Since 11 November 2026, several Claude Code sessions work at once, each in its
+own area. They write, test, push and open pull requests without waiting
+between steps, and stop at the gates that are mine: money, prod, data,
+permissions and product decisions.
 
-The rules live in [`CLAUDE.md`](../../CLAUDE.md): small steps with tests after
-each, explanations in Romanian, never read `.env`, never commit on `main`, one
-branch per change, I am the only one who pushes, and nothing touches prod
-without my OK.
+The rules live in [`CLAUDE.md`](../../CLAUDE.md).
 
 ## Where I am
 
-Prod runs `c0d2f07`, images `4b65cc6`: Programs, since 11 November 2026, under
-ArgoCD with automated sync (no prune, self-heal). Staging follows `main`.
+Prod runs `2fabf00` (images `85038f7`, PostgreSQL 18.7) since 22 December
+2026. The way back is `d0a8b0e`. Staging follows `main`.
+
+- **In prod:** food and training logging, the catalog with the Romanian
+  staples, programs, the week, offline meals, account deletion and export.
+- **Built, but off in prod:** body weight with the adaptive target, and
+  password reset (it needs real e-mail).
+- **Backups:** a restore was tested on 22 December. The nightly job
+  was deployed that day, first run due that night at 02:30. Its fixes (#313)
+  reach prod with the next promotion. No copy leaves the PC yet.
+- **Next:** a private beta from my PC. The steps, and what waits for my
+  decision, are in the [plan](plan.md#next-a-private-beta-from-andreis-pc).
+
+## S8 and S9 in detail
+
 S9 is done (3-11 November 2026): a code change merged to `main` reaches
 staging through the tag pull request that CI opens and merges itself; prod
 moves only when a promotion, approved in the environment `prod`, lands on
@@ -112,9 +123,6 @@ S9, day 1 (3 November 2026), from the pull requests and their CI runs:
 | Rollback pin (#56) | The migration Job runs the backend image under its own name, `haki-migrate`; `scripts/staging-rollback-pin.sh` moves backend and frontend back while the migration stays on the newer tag, recorded in `rollback-pin.yaml`. CI green; tried on staging on day 2 (#61, #62) |
 | Auto-merge of the tag pull request (#57) | `tag-pr-scope` passes the bot's pull request only if it changes the three staging tags, to one SHA, with no pin; it is the 9th required check. The job arms auto-merge only while `TAG_BOT_AUTO_MERGE` is `true`. First real run on day 2 (#60) |
 
-Next: S9-S10 hardening (Prometheus and Grafana, Argo Rollouts, scheduled
-backups), after the open items below (see the [plan](plan.md)).
-
 S8 is done (3 November 2026): ArgoCD v3.5.7 manages staging, with automated
 sync, prune and self-heal, and a merged pull request is the only way a
 change reaches it.
@@ -136,14 +144,15 @@ S8 results, all on staging unless noted:
 The deploy itself takes 15-19 s; ArgoCD's poll can take the total to about
 3 min 20 s.
 
-Open items, outside the sprints:
+## Open items, outside the sprints
 
 - [x] L16, L18 and L19 from the review
 - [ ] L17: our copy of `nginx.conf` can fall behind the image's
 - [ ] Envoy Gateway v1.10, tested on Kubernetes 1.37
 - [ ] Group the Trivy findings in the backend image and pick a slimmer base
-- [ ] L21: an unsaved workout is lost when the tab changes
-- [ ] Move the Playwright browser checks into the repository, as a CI job
+- [x] L21: an unsaved workout is lost when the tab changes (#293)
+- [ ] Playwright browser checks: in the repository (`frontend/e2e`), not yet a
+  CI job (#306, open)
 - [x] `scripts/smoke-test.sh` does not cover `/programs` yet (#67)
 - [ ] A ValidatingAdmissionPolicy on ArgoCD Applications, not added for now.
   Tried on a throwaway cluster (9 November 2026, ArgoCD v3.5.7): an AppProject
@@ -160,23 +169,20 @@ Open items, outside the sprints:
   personal repository's ruleset does list a GitHub App in its bypass list;
   with it, only `haki-tag-bot` creates, updates, deletes or force-pushes
   `bot/bump-staging` and `bot/promote-prod` (my push: `GH013`)
-- [ ] `guard.yml` takes `BASE` from the `pull_request_target` event, and that
-  `base.sha` can lag behind `main`: when #82 was rewritten in place after
-  #83 merged, the event still said `fdc9943`, so `prod-guard` counted #83's
-  commit as the promotion's second one. Read the base at run time (`main` as
-  checked out, or the pull request's `base.sha` from the API) instead. Until
-  then: close and reopen the promotion's pull request; "Re-run jobs" reuses
-  the stale event. After S9
+- [x] `guard.yml` took `BASE` from the `pull_request_target` event, whose
+  `base.sha` can lag behind `main`: on #82 `prod-guard` counted #83's commit
+  as the promotion's second one. Since #95 it reads `github.sha` instead
 - [x] #81: the `pull_request_target` policy `prod-guard` needs from 2 December
   2026, when GitHub restricts that event on public repositories by default;
   an Actions setting of the repository, mine to change. Saved as
   `allow-pull-request-target` (12 November 2026), for `guard.yml` and
   `automerge.yml`, `pull_request_target` only
-- [ ] Dependabot #79 (frontend, minor and patch) and #80 (backend, minor and
+- [x] Dependabot #79 (frontend, minor and patch) and #80 (backend, minor and
   patch)
-- [ ] GHCR refused `haki-frontend:3666079` twice with `write_package` while
+- [x] GHCR refused `haki-frontend:3666079` twice with `write_package` while
   the backend of the same run was pushed; the next publish worked. Cause
-  unknown; the publish log now names each push (#74)
+  unknown; the publish log names each push (#74), and each push is tried up
+  to 3 times (#87)
 - [ ] TypeScript 7, held back in `.github/dependabot.yml`: `typescript-eslint`
   accepts only `typescript <6.1.0` (8.72.2, 9 November 2026), so `npm ci`
   fails with ERESOLVE (#65). Lift the hold once a release accepts 7

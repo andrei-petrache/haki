@@ -1,5 +1,8 @@
 # Next promotion: readiness
 
+> Kept as history: this promotion reached prod on 13 November 2026 (#197).
+> Where prod is now: [journal](README.md#where-i-am).
+
 Read-only report, 11 November 2026, about 20:10 UTC, updated on
 12 November 2026, about 13:30 UTC (next section). Nothing was promoted;
 the promotion needs Andrei's approval in the Environment `prod`.
