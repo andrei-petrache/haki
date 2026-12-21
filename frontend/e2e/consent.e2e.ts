@@ -66,6 +66,13 @@ test('"I agree": the weight card, and Profile says since when', async () => {
   const profile = page.locator('.consent-profile')
   await expect(profile.getByRole('heading', { name: 'Health data consent' })).toBeVisible()
   await expect(profile).toContainText(/Given on \d{1,2} \w+ \d{4}\./)
+
+  // A weekly goal, for the withdrawal below to delete
+  const goal = page.locator('form.goal-form')
+  await goal.getByRole('button', { name: 'Adapt it to my weight' }).click()
+  await goal.getByRole('combobox').selectOption('-0.5')
+  await goal.getByRole('button', { name: 'Save' }).click()
+  await expect(goal.getByRole('status')).toBeVisible()
 })
 
 test('withdrawing: a warning and the export first, then the weigh-ins are gone', async () => {
@@ -80,10 +87,13 @@ test('withdrawing: a warning and the export first, then the weigh-ins are gone',
   await step.getByRole('button', { name: 'Withdraw and delete my weigh-ins' }).click()
   await expect(profile.getByRole('status')).toHaveText('Consent withdrawn; your weigh-ins and estimates are deleted.')
   await expect(profile).toContainText('Not given.')
+  // The goal's form goes too, with the goal it still held
+  await expect(page.locator('form.goal-form')).toHaveCount(0)
 
   // Gone on the server, the target back to manual, the text back on Today
-  const me = (await api(page, 'GET', '/auth/me')).body as { target_mode: string }
+  const me = (await api(page, 'GET', '/auth/me')).body as { target_mode: string; goal_kg_per_week: number | null }
   expect(me.target_mode).toBe('manual')
+  expect(me.goal_kg_per_week).toBeNull()
   expect((await api(page, 'GET', '/weights')).status).toBe(403)
   await nav('Today').click()
   await expect(page.locator('section.consent-card')).toBeVisible()

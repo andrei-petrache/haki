@@ -203,6 +203,9 @@ function Profile({
 }) {
   const { t, locale } = useI18n()
   const [showCredits, setShowCredits] = useState(false)
+  // Counts the consent's changes: each one starts GoalEditor afresh, so it
+  // neither shows nor sends a goal the server deleted with the consent
+  const [consentChanges, setConsentChanges] = useState(0)
   const memberSince = new Date(user.created_at).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',
@@ -235,11 +238,16 @@ function Profile({
           {user.daily_calorie_target === null ? '—' : <span className="kcal">{user.daily_calorie_target}</span>}
         </p>
         <TargetEditor token={token} target={user.daily_calorie_target} onSaved={onUserChange} />
-        <GoalEditor token={token} user={user} unit={weightUnit} onSaved={onUserChange} />
+        <GoalEditor key={consentChanges} token={token} user={user} unit={weightUnit} onSaved={onUserChange} />
         <ConsentProfile
           token={token}
           // Withdrawing sets the target back to manual: read the account again
-          onChanged={() => void fetchMe(token).then(onUserChange).catch(() => {})}
+          onChanged={() => {
+            void fetchMe(token)
+              .then(onUserChange)
+              .catch(() => {})
+              .finally(() => setConsentChanges((count) => count + 1))
+          }}
         />
       </section>
 
