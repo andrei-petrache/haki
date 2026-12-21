@@ -42,10 +42,15 @@ class Settings(DatabaseSettings):
     body_weight_enabled: bool = False
     # Barcode lookup through Open Food Facts (app/barcode.py); off, 404
     barcode_enabled: bool = False
-    # Calls to Open Food Facts per pod and minute. It allows 100 a minute
-    # per address and every pod leaves through the same one: keep the sum
-    # over the replicas below 100
-    off_requests_per_minute: int = Field(default=45, ge=1, le=100)
+    # Calls to Open Food Facts per pod and minute. It allows 15 product reads
+    # a minute per IP address and may ban one that goes over
+    # (https://openfoodfacts.github.io/openfoodfacts-server/api/). Prod and
+    # staging leave through the same address, and each pod counts alone, so
+    # count every pod that can call within one minute: with both rolled out
+    # at once, prod's 2 old and 2 new ones and staging's 1 and 1. 6 x 2 = 12,
+    # and 3 would make 18, hence the upper bound. Count again before adding a
+    # replica.
+    off_requests_per_minute: int = Field(default=2, ge=1, le=2)
     # Password reset by e-mail (app/password_reset.py). Off by default and in
     # prod until a real mail provider exists (phase 7, Andrei's choice: it
     # costs money); off, its endpoints answer 404.
