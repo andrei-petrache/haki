@@ -412,8 +412,10 @@ stays active:**
 So a revert is a simple rollback only for a release without a migration.
 Migrations stay backward-compatible, deletions in a later release
 (`docs/journal/decisions.md`), and an older image passes the hook only through
-the rollback pin below. Backups: the manual `pg_dump` before a prod migration
-exists (below); scheduled backups and a tested restore do not yet.
+the rollback pin below. Backups (all below): the manual `pg_dump` before a prod
+migration; a nightly one, deployed in prod on 22 December 2026, first run due
+that night at 02:30; and a restore, tested that day on a prod dump in a
+throwaway database.
 
 ### Roll back staging after a migration
 
@@ -463,10 +465,9 @@ everything merged during the pin: use that SHA, which also recovers the code
 whose bump was refused.
 
 **A tag pull request opened before the pin** could still merge after it: its
-CI ran on the `main` of that moment. Close it when the pin starts; with the
-ruleset's "Require branches to be up to date before merging", GitHub also
-refuses to merge it until it is updated, and the update reruns the
-`manifests` check against the pin, which fails.
+CI ran on the `main` of that moment, and the ruleset no longer asks for an
+up-to-date branch (since 13 November 2026), so its green checks still count.
+Close it when the pin starts.
 
 ## Catalog import
 
@@ -687,13 +688,14 @@ from before the takeover (applied by kubectl) are not tracked and stay.
 
 The `bump-staging` job arms auto-merge on its pull request when the
 repository variable `TAG_BOT_AUTO_MERGE` is `true`. GitHub then merges it
-(rebase) once every required check passes and the branch is up to date with
-`main`. The check `prod-guard` running `scripts/check-tag-pr.sh` (from
-`main`'s copy, see "haki-apps and prod-guard") is what makes this safe; until
-S9 it ran as `tag-pr-scope`, from the pull request's own copy. A pull request
-from `bot/bump-staging` passes only if it changes
-nothing but the three `newTag` lines of `components/images/kustomization.yaml`
-(backend, frontend, migration), all to one full SHA, with no rollback pin.
+(rebase) once every required check passes; the branch may be behind `main`
+(since 13 November 2026). The check `prod-guard` running
+`scripts/check-tag-pr.sh` (from `main`'s copy, see "haki-apps and
+prod-guard") is what makes this safe; until S9 it ran as `tag-pr-scope`, from
+the pull request's own copy. A pull request from `bot/bump-staging` passes
+only if it changes nothing but the three `newTag` lines of
+`components/images/kustomization.yaml` (backend, frontend, migration), all to
+one full SHA, with no rollback pin.
 Every other pull request passes it at once.
 
 Turning it on, in this order (each step needs the one before):
@@ -709,8 +711,7 @@ Turning it on, in this order (each step needs the one before):
 The variable only decides whether new runs arm auto-merge. **A pull request
 already armed stays armed** when the variable changes: stop it there with
 `gh pr merge --disable-auto <number>`, or **Disable auto-merge** on the pull
-request's page. A tag pull request behind `main` (after another merge) waits
-until it is updated: **Update branch** on its page, or the next bump.
+request's page.
 
 First real run (4 November 2026): #60, the tag pull request of the Programs
 API. The bot armed auto-merge 3 s after opening it; GitHub merged it 51 s
@@ -738,10 +739,12 @@ request only through the API, as data. It uses the tag bot's token because
 a merge made with the `GITHUB_TOKEN` would not start the CI run on `main`
 (no publish, no staging bump). If a pull request it armed stops being
 eligible (a commit pushed on it), it takes the auto-merge back.
-`.github/workflows/automerge-update.yml` then brings one armed pull request
-up to date with `main` after each push to `main` (update-branch): the
-ruleset asks for an up-to-date branch, and Dependabot does not rebase only
-because `main` moved.
+`.github/workflows/automerge-update.yml` brings one armed pull request up to
+date with `main` after each push to `main` (update-branch). Merging no
+longer needs it: the ruleset stopped asking for an up-to-date branch on
+13 November 2026. What it still gives is a CI run against the current
+`main`, at the price of a longer wait. Decide whether to keep it before
+turning the variables below on.
 
 Both are dry runs until the repository variables `AUTO_MERGE_DEPS` and
 `AUTO_MERGE_DOCS` are `true`: they log what they would arm, take back or
@@ -804,6 +807,11 @@ implemented with the scheduled backups):
 
 ### Nightly backups
 
+This section describes `main` with #313 (in prod from the next promotion).
+Until then prod runs the version of 22 December 2026: it may start 1 hour
+late, not 23, deletes only files over 30 days old and no `.part` files, and
+sits in wave 3, so a failed backup can still fail a sync.
+
 `k8s/overlays/prod/backup-cronjob.yaml` (prod only) runs at 02:30
 Europe/Bucharest: a custom-format `pg_dump` with the database's own
 PostgreSQL image, checked with `pg_restore --list` before it is renamed into
@@ -815,9 +823,9 @@ run first deletes those last written over an hour ago. A running Job's own
 file is never that old (`activeDeadlineSeconds` ends a Job after 15 minutes).
 
 If the PC is off at 02:30, the backup runs when it comes back, until 01:30
-the next night (`startingDeadlineSeconds`, 23 hours), and waits up to 6
-minutes for the database to start. However many nights were missed, only the
-latest one runs.
+the next night (`startingDeadlineSeconds`, 23 hours), and waits about 6
+minutes at most for the database to start. However many nights were missed,
+only the latest one runs.
 
 The files go to the PersistentVolumeClaim `haki-backups`, created once by
 hand like the Secrets (ArgoCD may not touch volumes), and the project
@@ -846,7 +854,9 @@ has succeeded, a later one that fails turns the CronJob, and with it
 also fails a sync on a Degraded resource, unless that resource is alone in
 the last wave with nothing after it: it is then applied and not waited for.
 So the CronJob has the last wave (5), and the catalog import is a Sync hook
-before it, not PostSync; `check-manifests.sh` keeps it so. The annotation
+before it, not PostSync; `check-manifests.sh` keeps it so. The other way
+round, a failed import stops the sync before wave 5: prod then keeps the old
+backup CronJob until a sync gets through. The annotation
 `ignore-healthcheck` would not help: it hides the failure from the
 Application's health, and the sync fails all the same.
 

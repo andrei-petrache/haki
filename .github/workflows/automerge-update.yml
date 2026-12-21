@@ -1,9 +1,13 @@
 name: Auto-merge update
 
-# The required checks ask for a branch up to date with main, and Dependabot
-# does not rebase a pull request only because main moved. After each push to
-# main this brings one pull request that auto-merge waits on up to date
-# (update-branch, as the tag bot), so the queue moves one merge at a time.
+# After each push to main this brings one pull request that auto-merge waits
+# on up to date (update-branch, as the tag bot). It was built when the
+# ruleset asked for an up-to-date branch; since 13 November 2026 it does not
+# (docs/journal/decisions.md), so nothing waits for this to merge. What is
+# left is a CI run against the current main, which can catch two pull
+# requests that are green apart and broken together. Decide whether that is
+# worth the wait before turning the variables below on.
+#
 # Only pull requests that scripts/check-automerge.py accepts and whose
 # auto-merge the tag bot armed (.github/workflows/automerge.yml).
 #
