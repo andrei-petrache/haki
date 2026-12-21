@@ -184,8 +184,10 @@ retry_after="$(curl -s -o /dev/null -D - -X POST "$base/api/auth/login" |
 echo "Retry-After on 429:        ${retry_after:-<missing>}"
 [[ "$retry_after" == 60 ]] || fail "429 responses should carry Retry-After: 60"
 
-others="$(statuses 20 GET /api/health) $(statuses 5 GET /api/auth/login) $(statuses 5 GET /api/auth/me) $(statuses 5 PUT /api/auth/me)"
-echo "GET/PUT (health, auth) x35: $others"
+# Renewing a token runs no Argon2, and a household shares one address: a
+# limit on it would sign people out
+others="$(statuses 20 GET /api/health) $(statuses 20 POST /api/auth/renew) $(statuses 5 GET /api/auth/login) $(statuses 5 GET /api/auth/me) $(statuses 5 PUT /api/auth/me)"
+echo "Not limited (health, auth) x55: $others"
 [[ "$others" != *429* ]] || fail "only POST login/signup, PUT password and DELETE account may be rate limited"
 
 # Behind a trusted proxy. Requests from the host reach the container from
