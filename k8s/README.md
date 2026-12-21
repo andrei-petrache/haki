@@ -792,7 +792,7 @@ Retention and deletions (the policy since 12 November 2026; it is
 implemented with the scheduled backups):
 
 - A dump is kept at most 30 days. The nightly backup deletes its own files
-  past 30 days (Andrei's OK, 13 November 2026); the manual dumps in
+  once they are 29 days old, to stay within the 30 (Andrei's OK, 13 November 2026); the manual dumps in
   `~/backups` stay his call.
 - Deleting an account or withdrawing the health-data consent is immediate
   and permanent. A restore must not bring the data back: it re-applies
@@ -808,7 +808,7 @@ implemented with the scheduled backups):
 Europe/Bucharest: a custom-format `pg_dump` with the database's own
 PostgreSQL image, checked with `pg_restore --list` before it is renamed into
 place, then `python -m app.erasures export` with the backend's code, then
-every `haki-*.dump` and `erasures-*.jsonl` older than 30 days is deleted.
+every `haki-*.dump` and `erasures-*.jsonl` 29 days old or more is deleted.
 The erasure log is exported after the dump, so it is always the newer one.
 
 The files go to the PersistentVolumeClaim `haki-backups`, created once by
@@ -852,6 +852,19 @@ ConfigMaps in "Deploy new images or settings") and sync again by hand.
 The volume is on the same machine
 as the database: copying the files off it is go-live work (an off-site
 bucket, Andrei's account).
+
+**30 days is the limit, so files go at 29:** what a run leaves is still
+under 30 days old when the next night's run comes, however late in the day
+either dump was made. The dumps of the last 29 nights stay. A file can
+outlive 30 days only when no run deletes it in time:
+
+- while the PC is off, nothing is deleted; the first run after it is back
+  does it (at 02:30, if it comes back between 01:30 and 02:30);
+- while backups fail, nothing is deleted either: the retention is the Job's
+  last step, so old good dumps are not deleted without a new one. Fix a
+  failed backup soon;
+- by up to an hour on the night the clocks go back, and by the minutes a run
+  takes.
 
 ### Restore a backup
 
