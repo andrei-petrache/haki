@@ -64,8 +64,9 @@ FIELDS = (
 )
 # Names the app and its version, never a person or an address
 USER_AGENT = f"Haki/{API_VERSION} (open-source nutrition app)"
-# Connecting times out after TIMEOUT_SECONDS; the whole answer, headers and
-# body, must have arrived DEADLINE_SECONDS after the call began
+# Connecting times out after TIMEOUT_SECONDS per address; the whole answer,
+# headers and body, must have arrived DEADLINE_SECONDS after the call began.
+# fetch_off says what neither bounds
 TIMEOUT_SECONDS = 5
 DEADLINE_SECONDS = 5
 CHUNK_BYTES = 64 * 1024
@@ -277,7 +278,12 @@ def fetch_off(code: str) -> dict[str, Any] | None:
     `code` holds digits only (normalize), so the URL can name nothing else.
 
     Its thread is held for DEADLINE_SECONDS at most once connected, however
-    slowly the answer drips in. That does not bound connecting itself."""
+    slowly the answer drips in. Before that, the call can take longer:
+    - DNS has no limit of ours: the lookup takes no timeout, so the system's
+      resolver decides how long it lasts;
+    - the TCP connection gets TIMEOUT_SECONDS per address the name has, tried
+      one after another, and the TLS handshake TIMEOUT_SECONDS more.
+    Time spent there counts: past the deadline the answer is not read."""
     url = f"{OFF_HOST}/api/v2/product/{code}?fields={FIELDS}"
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
