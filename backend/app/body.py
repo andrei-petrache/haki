@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from app import adaptive
 from app.auth import CurrentUser, SessionDep
 from app.config import settings
-from app.consent import has_consent, require_consent
+from app.consent import has_consent, lock_user, require_consent
 from app.errors import ApiError, ErrorCode
 from app.models import BodyWeight, Food, MealEntry, QuickEntry, TdeeEstimate, User
 from app.schemas import (
@@ -169,12 +169,18 @@ def list_weights(
 def set_goal(data: GoalIn, current_user: CurrentUser, session: SessionDep) -> User:
     """Choose the target: the user's own number, or the adaptive one with a
     goal in kg a week. The daily_calorie_target stays, as the fallback.
-    The adaptive one needs the health-data consent; going back to the
-    user's own number never does."""
-    if data.target_mode == "adaptive":
-        require_consent(session, current_user, write=True)
-    current_user.target_mode = data.target_mode
+    The adaptive one and a goal, in either mode, need the health-data
+    consent; going back to the user's own number never does."""
     goal = data.goal_kg_per_week
+    # FOR UPDATE at once: two requests both holding FOR SHARE would then
+    # wait for each other to write the row
+    lock_user(session, current_user, share=False)
+    if data.target_mode == "adaptive" or goal:
+        require_consent(session, current_user, write=False)
+    elif not has_consent(session, current_user):
+        # The frontend sends 0 with the own number when no goal was chosen
+        goal = None
+    current_user.target_mode = data.target_mode
     current_user.goal_kg_per_week = None if goal is None else round(goal, 2)
     session.commit()
     return current_user

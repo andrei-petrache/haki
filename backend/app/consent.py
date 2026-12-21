@@ -84,9 +84,13 @@ def has_consent(session: Session, user: User, purpose: str = "health_data") -> b
 
 def lock_user(session: Session, user: User, *, share: bool) -> None:
     """Hold the user's row until the commit: FOR SHARE for a write behind a
-    consent, FOR UPDATE to withdraw one (no-ops on SQLite)."""
-    query = select(User.id).where(User.id == user.id)
-    session.execute(query.with_for_update(read=share))
+    consent, FOR UPDATE to withdraw one or to change the row itself (no-ops
+    on SQLite). `user` is read again under the lock: it was loaded before
+    waiting for it, and SQLAlchemy does not write a value it believes is
+    already there."""
+    query = select(User).where(User.id == user.id).with_for_update(read=share)
+    # scalar, not execute: the values are only set once the row is fetched
+    session.scalar(query.execution_options(populate_existing=True))
 
 
 def require_consent(
@@ -191,9 +195,10 @@ def withdraw_consent(
     """Withdraw the consent and delete the health data it covered, at once.
 
     No password: withdrawing must be as easy as giving (Art. 7(3)). The
-    weigh-ins and estimates are deleted, the target goes back to the
-    user's own number, and the erasure log keeps what a restore must
-    delete again. Withdrawing without a consent is harmless (still 204).
+    weigh-ins, the estimates and the weekly goal are deleted, the target
+    goes back to the user's own number, and the erasure log keeps what a
+    restore must delete again. Withdrawing without a consent is harmless
+    (still 204).
     """
     lock_user(session, current_user, share=False)
     now = datetime.now(UTC)
@@ -211,6 +216,7 @@ def withdraw_consent(
         result = session.execute(delete(model).where(model.user_id == current_user.id))
         deleted += result.rowcount or 0
     current_user.target_mode = "manual"
+    current_user.goal_kg_per_week = None
     if withdrawn or deleted:
         session.add(
             Erasure(

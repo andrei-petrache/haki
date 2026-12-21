@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app import erasures
 from app.body import server_today
 from app.config import settings
-from app.consent import CURRENT_VERSIONS
+from app.consent import CURRENT_VERSIONS, withdraw_consent
 from app.db import get_session
 from app.main import app
 from app.models import BodyWeight, Erasure, User
@@ -97,6 +97,66 @@ def test_a_weigh_in_racing_a_withdrawal_never_outlives_it(
         assert left == 0, f"round {round_}: a weigh-in outlived the withdrawal"
 
     assert set(weighed) <= {200, 201, 403}, weighed
+
+
+GOAL = {"target_mode": "adaptive", "goal_kg_per_week": -0.5}
+
+
+def stored_goal(engine: Engine) -> tuple[str, float | None]:
+    with Session(engine) as session:
+        user = session.scalars(select(User).where(User.email == RACE_EMAIL)).one()
+        return user.target_mode, user.goal_kg_per_week
+
+
+def test_a_goal_racing_a_withdrawal_never_outlives_it(
+    committing_client: TestClient, pg_engine: Engine
+) -> None:
+    client = committing_client
+    headers = register_and_login(client, RACE_EMAIL)
+    saved: list[int] = []
+
+    for round_ in range(20):
+        assert client.put(PATH, json=CONSENT, headers=headers).status_code == 200
+        barrier = Barrier(3)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            # Two at once: they must not deadlock over the row either
+            goals = [
+                pool.submit(
+                    after,
+                    barrier,
+                    client.put,
+                    "/auth/me/goal",
+                    json=GOAL,
+                    headers=headers,
+                )
+                for _ in range(2)
+            ]
+            withdraw = pool.submit(after, barrier, client.delete, PATH, headers=headers)
+            saved += [goal.result() for goal in goals]
+            assert withdraw.result() == 204
+
+        assert stored_goal(pg_engine) == ("manual", None), f"round {round_}"
+
+    assert set(saved) <= {200, 403}, saved
+
+
+def test_a_goal_saved_after_the_user_was_loaded_is_withdrawn_too(
+    committing_client: TestClient, pg_engine: Engine
+) -> None:
+    """The order the race above hits only sometimes: the withdrawal has read
+    the user, without a goal, when the goal is committed."""
+    client = committing_client
+    headers = register_and_login(client, RACE_EMAIL)
+    client.put(PATH, json=CONSENT, headers=headers)
+
+    with Session(pg_engine) as session:
+        user = session.scalars(select(User).where(User.email == RACE_EMAIL)).one()
+        assert user.goal_kg_per_week is None
+        saved = client.put("/auth/me/goal", json=GOAL, headers=headers)
+        assert saved.status_code == 200
+        withdraw_consent("health_data", user, session)
+
+    assert stored_goal(pg_engine) == ("manual", None)
 
 
 def test_the_log_is_applied_again_after_a_restore_on_postgresql(

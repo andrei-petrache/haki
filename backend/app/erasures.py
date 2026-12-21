@@ -122,7 +122,8 @@ def reapply(session: Session, entries: Iterable[dict[str, Any]]) -> Counts:
 
 def reapply_withdrawal(session: Session, user: User, purpose: str, at: datetime) -> int:
     """Mark withdrawn the consents given before `at`; back to the user's own
-    target unless a consent given after `at` is still standing."""
+    target, without a goal, unless a consent given after `at` is still
+    standing."""
     result = session.execute(
         update(Consent)
         .where(
@@ -144,6 +145,7 @@ def reapply_withdrawal(session: Session, user: User, purpose: str, at: datetime)
     )
     if not standing:
         user.target_mode = "manual"
+        user.goal_kg_per_week = None
     return result.rowcount or 0
 
 

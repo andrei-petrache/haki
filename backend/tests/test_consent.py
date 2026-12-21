@@ -129,6 +129,8 @@ def test_an_old_text_cannot_be_accepted(
         ("GET", "/weights", None),
         ("GET", f"/targets/current?date={TODAY}", None),
         ("PUT", "/auth/me/goal", {"target_mode": "adaptive", "goal_kg_per_week": -0.5}),
+        ("PUT", "/auth/me/goal", {"target_mode": "adaptive", "goal_kg_per_week": 0}),
+        ("PUT", "/auth/me/goal", {"target_mode": "manual", "goal_kg_per_week": -0.5}),
     ],
 )
 def test_without_consent_health_data_is_refused(
@@ -143,17 +145,21 @@ def test_without_consent_health_data_is_refused(
     # 403, never 401: the session is fine and the client must not sign out
     assert response.status_code == 403
     assert response.json()["code"] == "consent_required"
+    me = client.get("/auth/me", headers=auth_headers).json()
+    assert (me["target_mode"], me["goal_kg_per_week"]) == ("manual", None)
 
 
+# 0 is what the frontend sends when no goal was chosen
+@pytest.mark.parametrize("goal", [None, 0])
 def test_without_consent_the_users_own_target_and_erasing_still_work(
-    client: TestClient, auth_headers: dict[str, str]
+    client: TestClient, auth_headers: dict[str, str], goal: float | None
 ) -> None:
-    manual = {"target_mode": "manual", "goal_kg_per_week": None}
+    manual = {"target_mode": "manual", "goal_kg_per_week": goal}
 
-    assert (
-        client.put("/auth/me/goal", json=manual, headers=auth_headers).status_code
-        == 200
-    )
+    saved = client.put("/auth/me/goal", json=manual, headers=auth_headers)
+
+    assert saved.status_code == 200
+    assert saved.json()["goal_kg_per_week"] is None
     deleted = client.delete(f"/weights/{TODAY}", headers=auth_headers)
     assert deleted.json()["code"] == "weight_not_found"
 
@@ -170,6 +176,18 @@ def test_the_app_works_without_the_consent(
         "/auth/me/export", json={"password": PASSWORD}, headers=auth_headers
     )
     assert exported.status_code == 200
+
+
+def test_with_consent_a_goal_is_kept_in_manual_mode_too(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    give(client, auth_headers)
+    goal = {"target_mode": "manual", "goal_kg_per_week": -0.5}
+
+    saved = client.put("/auth/me/goal", json=goal, headers=auth_headers)
+
+    assert saved.status_code == 200
+    assert saved.json()["goal_kg_per_week"] == -0.5
 
 
 def test_an_outdated_consent_keeps_the_data_but_stops_its_use(
@@ -220,6 +238,9 @@ def test_the_summary_uses_the_own_target_without_consent(
 def test_withdrawing_deletes_the_health_data_at_once(
     client: TestClient, auth_headers: dict[str, str], session: Session
 ) -> None:
+    client.put(
+        "/auth/me/target", json={"daily_calorie_target": 2100}, headers=auth_headers
+    )
     give(client, auth_headers)
     weigh(client, auth_headers)
     client.put(
@@ -236,7 +257,11 @@ def test_withdrawing_deletes_the_health_data_at_once(
     assert response.status_code == 204
     assert count(session, BodyWeight) == count(session, TdeeEstimate) == 0
     me = client.get("/auth/me", headers=auth_headers).json()
-    assert me["target_mode"] == "manual"
+    assert (me["target_mode"], me["goal_kg_per_week"]) == ("manual", None)
+    # What the user typed stays; nothing worked out from the weigh-ins does
+    summary = client.get("/summary", params={"date": str(TODAY)}, headers=auth_headers)
+    assert me["daily_calorie_target"] == 2100
+    assert summary.json()["daily_calorie_target"] == 2100
     status = client.get(PATH, headers=auth_headers).json()
     assert status["valid"] is False and status["withdrawn_at"] is not None
     erasure = session.scalars(select(Erasure)).one()

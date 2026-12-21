@@ -140,7 +140,8 @@ def test_a_withdrawal_is_applied_again_after_a_restore(
             created_at=before,
         )
     )
-    session.get(User, user_id).target_mode = "adaptive"
+    dumped = session.get(User, user_id)
+    dumped.target_mode, dumped.goal_kg_per_week = "adaptive", -0.5
     session.commit()
 
     counts = erasures.reapply(session, log)
@@ -149,7 +150,8 @@ def test_a_withdrawal_is_applied_again_after_a_restore(
     assert count(session, BodyWeight) == 0
     status = client.get(PATH, headers=headers).json()
     assert status["valid"] is False
-    assert me(client, headers)["target_mode"] == "manual"
+    restored = me(client, headers)
+    assert (restored["target_mode"], restored["goal_kg_per_week"]) == ("manual", None)
 
 
 def test_applying_the_log_twice_changes_nothing_the_second_time(
