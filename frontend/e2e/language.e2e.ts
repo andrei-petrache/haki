@@ -81,6 +81,11 @@ test('a Romanian browser gets the app in Romanian, signing up included', async (
   }
 
   await expect(loggedIn).toBeVisible()
+  // A new account gets the setup first, in Romanian too; skipped here
+  const setup = page.locator('section.onboarding')
+  await expect(setup).toContainText('Pasul 1 din 4')
+  await setup.getByRole('button', { name: 'Sari peste configurare' }).click()
+  await expect(setup).toHaveCount(0)
   for (const name of ['Azi', 'Alimente', 'Antrenamente', 'Programe', 'Profil']) {
     await expect(tab(name)).toBeVisible()
   }

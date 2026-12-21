@@ -156,9 +156,15 @@ p {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
 
-  /* Log out lives in Profile on a phone */
+  /* Log out lives in Profile on a phone; during the setup, with no tabs
+     to Profile, it stays in the header */
   .app-header > .link {
     display: none;
+  }
+
+  .app-header-setup > .link {
+    display: inline-block;
+    min-height: 44px;
   }
 
   /* Wordmark and the day picker on one row */
@@ -2070,4 +2076,56 @@ button.week-summary:hover:not(:disabled) {
 .week-day-workouts {
   min-width: 6.5rem;
   text-align: right;
+}
+
+/* Onboarding: four short steps after signing up */
+.onboarding h2 {
+  font-size: 1.4rem;
+}
+
+.onboarding-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.onboarding-progress span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--raised);
+}
+
+.onboarding-progress span.done {
+  background: var(--accent-fill);
+}
+
+.onboarding-units {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.onboarding-picks {
+  margin: 0;
+  padding: 0;
+}
+
+.onboarding-picks button.chip {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.onboarding-set-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.onboarding-set-fields input,
+.onboarding input[type='number'] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+button.link.onboarding-skip {
+  align-self: center;
 }

@@ -37,6 +37,7 @@ import type { Locale, LocaleChoice, MessageKey } from './i18n/i18n'
 import ProgramsPage from './ProgramsPage'
 import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
+import Onboarding from './Onboarding'
 import { RestBar } from './RestTimer'
 import { TOKEN_KEY, afterRejected } from './session'
 import TodayPage from './TodayPage'
@@ -46,6 +47,8 @@ import WorkoutsPage from './WorkoutsPage'
 import './App.css'
 
 type Tab = 'today' | 'foods' | 'workouts' | 'programs' | 'profile'
+
+const ONBOARDING_KEY = 'haki_onboarding'
 
 const TABS: { id: Tab; label: MessageKey }[] = [
   { id: 'today', label: 'nav.today' },
@@ -57,13 +60,16 @@ const TABS: { id: Tab; label: MessageKey }[] = [
 
 type Mode = 'login' | 'signup'
 
-function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string) => void }) {
+function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) => void }) {
   const { t } = useI18n()
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // An account signed up here whose login was refused (429): logging in to
+  // it by hand is still its first time, so the setup follows
+  const [createdEmail, setCreatedEmail] = useState<string | null>(null)
   // "Forgot password?" only once the server says the reset is on (GET
   // /features, an ordinary GET, not the rate-limited login budget); off,
   // unknown or a later 404: no link
@@ -90,7 +96,7 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string) => void }) {
         created = true
       }
       const { access_token } = await login(email, password)
-      onLoggedIn(access_token)
+      onLoggedIn(access_token, created || email === createdEmail)
     } catch (err) {
       // The API's own messages stay in English until it sends error codes
       const message = err instanceof ApiError ? err.message : t('app.cannotReach')
@@ -98,6 +104,7 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string) => void }) {
         // The account exists, only the login after it failed (e.g. 429):
         // trying again must log in, not sign up a taken email again
         setMode('login')
+        setCreatedEmail(email)
         setError(`${t('auth.created')} ${message}`)
       } else {
         setError(message)
@@ -319,7 +326,9 @@ function Header({
   onTabChange,
   onLogout,
   onSlot,
+  showTabs = true,
 }: {
+  showTabs?: boolean
   tab: Tab
   onTabChange: (tab: Tab) => void
   onLogout: () => void
@@ -328,10 +337,12 @@ function Header({
 }) {
   const { t } = useI18n()
   return (
-    <header className="app-header">
+    // During the setup Profile is out of reach: Log out stays in the header
+    <header className={showTabs ? 'app-header' : 'app-header app-header-setup'}>
       <span className="brand">Haki</span>
       <div className="header-slot" ref={onSlot} />
-      <nav className="tabs">
+      {/* No tabs during the first-run setup: they would lead nowhere yet */}
+      {showTabs && <nav className="tabs">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
@@ -344,7 +355,7 @@ function Header({
             {t(label)}
           </button>
         ))}
-      </nav>
+      </nav>}
       <button type="button" className="link" onClick={onLogout}>
         {t('nav.logOut')}
       </button>
@@ -385,6 +396,10 @@ function App({ resetToken }: { resetToken?: string | null }) {
   const [loadError, setLoadError] = useState<string | null>(null)
   // Bumped by "Try again", to re-run the effect that loads the profile
   const [loadAttempt, setLoadAttempt] = useState(0)
+  // The one-minute setup after signing up; kept for this tab's session so a
+  // reload carries on with it, never shown to an existing account
+  // The step it is at, or null: no setup in this tab
+  const [onboarding, setOnboarding] = useState(() => sessionStorage.getItem(ONBOARDING_KEY))
   // Bumped when this tab takes up a token another tab stored: the pages
   // start afresh with it, instead of keeping the error the old one got
   const [adopted, setAdopted] = useState(0)
@@ -397,6 +412,9 @@ function App({ resetToken }: { resetToken?: string | null }) {
   // Stable across renders, so effects that use it don't re-run needlessly
   const handleLogout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
+    // The setup belonged to the account that signed up, not the next one
+    sessionStorage.removeItem(ONBOARDING_KEY)
+    setOnboarding(null)
     setToken(null)
     setUser(null)
     setTab('today')
@@ -415,6 +433,9 @@ function App({ resetToken }: { resetToken?: string | null }) {
         // page shows, nor sends anything, until the account is read again
         setUser(null)
         setAdopted((count) => count + 1)
+        // Nor the setup: it was for the account that signed up here
+        sessionStorage.removeItem(ONBOARDING_KEY)
+        setOnboarding(null)
       } else {
         handleLogout()
       }
@@ -483,9 +504,14 @@ function App({ resetToken }: { resetToken?: string | null }) {
           <p className="tagline">{t('app.tagline')}</p>
           {farewell && <p role="status">{t('account.deleted')}</p>}
           <AuthForm
-            onLoggedIn={(newToken) => {
+            onLoggedIn={(newToken, isNew) => {
               setFarewell(false)
               handleLoggedIn(newToken)
+              // A new account starts with the one-minute setup (Onboarding)
+              if (isNew) {
+                sessionStorage.setItem(ONBOARDING_KEY, 'units')
+                setOnboarding('units')
+              }
             }}
           />
         </main>
@@ -498,6 +524,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
     <main className="container">
       <Header
         onSlot={setHeaderSlot}
+        showTabs={onboarding === null}
         tab={tab}
         onTabChange={(next) => {
           setOpenWorkoutId(null)
@@ -523,6 +550,25 @@ function App({ resetToken }: { resetToken?: string | null }) {
         </section>
       )}
       <Fragment key={adopted}>
+      {user && onboarding !== null && (
+        <Onboarding
+          initialStep={onboarding}
+          onStep={(step) => sessionStorage.setItem(ONBOARDING_KEY, step)}
+          token={token}
+          unit={weightUnit}
+          onUnitChange={(unit) => {
+            saveWeightUnit(unit)
+            setWeightUnit(unit)
+          }}
+          onUserChange={setUser}
+          onDone={() => {
+            sessionStorage.removeItem(ONBOARDING_KEY)
+            setOnboarding(null)
+            setTab('today')
+          }}
+        />
+      )}
+      {onboarding === null && (<>
       {user && tab === 'today' && (
         <TodayPage token={token} headerSlot={headerSlot} weightUnit={weightUnit} userId={user.id} />
       )}
@@ -571,6 +617,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
           onUserChange={setUser}
         />
       )}
+      </>)}
       </Fragment>
     </main>
     </I18nContext.Provider>
