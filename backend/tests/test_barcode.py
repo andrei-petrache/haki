@@ -495,6 +495,18 @@ def test_off_and_without_login(
 # The HTTP client, against a local server
 
 
+# Well-formed JSON that is neither a product nor "no such product"
+UNEXPECTED: dict[str, Any] = {
+    "empty": {},
+    "error": {"error": "try again later"},
+    "product-list": {"status": 1, "product": []},
+    "no-product": {"status": 1},
+    "no-status": {"product": PRODUCT},
+    "status-false": {"status": False},
+    "status-null": {"status": None},
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     # The User-Agent of every request it was sent
     agents: ClassVar[list[str]] = []
@@ -513,14 +525,24 @@ class Handler(BaseHTTPRequestHandler):
             return
         if "huge" in self.path:
             body = b"x" * (barcode.MAX_RESPONSE_BYTES + 10)
-        elif "missing" in self.path:
-            body = json.dumps({"status": 0}).encode()
         else:
-            body = json.dumps({"status": 1, "product": PRODUCT}).encode()
-        self.send_response(200)
+            body = json.dumps(self.answer()).encode()
+        # Open Food Facts says 404 for an unknown code, 200 for an invalid one
+        self.send_response(404 if "unknown" in self.path else 200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
         self.wfile.write(body)
+
+    def answer(self) -> dict[str, Any]:
+        for name, answer in UNEXPECTED.items():
+            if name in self.path:
+                return answer
+        if "unknown" in self.path:
+            return {"code": "1", "status": 0, "status_verbose": "product not found"}
+        if "invalid" in self.path:
+            verbose = "no code or invalid code"
+            return {"code": "1", "status": 0, "status_verbose": verbose}
+        return {"status": 1, "product": PRODUCT}
 
     def broken(self) -> bool:
         """Answers the ways a server can break HTTP or JSON, if asked to."""
@@ -561,7 +583,7 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
 
-BROKEN = ["bad-status", "long-header", "cut-short", "too-deep"]
+BROKEN = ["bad-status", "long-header", "cut-short", "too-deep", *UNEXPECTED]
 
 
 @pytest.fixture
@@ -632,12 +654,15 @@ def test_a_broken_answer_serves_the_old_copy_or_503(
     else:
         assert response.status_code == 503
         assert response.json()["code"] == "barcode_unavailable"
+    assert rows(session) == int(cached)  # the copy is not dropped
+    assert "0" + EAN13 not in barcode.not_found
 
 
 @pytest.mark.usefixtures("local_off")
 def test_the_client_reads_found_and_missing_products() -> None:
     assert barcode.fetch_off(EAN13)["brands"] == "Olympus"  # type: ignore[index]
-    assert barcode.fetch_off("missing") is None
+    assert barcode.fetch_off("unknown") is None
+    assert barcode.fetch_off("invalid") is None
 
 
 @pytest.mark.usefixtures("local_off")
