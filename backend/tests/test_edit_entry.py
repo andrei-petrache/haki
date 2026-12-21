@@ -2,9 +2,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.entries import MAX_ENTRIES_PER_MEAL
+from app.models import MealEntry
 from tests.test_entries import create_entry, create_food, list_entries
 from tests.test_meal_entry_cap import fill, user_id
 from tests.test_quick_entries import quick_add, summary
@@ -186,6 +188,44 @@ def test_moving_an_entry_to_a_full_meal_is_refused(
         e for e in list_entries(client, auth_headers) if e["meal_type"] == "breakfast"
     ]
     assert breakfast == [entry]
+
+
+def test_moving_an_entry_into_a_meal_with_one_place_left_is_accepted(
+    client: TestClient, auth_headers: dict[str, str], session: Session
+) -> None:
+    food_id = create_food(client, auth_headers)
+    entry = create_entry(client, auth_headers, food_id)
+    uid = user_id(client, auth_headers)
+    fill(session, uid, food_id, "lunch", food=59, quick=MAX_ENTRIES_PER_MEAL - 60)
+
+    response = edit(client, auth_headers, entry["id"], grams=150, meal_type="lunch")
+
+    assert response.status_code == 200
+    assert response.json()["meal_type"] == "lunch"
+    lunch = [e for e in list_entries(client, auth_headers) if e["meal_type"] == "lunch"]
+    assert len(lunch) == MAX_ENTRIES_PER_MEAL
+
+
+def test_an_entry_deleted_while_it_is_edited_is_404(
+    client: TestClient, auth_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry = create_entry(client, auth_headers, create_food(client, auth_headers))
+
+    def deleted_meanwhile(session: Session, *_: Any) -> None:
+        # Another request's DELETE, committed after the PUT loaded the entry
+        # and before it writes: the UPDATE finds no row
+        session.execute(
+            delete(MealEntry)
+            .where(MealEntry.id == entry["id"])
+            .execution_options(synchronize_session=False)
+        )
+
+    monkeypatch.setattr("app.entries.check_room", deleted_meanwhile)
+
+    response = edit(client, auth_headers, entry["id"], grams=150, meal_type="lunch")
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "entry_not_found"
 
 
 def test_an_entry_in_a_full_meal_can_still_change_its_grams(

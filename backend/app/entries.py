@@ -6,6 +6,7 @@ from fastapi import APIRouter, Header, Query, Response, status
 from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
@@ -182,12 +183,22 @@ def keyed[E: (MealEntry, QuickEntry)](
     return session.scalar(query)
 
 
+# What a replay of POST /entries must match. Grams and meal can be edited
+# (PUT /entries/{id}) before a queued request is sent again; refusing that
+# replay would make the outbox drop it as refused and the user log it twice
+FOOD_ENTRY_FIXED_FIELDS = {"food_id", "eaten_on"}
+
+
 def replay[E: (MealEntry, QuickEntry)](
     existing: E, data: MealEntryIn | QuickEntryIn, response: Response
 ) -> E:
-    """The entry made the first time, with 200, if the body is the same;
-    409 if the key comes back with another body (a client bug)."""
-    for field, value in data.model_dump().items():
+    """The entry made the first time, as it is now, with 200, if the body
+    is the same; 409 if the key comes back with another body (a client
+    bug). A food entry is compared only by what cannot be edited."""
+    fields = data.model_dump()
+    if isinstance(existing, MealEntry):
+        fields = {name: fields[name] for name in FOOD_ENTRY_FIXED_FIELDS}
+    for field, value in fields.items():
         if getattr(existing, field) != value:
             raise ApiError(ErrorCode.IDEMPOTENCY_KEY_REUSED)
     response.status_code = status.HTTP_200_OK
@@ -361,7 +372,13 @@ def update_entry(
         check_room(session, current_user, entry.eaten_on, data.meal_type, 1)
     entry.grams = data.grams
     entry.meal_type = data.meal_type
-    session.commit()
+    try:
+        session.commit()
+    except StaleDataError:
+        # A DELETE committed after the entry was loaded: the UPDATE found
+        # no row. The entry is gone, as if it had been missing from the start
+        session.rollback()
+        raise ApiError(ErrorCode.ENTRY_NOT_FOUND) from None
     return to_response(entry)
 
 
