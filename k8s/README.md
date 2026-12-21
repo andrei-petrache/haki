@@ -810,6 +810,9 @@ PostgreSQL image, checked with `pg_restore --list` before it is renamed into
 place, then `python -m app.erasures export` with the backend's code, then
 every `haki-*.dump` and `erasures-*.jsonl` 29 days old or more is deleted.
 The erasure log is exported after the dump, so it is always the newer one.
+A dump that fails leaves a `haki-*.dump.part`, which may hold user data: each
+run first deletes those last written over an hour ago. A running Job's own
+file is never that old (`activeDeadlineSeconds` ends a Job after 15 minutes).
 
 The files go to the PersistentVolumeClaim `haki-backups`, created once by
 hand like the Secrets (ArgoCD may not touch volumes), and the project
