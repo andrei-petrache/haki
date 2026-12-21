@@ -32,8 +32,8 @@ in this policy.
 
 ## 3. What data, why, and on what legal basis
 
-You give me all of this data yourself, except the technical data in the last
-rows, which the service creates while you use it.
+You give me this data yourself, except the estimates, which Haki calculates, and
+the technical data in the last rows, which the service creates while you use it.
 
 | Data | Why | Legal basis |
 | --- | --- | --- |
@@ -43,14 +43,16 @@ rows, which the service creates while you use it.
 | **Body weight** *(off unless you agree)*: your weigh-ins, the change in kg a week you aim for, and the weekly estimates Haki makes from your weight and your food diary | To show your trend, estimate the energy you use and suggest a calorie target | Your explicit consent: Art. 6(1)(a) and 9(2)(a) |
 | **Record of your consent**: which text, version and language, when you gave it, when you withdrew it | To be able to prove it | Legal obligation: Art. 6(1)(c) with Art. 7(1) |
 | **Password reset requests**: that you asked, and when | To limit how many are sent | The contract: Art. 6(1)(b) |
-| **Server logs**: IP address, time, the address requested on the server (it can contain the words you searched for, a date or a scanned barcode), the result, browser type | To keep the service working and safe, and to find faults | My legitimate interest in a safe service: Art. 6(1)(f) |
-| **Backups**: a copy of the whole database | To recover from a fault | My legitimate interest in not losing your data, and the duty to keep it safe: Art. 6(1)(f) and 32 |
+| **Messages you send me**: your address and what you write | To answer you | My legitimate interest in answering: Art. 6(1)(f). For a request about your rights, my legal obligation: Art. 6(1)(c) |
+| **Server logs**: IP address, time, the address requested on the server (it can contain the words you searched for, a date or a scanned barcode), the page it came from, the result, browser type. An error report can also contain values you had just entered | To keep the service working and safe, and to find faults | My legitimate interest in a safe service: Art. 6(1)(f) |
+| **Backups**: a copy of the whole database | To recover from a fault | My legitimate interest in not losing your data, and the duty to keep it safe: Art. 6(1)(f) and 32. For the health data in it: your explicit consent, Art. 9(2)(a) |
 | **Deletion log**: your internal account number, when the account was made, what was deleted and when. No e-mail address | So that restoring a backup does not bring back what you deleted | My legitimate interest in making deletions last: Art. 6(1)(f) |
 
 > **Draft note.** The app today asks for consent for body weight only. It does
 > not ask before the food diary, so the "explicit consent" in the Food row is
 > **not true yet** (Gap 1). Body weight, password reset and barcode scanning
 > are switched off in production today. Delete a row if its feature stays off.
+> Rewrite the Server logs row when the change to the logs is live (Gap 6).
 
 You are not obliged by law to give me any data. Without an e-mail address and a
 password there is no account. Everything else is up to you: what you do not
@@ -97,14 +99,17 @@ give it.
 | **[NOT LIVE YET]** Cloudflare (the connection between you and the server) | Your IP address, and everything that passes between you and the app, which it decrypts and encrypts again on the way | Worldwide, including the USA. Safeguards: `[EU-US DATA PRIVACY FRAMEWORK / STANDARD CONTRACTUAL CLAUSES: CONFIRM ON THE DAY]` |
 | **[NOT LIVE YET]** Backup store outside the home: `[PROVIDER]` | Backup files `[ENCRYPTED BEFORE UPLOAD: YES/NO]` | `[COUNTRY]` |
 | **[NOT LIVE YET]** E-mail provider: `[PROVIDER]` | Your e-mail address and the password reset message | `[COUNTRY]` |
+| **[NOT LIVE YET]** Mailbox for `[CONTACT E-MAIL]`: `[PROVIDER]` | The messages you send me and my answers | `[COUNTRY]` |
 | **[NOT LIVE YET]** Uptime check: `[PROVIDER]` | Nothing about you: it only asks whether the site answers | `[COUNTRY]` |
 
 **Open Food Facts [NOT LIVE YET].** When you scan a barcode, my server asks the
 public database Open Food Facts about it. It sends the barcode only: not your
-name, account or IP address.
+name, account or IP address. The product is then kept in a list shared by all
+users, without your name or account.
 
 Today no user data leaves the European Union. `[CHECK AGAIN ON THE DAY OF
-PUBLICATION: NOT TRUE ONCE CLOUDFLARE IS IN USE]`
+PUBLICATION: NOT TRUE ONCE CLOUDFLARE IS IN USE, OR IF AN AI ASSISTANT READS
+PRODUCTION DATA: GAP 12, GAP 17]`
 
 ## 6. How long data is kept
 
@@ -114,8 +119,9 @@ PUBLICATION: NOT TRUE ONCE CLOUDFLARE IS IN USE]`
 | Body weight and estimates | You delete them, withdraw the consent or delete your account |
 | Records of consent | You delete your account |
 | Password reset requests | Your next request, if they are over an hour old, or until you delete your account |
+| Messages you send me | `[SET A LIMIT]` |
 | Server logs | Newer lines push them out (about 50 MB for each part of the service) or that part is replaced. There is no fixed number of days `[SET A LIMIT: GAP 6]` |
-| Nightly backups | About 30 days. Old files are deleted by the next backup that works, so a file can stay longer while the computer is off or backups are failing |
+| Nightly backups | Normally under 30 days. Old files are deleted by the next backup that works, so a file can stay longer while the computer is off or backups are failing |
 | Backups made by hand before risky changes | `[SET A LIMIT: GAP 7]` |
 | Deletion log | No end date today `[SET A LIMIT: GAP 8]` |
 
@@ -125,8 +131,13 @@ restore a backup, deleted accounts and withdrawn body weight data are deleted
 again before anyone can use the restored copy. Single items you deleted, such
 as one meal, could come back after a restore.
 
-> **Draft note.** The nightly backup had not run in production when this was
-> written (Gap 7), and the "about 30 days" needs pull request #313.
+There is one limit. The list of those deletions is copied once a night. If the
+database is lost before the next copy, the deletions made since the last one may
+be missing from the list, and that data would come back. I would then tell users,
+and ask anyone who deleted something in that time to do it again.
+
+> **Draft note.** Before publication, check that a nightly backup has worked in
+> production (Gap 7).
 
 ## 7. What is stored on your device
 
@@ -156,7 +167,17 @@ can clear everything in your browser's settings.
 | **Correction** | Change or delete entries in the app. To change your e-mail address, write to me: the app cannot do it yet |
 | **Deletion** | Profile, "Delete account": at once, for good, after you type your password |
 | **Withdrawing consent** | Profile, "Withdraw consent" |
-| **Restriction**, and **objection** to what rests on my legitimate interest (logs, backups, the deletion log) | Write to me |
+| **Restriction** (keeping your data without using it, for example while we settle whether it is correct) | Write to me |
+
+### Your right to object
+
+**You can object at any time, for reasons to do with your own situation, to what
+I do on the basis of my legitimate interest: the server logs, the backups, the
+deletion log and the messages you send me.** Write to me. I then stop using that
+data, unless I have compelling reasons that weigh more than yours, or need it for
+a legal claim.
+
+### How to write to me, and complaints
 
 Write to `[CONTACT E-MAIL]`. It costs nothing. I answer within one month. The
 law allows two more months for difficult requests; if I need them, I tell you
@@ -190,8 +211,9 @@ younger. If I learn that someone younger has one, I delete it.
 - Each request reaches only the data of the account that makes it, and
   automatic tests check this.
 - The database cannot be reached from the internet.
-- Nightly backup files can be read only by the backup's own system account. They
-  are **not encrypted** and are on the same computer as the database.
+- Nightly backup files can be read only by the backup's own system account, and
+  by me, as the computer's administrator. They are on the same computer as the
+  database.
 
 This is one person's project on a home computer. No system is perfectly safe,
 and this one has no team watching it day and night. If a leak is likely to put
