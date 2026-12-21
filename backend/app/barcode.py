@@ -16,8 +16,12 @@ not bound) and at most 512 KB read; the path holds only digits. Calls are
 capped per pod (OFF_REQUESTS_PER_MINUTE, 45 by default: Open Food Facts
 allows 100 a minute per address, and the pods share one), and lookups per
 user and pod (30 a minute). Both caps live in memory: with N pods they
-allow N times as much, still a fixed bound. When Open Food Facts cannot be
-reached, a cached product up to 180 days old is served, marked stale.
+allow N times as much, still a fixed bound. At most 8 calls run at once per
+pod, so a slow Open Food Facts cannot take the threads every other request
+needs; one more is answered at once, as if it were unreachable.
+
+When Open Food Facts cannot be reached, a cached product up to 180 days old
+is served, marked stale.
 
 This module logs no barcode: what a person scans is what they eat. The code
 is in the request's path, though, so the access logs (uvicorn's and Nginx's)
@@ -66,6 +70,9 @@ STALE_AT_MOST = timedelta(days=180)
 NOT_FOUND_FOR = timedelta(days=1)
 NOT_FOUND_MAX = 10_000
 LOOKUPS_PER_USER_PER_MINUTE = 30
+# Of the 40 threads all sync routes share (anyio's default), how many may wait
+# for Open Food Facts at once
+CALLS_AT_ONCE = 8
 SOURCE = {
     "key": "open-food-facts",
     "license": "ODbL-1.0",
@@ -138,6 +145,7 @@ class PerMinute:
 
 per_user = PerMinute(LOOKUPS_PER_USER_PER_MINUTE)
 toward_off = PerMinute(settings.off_requests_per_minute)
+off_slots = threading.BoundedSemaphore(CALLS_AT_ONCE)
 
 
 class NotFound:
@@ -242,6 +250,21 @@ def fetch_off(code: str) -> dict[str, Any] | None:
     if data.get("status") != 1 or not isinstance(product, dict):
         return None
     return product
+
+
+def ask_off(code: str) -> dict[str, Any] | None:
+    """fetch_off within our limits: past one, unavailable without a call.
+
+    The slot comes first, so a lookup refused for want of one does not count
+    against the calls per minute."""
+    if not off_slots.acquire(blocking=False):
+        raise OffUnavailable("too many calls at once")
+    try:
+        if not toward_off.take():
+            raise OffUnavailable("too many calls this minute")
+        return fetch_off(code)
+    finally:
+        off_slots.release()
 
 
 def number(value: Any) -> float | None:
@@ -413,8 +436,6 @@ def look_up(
         return to_response(row, stale=False)
     if gtin in not_found:
         raise ApiError(ErrorCode.PRODUCT_NOT_FOUND)
-    if not toward_off.take():
-        return stale_or_unavailable(row, now)
     # The call may take TIMEOUT_SECONDS: end the transaction first, so the
     # pooled connection is not held while we wait. The copy we had stays
     # usable, detached, for a stale answer; writes take a fresh transaction.
@@ -422,7 +443,7 @@ def look_up(
         session.expunge(row)
     session.rollback()
     try:
-        product = fetch_off(off_code(gtin))
+        product = ask_off(off_code(gtin))
     except OffUnavailable:
         return stale_or_unavailable(row, now)
     if product is None:
