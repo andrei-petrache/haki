@@ -22,6 +22,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              environment: staging
               namespace: haki-staging
             exp_annotations:
               summary: Staging's API answers 5xx to more than 5% of requests
@@ -69,72 +70,84 @@ tests:
     interval: 30s
     input_series:
       # One restart every 4 minutes
-      - series: 'kube_pod_container_status_restarts_total{namespace="haki-staging", pod="haki-backend-abc", container="backend"}'
+      - series: 'kube_pod_container_status_restarts_total{environment="staging", namespace="haki-staging", pod="haki-backend-abc", container="backend"}'
         values: "0+0.125x80"
     alert_rule_test:
       - eval_time: 25m
-        alertname: HakiStagingPodRestartLoop
+        alertname: HakiPodRestartLoop
         exp_alerts:
           - exp_labels:
               severity: warning
+              environment: staging
               namespace: haki-staging
               pod: haki-backend-abc
               container: backend
             exp_annotations:
               summary: haki-backend-abc is in a restart loop
-              description: "Container backend of haki-backend-abc keeps restarting. kubectl -n haki-staging describe pod haki-backend-abc; dashboard Pods (staging)."
+              description: "Container backend of haki-backend-abc keeps restarting. kubectl -n haki-staging describe pod haki-backend-abc."
 
   - name: CrashLoopBackOff for 5 minutes fires
     interval: 30s
     input_series:
-      - series: 'kube_pod_container_status_waiting_reason{namespace="haki-staging", pod="haki-db-0", container="postgres", reason="CrashLoopBackOff"}'
+      - series: 'kube_pod_container_status_waiting_reason{environment="staging", namespace="haki-staging", pod="haki-db-0", container="postgres", reason="CrashLoopBackOff"}'
         values: "0x2 1x20"
     alert_rule_test:
       - eval_time: 3m
-        alertname: HakiStagingPodRestartLoop
+        alertname: HakiPodRestartLoop
         exp_alerts: []
       - eval_time: 9m
-        alertname: HakiStagingPodRestartLoop
+        alertname: HakiPodRestartLoop
         exp_alerts:
           - exp_labels:
               severity: warning
+              environment: staging
               namespace: haki-staging
               pod: haki-db-0
               container: postgres
               reason: CrashLoopBackOff
             exp_annotations:
               summary: haki-db-0 is in a restart loop
-              description: "Container postgres of haki-db-0 keeps restarting. kubectl -n haki-staging describe pod haki-db-0; dashboard Pods (staging)."
+              description: "Container postgres of haki-db-0 keeps restarting. kubectl -n haki-staging describe pod haki-db-0."
 
-  - name: one restart stays quiet, and prod is not watched
+  - name: one restart stays quiet on staging while prod's restart loop fires
     interval: 30s
     input_series:
-      - series: 'kube_pod_container_status_restarts_total{namespace="haki-staging", pod="haki-frontend-abc", container="frontend"}'
+      - series: 'kube_pod_container_status_restarts_total{environment="staging", namespace="haki-staging", pod="haki-frontend-abc", container="frontend"}'
         values: "0x10 1x70"
-      - series: 'kube_pod_container_status_restarts_total{namespace="haki", pod="haki-backend-prod", container="backend"}'
+      - series: 'kube_pod_container_status_restarts_total{environment="prod", namespace="haki", pod="haki-backend-prod", container="backend"}'
         values: "0+0.5x80"
     alert_rule_test:
       - eval_time: 30m
-        alertname: HakiStagingPodRestartLoop
-        exp_alerts: []
+        alertname: HakiPodRestartLoop
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              environment: prod
+              namespace: haki
+              pod: haki-backend-prod
+              container: backend
+            exp_annotations:
+              summary: haki-backend-prod is in a restart loop
+              description: "Container backend of haki-backend-prod keeps restarting. kubectl -n haki describe pod haki-backend-prod."
 
   - name: an image that cannot be pulled fires after 5 minutes, across ErrImagePull and ImagePullBackOff
     interval: 30s
     input_series:
       # The two reasons take turns every 30 s, as the kubelet's back-off does
-      - series: 'kube_pod_container_status_waiting_reason{namespace="haki-staging", pod="haki-frontend-abc", container="frontend", reason="ErrImagePull"}'
+      - series: 'kube_pod_container_status_waiting_reason{environment="staging", namespace="haki-staging", pod="haki-frontend-abc", container="frontend", reason="ErrImagePull"}'
         values: "1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _"
-      - series: 'kube_pod_container_status_waiting_reason{namespace="haki-staging", pod="haki-frontend-abc", container="frontend", reason="ImagePullBackOff"}'
+      - series: 'kube_pod_container_status_waiting_reason{environment="staging", namespace="haki-staging", pod="haki-frontend-abc", container="frontend", reason="ImagePullBackOff"}'
         values: "_ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1 _ 1"
     alert_rule_test:
       - eval_time: 4m
-        alertname: HakiStagingImagePullFailing
+        alertname: HakiImagePullFailing
         exp_alerts: []
       - eval_time: 10m
-        alertname: HakiStagingImagePullFailing
+        alertname: HakiImagePullFailing
         exp_alerts:
           - exp_labels:
               severity: warning
+              environment: staging
               namespace: haki-staging
               pod: haki-frontend-abc
               container: frontend
@@ -145,14 +158,15 @@ tests:
   - name: an init container that cannot pull its image fires too
     interval: 30s
     input_series:
-      - series: 'kube_pod_init_container_status_waiting_reason{namespace="haki-staging", pod="haki-backend-abc", container="wait-for-db", reason="ImagePullBackOff"}'
+      - series: 'kube_pod_init_container_status_waiting_reason{environment="staging", namespace="haki-staging", pod="haki-backend-abc", container="wait-for-db", reason="ImagePullBackOff"}'
         values: "1x20"
     alert_rule_test:
       - eval_time: 8m
-        alertname: HakiStagingImagePullFailing
+        alertname: HakiImagePullFailing
         exp_alerts:
           - exp_labels:
               severity: warning
+              environment: staging
               namespace: haki-staging
               pod: haki-backend-abc
               container: wait-for-db
@@ -160,37 +174,47 @@ tests:
               summary: haki-backend-abc cannot pull its image
               description: "Container wait-for-db of haki-backend-abc has waited on its image for 5 minutes. Check that the tag in k8s/components/images exists on GHCR (the publish job's log names each push). kubectl -n haki-staging describe pod haki-backend-abc."
 
-  - name: a short pull, other waiting reasons and prod stay quiet
+  - name: a short pull and other waiting reasons stay quiet, prod's failing pull fires
     interval: 30s
     input_series:
       # 2 minutes of ImagePullBackOff, then the image arrives
-      - series: 'kube_pod_container_status_waiting_reason{namespace="haki-staging", pod="haki-backend-abc", container="backend", reason="ImagePullBackOff"}'
+      - series: 'kube_pod_container_status_waiting_reason{environment="staging", namespace="haki-staging", pod="haki-backend-abc", container="backend", reason="ImagePullBackOff"}'
         values: "1x4 _x20"
-      - series: 'kube_pod_container_status_waiting_reason{namespace="haki-staging", pod="haki-backend-def", container="backend", reason="ContainerCreating"}'
+      - series: 'kube_pod_container_status_waiting_reason{environment="staging", namespace="haki-staging", pod="haki-backend-def", container="backend", reason="ContainerCreating"}'
         values: "1x30"
-      - series: 'kube_pod_container_status_waiting_reason{namespace="haki", pod="haki-backend-prod", container="backend", reason="ImagePullBackOff"}'
+      - series: 'kube_pod_container_status_waiting_reason{environment="prod", namespace="haki", pod="haki-backend-prod", container="backend", reason="ImagePullBackOff"}'
         values: "1x30"
     alert_rule_test:
       - eval_time: 14m
-        alertname: HakiStagingImagePullFailing
-        exp_alerts: []
+        alertname: HakiImagePullFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              environment: prod
+              namespace: haki
+              pod: haki-backend-prod
+              container: backend
+            exp_annotations:
+              summary: haki-backend-prod cannot pull its image
+              description: "Container backend of haki-backend-prod has waited on its image for 5 minutes. Check that the tag in k8s/components/images exists on GHCR (the publish job's log names each push). kubectl -n haki describe pod haki-backend-prod."
 
   - name: a failed Job fires after a minute
     interval: 30s
     input_series:
-      - series: 'kube_job_failed{namespace="haki-staging", job_name="haki-catalog-import", condition="true"}'
+      - series: 'kube_job_failed{environment="staging", namespace="haki-staging", job_name="haki-catalog-import", condition="true"}'
         values: "0 1x10"
-      - series: 'kube_job_failed{namespace="haki-staging", job_name="haki-catalog-import", condition="false"}'
+      - series: 'kube_job_failed{environment="staging", namespace="haki-staging", job_name="haki-catalog-import", condition="false"}'
         values: "1 0x10"
     alert_rule_test:
       - eval_time: 1m
-        alertname: HakiStagingJobFailed
+        alertname: HakiJobFailed
         exp_alerts: []
       - eval_time: 3m
-        alertname: HakiStagingJobFailed
+        alertname: HakiJobFailed
         exp_alerts:
           - exp_labels:
               severity: warning
+              environment: staging
               namespace: haki-staging
               job_name: haki-catalog-import
               condition: "true"
@@ -198,17 +222,26 @@ tests:
               summary: Job haki-catalog-import failed
               description: "Job haki-catalog-import in haki-staging failed. kubectl -n haki-staging logs job/haki-catalog-import; the import's exit code says why (k8s/README.md)."
 
-  - name: completed Jobs and prod's Jobs stay quiet
+  - name: completed Jobs stay quiet, prod's failed migration fires
     interval: 30s
     input_series:
-      - series: 'kube_job_complete{namespace="haki-staging", job_name="haki-migrate", condition="true"}'
+      - series: 'kube_job_complete{environment="staging", namespace="haki-staging", job_name="haki-migrate", condition="true"}'
         values: "1x10"
-      - series: 'kube_job_failed{namespace="haki", job_name="haki-migrate", condition="true"}'
+      - series: 'kube_job_failed{environment="prod", namespace="haki", job_name="haki-migrate", condition="true"}'
         values: "1x10"
     alert_rule_test:
       - eval_time: 5m
-        alertname: HakiStagingJobFailed
-        exp_alerts: []
+        alertname: HakiJobFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              environment: prod
+              namespace: haki
+              job_name: haki-migrate
+              condition: "true"
+            exp_annotations:
+              summary: Job haki-migrate failed
+              description: "Job haki-migrate in haki failed. kubectl -n haki logs job/haki-migrate; the import's exit code says why (k8s/README.md)."
 
   - name: a target that answers nothing fires after 5 minutes
     interval: 30s
@@ -248,6 +281,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              environment: staging
               namespace: haki-staging
             exp_annotations:
               summary: No staging backend has been scraped for 10 minutes
@@ -284,9 +318,9 @@ tests:
               container: grafana
             exp_annotations:
               summary: grafana-abc uses 95% of its memory limit
-              description: "Container grafana of grafana-abc has been above 90% of its memory limit for 15 minutes; past the limit the kernel kills it. Dashboard Pods (staging)."
+              description: "Container grafana of grafana-abc has been above 90% of its memory limit for 15 minutes; past the limit the kernel kills it. kubectl -n monitoring describe pod grafana-abc."
 
-  - name: memory at 76% of the limit, a CPU limit and prod stay quiet
+  - name: memory at 76% of the limit and a CPU limit stay quiet, prod's backend at 97% fires
     interval: 30s
     input_series:
       # Grafana's real share on 12 November 2026
@@ -296,14 +330,23 @@ tests:
         values: "400000000x50"
       - series: 'kube_pod_container_resource_limits{namespace="monitoring", pod="grafana-abc", container="grafana", resource="cpu", unit="core"}'
         values: "0.3x50"
-      - series: 'container_memory_working_set_bytes{namespace="haki", pod="haki-backend-prod", container="backend"}'
+      - series: 'container_memory_working_set_bytes{environment="prod", namespace="haki", pod="haki-backend-prod", container="backend"}'
         values: "390000000x50"
-      - series: 'kube_pod_container_resource_limits{namespace="haki", pod="haki-backend-prod", container="backend", resource="memory", unit="byte"}'
+      - series: 'kube_pod_container_resource_limits{environment="prod", namespace="haki", pod="haki-backend-prod", container="backend", resource="memory", unit="byte"}'
         values: "400000000x50"
     alert_rule_test:
       - eval_time: 25m
         alertname: HakiMemoryNearLimit
-        exp_alerts: []
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              environment: prod
+              namespace: haki
+              pod: haki-backend-prod
+              container: backend
+            exp_annotations:
+              summary: haki-backend-prod uses 97.5% of its memory limit
+              description: "Container backend of haki-backend-prod has been above 90% of its memory limit for 15 minutes; past the limit the kernel kills it. kubectl -n haki describe pod haki-backend-prod."
 
   - name: a restart after an OOM kill fires at once
     interval: 30s
@@ -332,14 +375,14 @@ tests:
     interval: 30s
     input_series:
       # Restarted once at 3 minutes, after an error, not an OOM kill
-      - series: 'kube_pod_container_status_restarts_total{namespace="haki-staging", pod="haki-backend-abc", container="backend"}'
+      - series: 'kube_pod_container_status_restarts_total{environment="staging", namespace="haki-staging", pod="haki-backend-abc", container="backend"}'
         values: "0x6 1x40"
-      - series: 'kube_pod_container_status_last_terminated_reason{namespace="haki-staging", pod="haki-backend-abc", container="backend", reason="Error"}'
+      - series: 'kube_pod_container_status_last_terminated_reason{environment="staging", namespace="haki-staging", pod="haki-backend-abc", container="backend", reason="Error"}'
         values: "0x6 1x40"
       # Killed for memory long ago, no restart since
-      - series: 'kube_pod_container_status_restarts_total{namespace="haki-staging", pod="haki-db-0", container="postgres"}'
+      - series: 'kube_pod_container_status_restarts_total{environment="staging", namespace="haki-staging", pod="haki-db-0", container="postgres"}'
         values: "1x46"
-      - series: 'kube_pod_container_status_last_terminated_reason{namespace="haki-staging", pod="haki-db-0", container="postgres", reason="OOMKilled"}'
+      - series: 'kube_pod_container_status_last_terminated_reason{environment="staging", namespace="haki-staging", pod="haki-db-0", container="postgres", reason="OOMKilled"}'
         values: "1x46"
     alert_rule_test:
       - eval_time: 5m
@@ -348,3 +391,360 @@ tests:
       - eval_time: 20m
         alertname: HakiContainerOOMKilled
         exp_alerts: []
+
+  - name: prod's database stops, and the backend with it (its readiness asks the database)
+    interval: 30s
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-backend"}'
+        values: "2x9 0x30"
+      - series: 'kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-frontend"}'
+        values: "1x40"
+      - series: 'kube_statefulset_status_replicas_ready{environment="prod", namespace="haki", statefulset="haki-db"}'
+        values: "1x9 0x30"
+      - series: 'up{job="envoy-prod", instance="10.244.0.7:19001", pod="envoy-abc", environment="prod"}'
+        values: "1x40"
+      - series: 'up{job="kube-state-metrics", instance="kube-state-metrics.monitoring.svc:8080"}'
+        values: "1x40"
+    alert_rule_test:
+      # Down for 4 minutes: a deploy or a reboot may take this long
+      - eval_time: 9m
+        alertname: HakiProdDown
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: HakiProdDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              deployment: haki-backend
+            exp_annotations:
+              summary: "Prod is down: haki-backend"
+              description: "haki-backend has had nothing ready in prod for 5 minutes. kubectl -n haki get pods; for envoy-prod, kubectl -n envoy-gateway-system get pods."
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              statefulset: haki-db
+            exp_annotations:
+              summary: "Prod is down: haki-db"
+              description: "haki-db has had nothing ready in prod for 5 minutes. kubectl -n haki get pods; for envoy-prod, kubectl -n envoy-gateway-system get pods."
+
+  - name: prod's frontend Deployment is gone and its gateway has no proxy to scrape
+    interval: 30s
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-backend"}'
+        values: "2x40"
+      - series: 'kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-frontend"}'
+        values: "1x9"
+      - series: 'kube_statefulset_status_replicas_ready{environment="prod", namespace="haki", statefulset="haki-db"}'
+        values: "1x40"
+      - series: 'up{job="envoy-prod", instance="10.244.0.7:19001", pod="envoy-abc", environment="prod"}'
+        values: "1x9"
+      - series: 'up{job="kube-state-metrics", instance="kube-state-metrics.monitoring.svc:8080"}'
+        values: "1x40"
+    alert_rule_test:
+      # A series that ended counts for 5 minutes more, then the 5 of the rule
+      - eval_time: 19m
+        alertname: HakiProdDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              deployment: haki-frontend
+            exp_annotations:
+              summary: "Prod is down: haki-frontend"
+              description: "haki-frontend has had nothing ready in prod for 5 minutes. kubectl -n haki get pods; for envoy-prod, kubectl -n envoy-gateway-system get pods."
+          - exp_labels:
+              severity: critical
+              environment: prod
+              job: envoy-prod
+            exp_annotations:
+              summary: "Prod is down: envoy-prod"
+              description: "envoy-prod has had nothing ready in prod for 5 minutes. kubectl -n haki get pods; for envoy-prod, kubectl -n envoy-gateway-system get pods."
+
+  - name: one of the two backends down, or kube-state-metrics gone, is not prod down
+    interval: 30s
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-backend"}'
+        values: "2x9 1x9"
+      - series: 'kube_deployment_status_replicas_available{environment="prod", namespace="haki", deployment="haki-frontend"}'
+        values: "1x18"
+      - series: 'kube_statefulset_status_replicas_ready{environment="prod", namespace="haki", statefulset="haki-db"}'
+        values: "1x18"
+      - series: 'up{job="envoy-prod", instance="10.244.0.7:19001", pod="envoy-abc", environment="prod"}'
+        values: "1x60"
+      - series: 'up{job="kube-state-metrics", instance="kube-state-metrics.monitoring.svc:8080"}'
+        values: "1x18 0x40"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: HakiProdDown
+        exp_alerts: []
+      - eval_time: 29m
+        alertname: HakiProdDown
+        exp_alerts: []
+
+  - name: sustained 5xx on prod fires after 10 minutes, a quiet prod does not
+    interval: 30s
+    input_series:
+      # 1 request a second, 20% of them 5xx, in two route rules
+      - series: 'envoy_cluster_upstream_rq_total{environment="prod", envoy_cluster_name="httproute/haki/haki/rule/0"}'
+        values: "0+15x80"
+      - series: 'envoy_cluster_upstream_rq_total{environment="prod", envoy_cluster_name="httproute/haki/haki/rule/1"}'
+        values: "0+15x80"
+      - series: 'envoy_cluster_upstream_rq_xx{environment="prod", envoy_cluster_name="httproute/haki/haki/rule/0", envoy_response_code_class="5"}'
+        values: "0+6x80"
+      # Staging answers nothing but 5xx, and is not prod
+      - series: 'envoy_cluster_upstream_rq_total{environment="staging", envoy_cluster_name="httproute/haki-staging/haki/rule/1"}'
+        values: "0+30x80"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: HakiProd5xx
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: HakiProd5xx
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              environment: prod
+              namespace: haki
+            exp_annotations:
+              summary: Prod answers 5xx to more than 5% of requests
+              description: For 10 minutes, more than 5% of the requests to prod got a 5xx (backend down, database unreachable or a bug). kubectl -n haki logs deploy/haki-backend.
+
+  - name: a few failed requests on a quiet prod, and staging's 5xx, are not prod's
+    interval: 30s
+    input_series:
+      - series: 'envoy_cluster_upstream_rq_total{environment="prod", envoy_cluster_name="httproute/haki/haki/rule/0"}'
+        values: "0+0.1x80"
+      - series: 'envoy_cluster_upstream_rq_xx{environment="prod", envoy_cluster_name="httproute/haki/haki/rule/0", envoy_response_code_class="5"}'
+        values: "0+0.1x80"
+      - series: 'envoy_cluster_upstream_rq_total{environment="staging", envoy_cluster_name="httproute/haki-staging/haki/rule/0"}'
+        values: "0+30x80"
+      - series: 'envoy_cluster_upstream_rq_xx{environment="staging", envoy_cluster_name="httproute/haki-staging/haki/rule/0", envoy_response_code_class="5"}'
+        values: "0+30x80"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HakiProd5xx
+        exp_alerts: []
+
+  # Time starts at 0 here, so a timestamp in a metric is seconds since then
+  - name: a backup every night stays quiet, a missed night fires after 26 hours
+    interval: 4m
+    input_series:
+      - series: 'kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"}'
+        values: "0x800"
+      # Succeeds at 24 h, then never again
+      - series: 'kube_cronjob_status_last_successful_time{environment="prod", namespace="haki", cronjob="haki-backup"}'
+        values: "_x360 86400x439"
+      - series: 'up{job="kube-state-metrics"}'
+        values: "1x800"
+    alert_rule_test:
+      - eval_time: 25h50m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+      - eval_time: 49h50m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+      - eval_time: 50h20m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+      - eval_time: 50h40m
+        alertname: HakiProdBackupOld
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              cronjob: haki-backup
+            exp_annotations:
+              summary: Prod has had no successful backup for more than 26 hours
+              description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
+
+  - name: a night with the PC off, made up for 12 minutes after it starts, stays quiet
+    interval: 4m
+    input_series:
+      # Off from 44 h to 55 h, over the second night; then the late run
+      - series: 'kube_cronjob_status_last_successful_time{environment="prod", namespace="haki", cronjob="haki-backup"}'
+        values: "_x360 86400x299 _x165 86400x2 198720x100"
+      - series: 'kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"}'
+        values: "0x659 _x165 0x103"
+      - series: 'up{job="kube-state-metrics"}'
+        values: "1x659 _x165 1x103"
+    alert_rule_test:
+      - eval_time: 55h10m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+      - eval_time: 55h40m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+
+  - name: a new CronJob that has never succeeded fires 26 hours after it was created
+    interval: 4m
+    input_series:
+      - series: 'kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"}'
+        values: "0x400"
+      - series: 'up{job="kube-state-metrics"}'
+        values: "1x400"
+    alert_rule_test:
+      - eval_time: 25h50m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+      - eval_time: 26h40m
+        alertname: HakiProdBackupOld
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              cronjob: haki-backup
+            exp_annotations:
+              summary: Prod has had no successful backup for more than 26 hours
+              description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
+
+  - name: no backup CronJob at all fires, unless nothing can be known about it
+    interval: 30s
+    input_series:
+      - series: 'up{job="kube-state-metrics"}'
+        values: "0x20 1x80"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: HakiProdBackupOld
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              cronjob: haki-backup
+            exp_annotations:
+              summary: Prod has had no successful backup for more than 26 hours
+              description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
+
+  - name: a failed backup fires until a later one succeeds, and only as a backup
+    interval: 1m
+    input_series:
+      - series: 'kube_job_failed{environment="prod", namespace="haki", job_name="haki-backup-1", condition="true"}'
+        values: "0x4 1x60"
+      - series: 'kube_job_created{environment="prod", namespace="haki", job_name="haki-backup-1"}'
+        values: "60x64"
+      # An older success (before the failed Job), then one at 30 minutes
+      - series: 'kube_cronjob_status_last_successful_time{environment="prod", namespace="haki", cronjob="haki-backup"}'
+        values: "0x29 1800x35"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HakiProdBackupFailed
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HakiProdBackupFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              job_name: haki-backup-1
+              condition: "true"
+            exp_annotations:
+              summary: Prod's backup failed (haki-backup-1)
+              description: "No backup has succeeded since. kubectl -n haki logs job/haki-backup-1 --all-containers (k8s/README.md, Nightly backups)."
+      - eval_time: 10m
+        alertname: HakiJobFailed
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: HakiProdBackupFailed
+        exp_alerts: []
+
+  - name: the very first backup fails, with no success to compare with
+    interval: 1m
+    input_series:
+      - series: 'kube_job_failed{environment="prod", namespace="haki", job_name="haki-backup-1", condition="true"}'
+        values: "1x20"
+      - series: 'kube_job_created{environment="prod", namespace="haki", job_name="haki-backup-1"}'
+        values: "60x20"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HakiProdBackupFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: haki
+              job_name: haki-backup-1
+              condition: "true"
+            exp_annotations:
+              summary: Prod's backup failed (haki-backup-1)
+              description: "No backup has succeeded since. kubectl -n haki logs job/haki-backup-1 --all-containers (k8s/README.md, Nightly backups)."
+
+  - name: the cluster at 72% of the memory fires after 5 minutes
+    interval: 30s
+    input_series:
+      - series: 'container_memory_working_set_bytes{id="/"}'
+        values: "3.2e9x9 11.7e9x30"
+      - series: 'machine_memory_bytes{machine_id="x"}'
+        values: "16.3e9x40"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: HakiNodeMemoryLow
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: HakiNodeMemoryLow
+        exp_alerts: &memory-low
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: The PC is running out of memory
+              description: "For 5 minutes the cluster has used more than 70% of WSL's memory, or has been waiting on memory. Next the kernel kills processes, prod's included. In WSL: free -h, docker stats."
+
+  - name: something else in WSL takes the memory and the cluster's processes wait
+    interval: 30s
+    input_series:
+      - series: 'container_memory_working_set_bytes{id="/"}'
+        values: "3.2e9x60"
+      - series: 'machine_memory_bytes{machine_id="x"}'
+        values: "16.3e9x60"
+      # Waiting 20% of the time
+      - series: 'container_pressure_memory_waiting_seconds_total{id="/"}'
+        values: "0+6x60"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: HakiNodeMemoryLow
+        exp_alerts: *memory-low
+
+  - name: the disk today is quiet, tmpfs does not count, and 121 GB fires after 15 minutes
+    interval: 30s
+    input_series:
+      - series: 'container_fs_usage_bytes{id="/", device="/dev/sdd"}'
+        values: "60e9x39 121e9x60"
+      - series: 'container_fs_limit_bytes{id="/", device="/dev/sdd"}'
+        values: "1081e9x99"
+      - series: 'container_fs_usage_bytes{id="/", device="/dev/shm"}'
+        values: "67e6x99"
+      - series: 'container_fs_limit_bytes{id="/", device="/dev/shm"}'
+        values: "67e6x99"
+    alert_rule_test:
+      - eval_time: 19m
+        alertname: HakiNodeDiskFilling
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: HakiNodeDiskFilling
+        exp_alerts: &disk-filling
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: The disk under the databases is filling up
+              description: "The disk with every volume, prod's database included, is above 120 GB or 85%. PostgreSQL stops when it is full. Look at Windows' C: too; docker system df shows what images and build cache take (never prune volumes)."
+
+  - name: a small disk at 90% fires
+    interval: 30s
+    input_series:
+      - series: 'container_fs_usage_bytes{id="/", device="/dev/nvme0n1p1"}'
+        values: "18e9x60"
+      - series: 'container_fs_limit_bytes{id="/", device="/dev/nvme0n1p1"}'
+        values: "20e9x60"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HakiNodeDiskFilling
+        exp_alerts: *disk-filling
