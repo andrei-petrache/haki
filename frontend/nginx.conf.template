@@ -4,6 +4,16 @@
 # NGINX_ENVSUBST_FILTER (see the Dockerfile): nginx's own variables are left
 # alone.
 
+# Who a client is, for the limits below: its IPv4 address, or the first 64
+# bits of its IPv6 address. One home or phone gets a whole /64 and may use a
+# new address of it for every request, so a limit per full IPv6 address would
+# limit nobody. $binary_remote_addr is 4 or 16 raw bytes: (?s) lets "." match
+# any byte, a newline (0x0a) included.
+map $binary_remote_addr $client_key {
+    "~(?s)^(?<ipv6_net>.{8}).{8}\z"  $ipv6_net;
+    default                          $binary_remote_addr;
+}
+
 # Login, signup, a password change and deleting the account run Argon2
 # (64 MiB each, deliberately slow), so they are rate limited per client IP,
 # in one shared budget. The last two also check the current password:
@@ -19,11 +29,11 @@
 # lets /api//auth/login or /api/auth/%6cogin reach the location without
 # matching here, so without a limit.
 map "$request_method:$uri" $auth_limit_key {
-    ~^POST:/auth/(login|signup)$    $binary_remote_addr;
-    ~^POST:/auth/password-reset(/confirm)?$ $binary_remote_addr;
-    POST:/auth/me/export            $binary_remote_addr;
-    PUT:/auth/me/password           $binary_remote_addr;
-    DELETE:/auth/me                 $binary_remote_addr;
+    ~^POST:/auth/(login|signup)$    $client_key;
+    ~^POST:/auth/password-reset(/confirm)?$ $client_key;
+    POST:/auth/me/export            $client_key;
+    PUT:/auth/me/password           $client_key;
+    DELETE:/auth/me                 $client_key;
     default                         "";
 }
 # 5 requests per minute per IP; 10 MB of state tracks ~160,000 addresses
@@ -32,7 +42,7 @@ limit_req_zone $auth_limit_key zone=auth:10m rate=5r/m;
 # Barcode lookups ask Open Food Facts on a miss: per client IP, apart from
 # the auth budget, 30 a minute with a burst of 10 (the backend also limits
 # per user, 30 a minute)
-limit_req_zone $binary_remote_addr zone=barcode:10m rate=30r/m;
+limit_req_zone $client_key zone=barcode:10m rate=30r/m;
 
 # Every API answer carries the account's data or is about it: never kept in
 # a shared cache (a future CDN or proxy), unless the backend says otherwise.
