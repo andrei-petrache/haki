@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app import barcode
 from app.config import settings
+from app.db import get_session
+from app.main import app
 from app.models import Base, OffProduct
 
 EAN13 = "5901234123457"  # GS1's own example, valid check digit
@@ -178,6 +180,65 @@ def test_kilojoules_stand_in_for_missing_kcal(
     assert body["calories_per_100g"] == pytest.approx(100)
     assert body["protein_per_100g"] is None  # missing stays missing, never 0
     assert body["complete"] is False and body["out_of_range"] == []
+
+
+@pytest.fixture
+def request_sessions(client: TestClient) -> Iterator[list[Session]]:
+    """The sessions the app's requests use, collected as they are opened."""
+    opened: list[Session] = []
+    inner = app.dependency_overrides[get_session]
+
+    def recording() -> Iterator[Session]:
+        for request_session in inner():
+            opened.append(request_session)
+            yield request_session
+
+    app.dependency_overrides[get_session] = recording
+    yield opened
+    app.dependency_overrides[get_session] = inner
+
+
+def test_no_database_connection_is_held_while_open_food_facts_answers(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    session: Session,
+    request_sessions: list[Session],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    old = datetime.now(UTC) - timedelta(days=40)
+    session.add(barcode.to_row("0" + EAN13, PRODUCT, old))
+    session.commit()
+    during: list[bool] = []
+
+    def slow(code: str) -> dict[str, Any]:
+        during.append(request_sessions[-1].in_transaction())
+        return dict(PRODUCT, product_name="Iaurt grecesc 2%")
+
+    monkeypatch.setattr(barcode, "fetch_off", slow)
+
+    body = look_up(client, auth_headers, EAN13).json()
+
+    assert during == [False]  # the cache was read and its transaction ended
+    assert body["name"] == "Iaurt grecesc 2%" and body["stale"] is False
+    session.expire_all()
+    refreshed = session.get(OffProduct, "0" + EAN13)
+    assert refreshed is not None and refreshed.name == "Iaurt grecesc 2%"
+    assert rows(session) == 1
+
+
+def test_a_product_open_food_facts_dropped_leaves_the_cache(
+    client: TestClient, auth_headers: dict[str, str], off: list[str], session: Session
+) -> None:
+    gone = "4006381333931"
+    old = datetime.now(UTC) - timedelta(days=40)
+    session.add(barcode.to_row("0" + gone, PRODUCT, old))
+    session.commit()
+
+    response = look_up(client, auth_headers, gone)
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "product_not_found"
+    assert rows(session) == 0
 
 
 # Not found, unavailable, limits

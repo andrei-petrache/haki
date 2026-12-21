@@ -33,6 +33,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -350,6 +351,12 @@ def look_up(
         raise ApiError(ErrorCode.PRODUCT_NOT_FOUND)
     if not toward_off.take():
         return stale_or_unavailable(row, now)
+    # The call may take TIMEOUT_SECONDS: end the transaction first, so the
+    # pooled connection is not held while we wait. The copy we had stays
+    # usable, detached, for a stale answer; writes take a fresh transaction.
+    if row is not None:
+        session.expunge(row)
+    session.rollback()
     try:
         product = fetch_off(off_code(gtin))
     except OffUnavailable:
@@ -357,7 +364,7 @@ def look_up(
     if product is None:
         not_found.add(gtin)
         if row is not None:
-            session.delete(row)
+            session.execute(delete(OffProduct).where(OffProduct.gtin == gtin))
             session.commit()
         raise ApiError(ErrorCode.PRODUCT_NOT_FOUND)
     return to_response(save(session, to_row(gtin, product, now)), stale=False)
