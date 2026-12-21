@@ -6,12 +6,14 @@
  * One draft per workout and account: haki_workout_draft_<owner>_<id>, or
  * _new for a workout not saved yet, so a draft is never overwritten by
  * another workout's. Each holds the form as typed, which sets are ticked,
- * the saved workout it edits (null for a new one) and the weight unit its
- * weights are typed in: a unit changed meanwhile in the profile converts
- * them instead of misreading them. A draft that does not read back as
+ * the saved workout it edits (null for a new one), the weight unit its
+ * weights are typed in (a unit changed meanwhile in the profile converts
+ * them instead of misreading them) and when the first and last sets were
+ * ticked, for the summary after Save. A draft that does not read back as
  * this version wrote it is ignored, never shown half broken.
  */
 import type { Workout } from './api'
+import type { SessionTimes } from './sessionSummary'
 import { weightFieldText, weightToSend } from './units'
 import type { WeightUnit } from './units'
 import type { WorkoutFields } from './workoutForm'
@@ -30,6 +32,8 @@ export type WorkoutDraft = {
   unit: WeightUnit
   /** When it was last changed, ISO 8601 */
   savedAt: string
+  /** When the first and the last set were ticked done; missing in older drafts */
+  ticks?: SessionTimes | null
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
@@ -67,10 +71,15 @@ function isBlock(value: unknown): boolean {
   )
 }
 
+function isTicks(value: unknown): boolean {
+  return value === undefined || value === null || (isRecord(value) && isString(value.first) && isString(value.last))
+}
+
 function isDraft(data: unknown): data is WorkoutDraft {
   if (!isRecord(data)) return false
   const { fields, initial, done } = data
   return (
+    isTicks(data.ticks) &&
     data.version === VERSION &&
     isString(data.savedAt) &&
     (data.unit === 'kg' || data.unit === 'lb') &&
