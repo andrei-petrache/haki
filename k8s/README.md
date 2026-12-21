@@ -891,6 +891,13 @@ once more (`kubectl -n haki exec deploy/haki-backend -- python -m
 app.erasures export /tmp/erasures.jsonl`, then `kubectl cp`). Restoring
 over prod itself is a decision of its own (Andrei's).
 
+After restoring over prod, before any traffic, put a new `JWT_SECRET_KEY` in
+the Secret and restart the backend: everyone logs in again. Logins last up to
+30 days, and the restore sets back what refuses their tokens: a password
+change made after the dump is undone, so the tokens it had signed out work
+again, and user ids are handed out a second time, so the token of an account
+made after the dump could open a new user's.
+
 ### Moving a cluster from before Kustomize
 
 A cluster set up with the old per-file manifests keeps its data: prod uses
