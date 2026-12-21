@@ -54,6 +54,8 @@ with `HAKI_E2E_PROJECT=haki-e2e-<suffix>`, e.g.
 `haki-e2e-mine` with images `haki-*:e2e-mine`; other names are refused. Each
 run then builds, starts and removes only its own stack and images. Test files
 are named `*.e2e.ts`, so Vitest does not pick them up.
+`HAKI_E2E_PREBUILT=<tag>` tests the `haki-*:<tag>` images already in Docker
+instead of building them.
 Each file signs up its own account (`e2e/helpers.ts`); `weight-units.e2e.ts`
 checks through the API that weights shown and typed in pounds are stored in
 kilograms and never change by themselves.

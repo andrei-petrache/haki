@@ -15,6 +15,11 @@
 # stack and remove only their own. The tag is the name without "haki-":
 # haki-e2e gives haki-*:e2e, haki-e2e-mine gives haki-*:e2e-mine.
 #
+# HAKI_E2E_PREBUILT=<tag> tests the haki-backend:<tag> and haki-frontend:<tag>
+# images already in Docker instead of building any (CI passes the ones its
+# docker job built). They only get this run's tag as a second name, and only
+# that name is removed at the end.
+#
 # Needs: docker with compose, and `npm ci` done in frontend/ (Playwright's
 # test runner comes from node_modules).
 set -euo pipefail
@@ -36,6 +41,17 @@ fi
 # stray E2E_TAG in the environment must not pick the images
 export E2E_TAG="${project#haki-}"
 tag="$E2E_TAG"
+prebuilt="${HAKI_E2E_PREBUILT:-}"
+# Set but empty is a mistake in the caller: refuse it instead of building
+if [ -z "$prebuilt" ] && [ -n "${HAKI_E2E_PREBUILT+set}" ]; then
+  echo "HAKI_E2E_PREBUILT is set but empty: give it a tag, or unset it to build" >&2
+  exit 2
+fi
+# The cleanup removes this run's tag: it must not be the caller's own
+if [ "$prebuilt" = "$tag" ]; then
+  echo "HAKI_E2E_PREBUILT must not be this run's own tag, '$tag'" >&2
+  exit 2
+fi
 out="${1:-$(mktemp -d /tmp/haki-e2e.XXXXXX)}"
 mkdir -p "$out"
 # Outside the repository, readable only by us, deleted on exit
@@ -77,7 +93,15 @@ fi
   echo "E2E_TAG=$tag"
 } >"$env_file"
 
-compose build backend frontend
+if [ -n "$prebuilt" ]; then
+  # Fails here if one is missing: nothing is built or pulled in its place
+  for name in haki-backend haki-frontend; do
+    docker tag "$name:$prebuilt" "$name:$tag"
+    echo "$name:$prebuilt, not rebuilt: $(docker image inspect --format '{{.Id}}' "$name:$tag")"
+  done
+else
+  compose build backend frontend
+fi
 compose up -d --no-build --wait --wait-timeout 300 db migrate backend frontend mailpit
 # The catalog, as staging and prod get it: the import command in the backend
 # image (an upsert from the data files it ships); migrate has the database
