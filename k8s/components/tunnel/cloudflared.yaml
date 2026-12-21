@@ -56,7 +56,8 @@ spec:
                   name: haki-tunnel
                   key: token
             # Never debug: it writes every request's headers to the log,
-            # sign-in tokens included
+            # sign-in tokens included. The live log stream in Cloudflare's
+            # dashboard has a level of its own, which this does not limit
             - name: TUNNEL_LOGLEVEL
               value: info
             - name: TUNNEL_METRICS

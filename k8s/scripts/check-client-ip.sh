@@ -37,7 +37,8 @@ trap cleanup EXIT
 
 # Prod with the component, as a promotion would deliver it
 cp k8s/overlays/prod/*.yaml "$work/"
-yq -i '.components += ["../../components/tunnel"]' "$work/kustomization.yaml"
+[[ "$(kustomize build "$work")" == *haki-cloudflared* ]] ||
+  yq -i '.components += ["../../components/tunnel"]' "$work/kustomization.yaml"
 rendered="$(kustomize build "$work")"
 backend_image="$(yq -N 'select(.kind == "Deployment" and .metadata.name == "haki-backend")
   | .spec.template.spec.containers[0].image' <<<"$rendered")"
@@ -156,7 +157,10 @@ expect "A again, with a forged address" "$(visitor POST /api/auth/login $a X-For
 expect "B still signs in" "$(visitor POST /api/auth/login $b)" "200 $b"
 
 echo "== Through kubectl port-forward"
-k -n envoy-gateway-system port-forward "$envoy" "$port:80" >/dev/null 2>&1 &
+# kubectl itself, not k: $! of a function is a subshell, and killing that
+# leaves the port-forward running
+kubectl --context "${K8S_CONTEXT:-kind-haki}" -n envoy-gateway-system \
+  port-forward "$envoy" "$port:80" >/dev/null 2>&1 &
 forward=$!
 for _ in $(seq 1 20); do
   curl -s -o /dev/null "http://127.0.0.1:$port/health" && break

@@ -1,8 +1,9 @@
 # Public access to prod through a Cloudflare Tunnel. NOT part of any overlay:
 # nothing syncs it until k8s/overlays/prod lists it under components:, in a
 # pull request of its own, and that commit is promoted (Andrei's decision;
-# the whole procedure: docs/go-live/tunnel.md). check-manifests.sh refuses an
-# overlay that lists it, and checks this directory as if prod did.
+# the whole procedure: docs/go-live/tunnel.md). check-manifests.sh refuses it
+# in any overlay but the one its tunnel_overlay names (none today), and
+# checks this directory as if prod had it.
 #
 # What it adds to prod: cloudflared (cloudflared.yaml), its NetworkPolicy,
 # and the rules by which Envoy learns a visitor's real address.
