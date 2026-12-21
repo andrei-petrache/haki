@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, CATALOG_PAGE_SIZE, copyCatalogFood, describeError, searchCatalogFoods } from './api'
 import type { CatalogFood } from './api'
 import { catalogLanguage, catalogName, searchText } from './catalog'
+import { EstimateNote, EstimateTag } from './Estimate'
 import { formatDecimal } from './format'
 import { useI18n } from './i18n/context'
 
@@ -103,12 +104,20 @@ export default function CatalogFoodPicker({
       {q !== '' && error && <p className="error">{error}</p>}
       {q !== '' && !items && !error && <p className="muted">{t('catalog.searching')}</p>}
       {items?.length === 0 && <p className="muted">{t('catalog.none', { q })}</p>}
+      {/* Above the list, where it is seen without scrolling */}
+      {items?.some((item) => item.source.estimated) && <EstimateNote />}
       {items && items.length > 0 && (
         <ul className="rows">
           {items.map((item) => (
             <li key={item.id}>
               <span className="grow">
                 <strong>{catalogName(item, locale)}</strong>
+                {item.source.estimated && (
+                  <>
+                    {' '}
+                    <EstimateTag />
+                  </>
+                )}
                 <br />
                 <span className="muted">
                   {t('catalog.foodRow', {

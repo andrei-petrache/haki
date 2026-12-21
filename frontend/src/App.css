@@ -1151,6 +1151,19 @@ button.chip[aria-pressed='true'] .chip-grams {
   background: var(--raised);
 }
 
+/* Values Haki computed itself: a small outlined tag, readable, not alarming */
+.estimate-tag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .result-head,
 .result-head:hover:not(:disabled) {
   width: 100%;
