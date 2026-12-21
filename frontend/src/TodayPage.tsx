@@ -18,6 +18,7 @@ import type { DailySummary, Food, MealEntry, MealEntryInput, MealEntryUpdate, Me
 import EntryEdit from './EntryEdit'
 import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
+import NextProgramDay from './NextProgramDay'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour } from './logging'
 import DayChoice from './DayChoice'
 import { flushOutbox, loadOutbox, logOrQueue, newKey } from './outbox'
@@ -521,8 +522,11 @@ export default function TodayPage({
   headerSlot,
   weightUnit,
   userId,
+  onWorkoutStarted,
 }: {
   token: string
+  // A workout just started from the next program day: Workouts opens it
+  onWorkoutStarted: (workoutId: number) => void
   // Whose entries the offline outbox holds: only theirs go with this token
   userId: number
   // Where the day picker goes: the app header, next to the wordmark
@@ -854,6 +858,8 @@ export default function TodayPage({
         />
       )}
       {/* Under the meals: logging food stays the first thing on screen */}
+      {/* Only on today's page: it starts a workout for today */}
+      {day === localDateString() && <NextProgramDay token={token} onStarted={onWorkoutStarted} />}
       <WeekSummary token={token} onOpen={() => setShowWeek(true)} />
       <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
       <Toast message={toast} onDone={clearToast} />

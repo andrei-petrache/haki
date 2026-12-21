@@ -632,6 +632,23 @@ button.quick-open {
   overflow-wrap: anywhere;
 }
 
+/* The next program day on Today: what it is, and Start */
+.next-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.next-day h3 {
+  margin: 0;
+}
+
+.next-day button {
+  min-height: 44px;
+  margin-top: 0.3rem;
+}
+
 /* A logged food's name: a tap opens its grams and meal, in place */
 button.entry-open {
   min-height: 44px;

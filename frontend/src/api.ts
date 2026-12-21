@@ -133,6 +133,10 @@ export type WorkoutSummary = {
   note: string | null
   exercise_count: number
   set_count: number
+  // The program day it was started from, and that day's program; both null
+  // when logged by hand or when that day was deleted or replaced
+  program_day_id: number | null
+  program_id: number | null
 }
 
 type TokenResponse = {
