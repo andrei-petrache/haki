@@ -4,18 +4,22 @@
 # 503 with Retry-After (not 502), POST login/signup, PUT password change and
 # DELETE account are rate limited per client IP, and the rest of the API is
 # not (GET and PUT /api/auth/me included). The client IP comes from
-# X-Forwarded-For only behind a trusted proxy (REAL_IP_FROM).
+# X-Forwarded-For only behind a trusted proxy (REAL_IP_FROM). API answers
+# carry Cache-Control: no-store unless the backend sent its own.
 #
 # Usage: frontend/scripts/check-rate-limit.sh <image>
 #
 # No backend is needed. The container runs on a network of its own where
 # Docker's DNS resolves "backend" to the container itself (Nginx's resolver
 # ignores /etc/hosts, so --add-host would not do), so requests that pass the
-# limit find no backend and get 503 from Nginx, limited ones get 429.
+# limit find no backend and get 503 from Nginx, limited ones get 429. For
+# answers that do reach a backend, a second container of the same image
+# stands in for it with fixed answers.
 set -euo pipefail
 
 image="${1:?usage: $0 <image>}"
 name="haki-rate-limit-check-$$"
+stub="haki-rate-limit-stub-$$"
 net="haki-rate-limit-check-$$"
 port="${PORT:-18080}"
 base="http://127.0.0.1:${port}"
@@ -52,8 +56,12 @@ stop() {
   docker rm -f "$name" >/dev/null 2>&1 || true
 }
 
+header() {  # header <name> <headers>: every value of that header, one a line
+  awk -F': ' -v h="$1" 'tolower($1) == h {print $2}' <<<"$2"
+}
+
 docker network create "$net" >/dev/null
-trap 'stop; docker network rm "$net" >/dev/null' EXIT
+trap 'stop; docker rm -f "$stub" >/dev/null 2>&1 || true; docker network rm "$net" >/dev/null' EXIT
 
 docker run --rm --network "$net" -e NGINX_ENTRYPOINT_QUIET_LOGS=1 \
   "$image" nginx -t
@@ -154,6 +162,13 @@ echo "GET /api/barcode x13:      $barcode"
 [[ "$barcode" == "503 503 503 503 503 503 503 503 503 503 503 429 429 " ]] ||
   fail "barcode lookups: 11 through (1 + burst of 10), then 429, whatever the auth budget"
 
+# Its 429 comes from its own location: no-store there too
+barcode_429="$(curl -s -o /dev/null -D - "$base/api/barcode/4006381333931" | tr -d '\r')"
+barcode_cc="$(header cache-control "$barcode_429")"
+echo "Barcode 429 Cache-Control: ${barcode_cc:-<missing>}"
+[[ "$barcode_429" == "HTTP/1.1 429"* && "$barcode_cc" == no-store ]] ||
+  fail "a barcode 429 should carry Cache-Control: no-store"
+
 # By default nothing is trusted: a client's own X-Forwarded-For does not buy
 # it a fresh budget
 spoofed=""
@@ -195,5 +210,48 @@ prepended="$(status POST /api/auth/login \
   -H 'X-Forwarded-For: 198.51.100.7, 203.0.113.1')"
 echo "Trusted, A prepending x1:  $prepended"
 [[ "$prepended" == 429 ]] || fail "only the entry the proxy appended may count"
+stop
+
+# Answers that reach a backend: a stand-in (the same image, with a config of
+# its own) answers /features with its own Cache-Control, as the real
+# backend does, and everything else without one
+stub_conf='pid /tmp/stub.pid;
+events {}
+http {
+    access_log off;
+    client_body_temp_path /tmp/stub_client;
+    server {
+        listen 8000;
+        default_type application/json;
+        location = /features {
+            add_header Cache-Control "public, max-age=60";
+            return 200 "{}";
+        }
+        location / {
+            return 200 "{}";
+        }
+    }
+}'
+docker run -d --name "$stub" --network "$net" --network-alias haki-stub \
+  -e STUB_CONF="$stub_conf" --entrypoint sh "$image" \
+  -c 'printf "%s\n" "$STUB_CONF" >/tmp/stub.conf && exec nginx -c /tmp/stub.conf -g "daemon off;"' \
+  >/dev/null
+start -e BACKEND_URL=http://haki-stub:8000
+for _ in $(seq 1 30); do
+  [[ "$(status GET /api/health)" == 200 ]] && break
+  sleep 0.5
+done
+
+proxied="$(curl -s -o /dev/null -D - "$base/api/health" | tr -d '\r')"
+proxied_cc="$(header cache-control "$proxied")"
+echo "Proxied 200 Cache-Control: ${proxied_cc:-<missing>}"
+[[ "$proxied" == "HTTP/1.1 200"* && "$proxied_cc" == no-store ]] ||
+  fail "a proxied answer without its own Cache-Control should get no-store"
+
+own="$(curl -s -o /dev/null -D - "$base/api/features" | tr -d '\r')"
+own_cc="$(header cache-control "$own")"
+echo "Backend's own:             ${own_cc:-<missing>}"
+[[ "$own" == "HTTP/1.1 200"* && "$own_cc" == "public, max-age=60" ]] ||
+  fail "the backend's own Cache-Control should pass unchanged, as the only one"
 
 echo "OK: rate limiting works as configured"

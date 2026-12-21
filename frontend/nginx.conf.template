@@ -35,11 +35,15 @@ limit_req_zone $auth_limit_key zone=auth:10m rate=5r/m;
 limit_req_zone $binary_remote_addr zone=barcode:10m rate=30r/m;
 
 # Every API answer carries the account's data or is about it: never kept in
-# a shared cache (a future CDN or proxy). The /api locations set
-# $api_response; the header itself is added at server level, since an
-# add_header inside a location would drop the security headers below.
-map $api_response $api_cache_control {
-    1       "no-store";
+# a shared cache (a future CDN or proxy), unless the backend says otherwise.
+# The /api locations set $api_response (it survives the error_page jump to
+# @backend_unavailable); the header itself is added at server level, since
+# an add_header inside a location would drop the security headers below.
+# An answer whose upstream sent its own Cache-Control (GET /features:
+# "public, max-age=60") keeps it as the only one; Nginx's own 429 and 503
+# have no upstream header, so they get no-store.
+map "$api_response:$upstream_http_cache_control" $api_cache_control {
+    "1:"    "no-store";
     default "";
 }
 
@@ -75,7 +79,8 @@ server {
     # violation (layout.e2e.ts).
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
     add_header Retry-After $retry_after always;
-    # Empty (so not sent) outside /api: pages and assets keep "expires"
+    # Empty (so not sent) outside /api, where pages and assets keep
+    # "expires", and when the backend sent its own
     add_header Cache-Control $api_cache_control always;
 
     limit_req_status 429;
@@ -166,7 +171,6 @@ server {
 
     location @backend_unavailable {
         set $backend_unavailable 1;
-        set $api_response 1;
         default_type application/json;
         return 503 '{"detail":"Service temporarily unavailable, try again shortly"}\n';
     }
