@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session
 from app.catalog_import import import_catalog
 from app.models import CatalogFood
 from tests.conftest import register_and_login
-from tests.test_food_search import EGGS, add_catalog_foods
+from tests.test_food_search import (
+    DIACRITIC_IDS,
+    DIACRITIC_STARTS,
+    EGGS,
+    add_catalog_foods,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -104,3 +109,27 @@ def test_catalog_tiers_and_limit_on_postgresql(
     ]
     assert first == [("catalog", "Egg")]
     assert romanian == [("catalog", "Ou"), ("catalog", "Ou fiert")]
+
+
+@pytest.mark.parametrize(("q", "name_ro"), DIACRITIC_STARTS, ids=DIACRITIC_IDS)
+def test_a_romanian_name_with_diacritics_is_ranked_on_postgresql(
+    db: Session,
+    pg_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    q: str,
+    name_ro: str,
+) -> None:
+    # PostgreSQL's lower() makes "Ț" "ț", not "t": only folding the
+    # diacritics reads this name before the two that fill the cap
+    monkeypatch.setattr("app.food_search.MAX_RANKED", 2)
+    add_catalog_foods(
+        db,
+        ("Filler a", f"Amestec {q}"),
+        ("Filler b", f"Bol de {q}"),
+        ("Target", name_ro),
+    )
+    headers = register_and_login(pg_client, "diacritics-pg@example.com")
+
+    results = names(pg_client, headers, q=q, language="ro", limit=1)
+
+    assert results == [("catalog", name_ro)]

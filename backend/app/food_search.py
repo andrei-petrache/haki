@@ -13,7 +13,17 @@ those before "Boiled egg". Within a tier each origin keeps its own order.
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, true
+from sqlalchemy import (
+    ColumnElement,
+    SQLColumnExpression,
+    String,
+    and_,
+    case,
+    func,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import CurrentUser, SessionDep
@@ -67,6 +77,36 @@ def catalog_name(name: str, name_ro: str | None, language: CatalogLanguage) -> s
     return name_ro if language == "ro" and name_ro else name
 
 
+# Romanian letters with diacritics, in both cases, and the plain letter each
+# folds to; capitals too, because SQLite's lower() only lowers ASCII letters
+ROMANIAN_FOLDS = {
+    "ă": "a",
+    "â": "a",
+    "î": "i",
+    "ș": "s",
+    "ş": "s",
+    "ț": "t",
+    "ţ": "t",
+    "Ă": "a",
+    "Â": "a",
+    "Î": "i",
+    "Ș": "s",
+    "Ş": "s",
+    "Ț": "t",
+    "Ţ": "t",
+}
+
+
+def fold_romanian(name: SQLColumnExpression[str | None]) -> ColumnElement[str]:
+    """`name` in lower case without Romanian diacritics, in SQL that runs
+    on PostgreSQL and SQLite alike: what normalize() makes of a Romanian
+    name's start, but for punctuation and other diacritics."""
+    folded: SQLColumnExpression[str | None] = name
+    for letter, plain in ROMANIAN_FOLDS.items():
+        folded = func.replace(folded, letter, plain, type_=String)
+    return func.lower(folded, type_=String)
+
+
 # The most catalog foods read for ranking (see ranked_ids)
 MAX_RANKED = 500
 # How much longer than the query a name may be and still likely be the
@@ -99,8 +139,9 @@ def ranked_ids(
     hardly longer than the query, shortest first (an exact match, whatever
     its punctuation); then names that start with the query's words, then
     with its letters; then the catalog's order. For a Romanian name SQL
-    can only guess its start, from the name in lower case (diacritics
-    kept). A food past that cap is not ranked: it can only show among the
+    can only guess its start, from the name in lower case without Romanian
+    diacritics (fold_romanian), so "pa" finds "Pâine" among the first.
+    A food past that cap is not ranked: it can only show among the
     rest, in the catalog's order. That happens only when more than
     MAX_RANKED names start with the query (e.g. one letter), and costs the
     last of them in that order their tier.
@@ -109,7 +150,7 @@ def ranked_ids(
     text = CatalogFood.search_text
     if language == "ro":
         english_first = CatalogFood.name_ro.is_(None)
-        romanian_first = func.lower(CatalogFood.name_ro).startswith(query)
+        romanian_first = fold_romanian(CatalogFood.name_ro).startswith(query)
         rankable = or_(
             and_(english_first, text.startswith(f" {query}")),
             and_(~english_first, text.contains(f" {query}")),

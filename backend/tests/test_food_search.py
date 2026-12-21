@@ -300,6 +300,46 @@ def test_an_exact_match_past_the_cap_and_the_limit_is_found(
     assert rows(results) == [("catalog", exact)]
 
 
+# Romanian names that start with a short query only once their diacritics
+# are folded, capitals included (SQLite's lower() keeps "Ț" as it is)
+DIACRITIC_STARTS = [
+    ("pa", "Pâine albă"),
+    ("pa", "Pădure, fructe de"),
+    ("ta", "Tăiței cu ou"),
+    ("te", "Țelină rădăcină"),
+    ("te", "Ţelină, cu sedilă"),
+    ("sn", "Șnițel de pui"),
+    ("in", "Înghețată de vanilie"),
+]
+# Readable test ids: pytest escapes the diacritics
+DIACRITIC_IDS = [search_text(name_ro).strip() for _, name_ro in DIACRITIC_STARTS]
+
+
+@pytest.mark.parametrize(("q", "name_ro"), DIACRITIC_STARTS, ids=DIACRITIC_IDS)
+def test_a_romanian_name_with_diacritics_is_ranked_within_the_cap(
+    client: TestClient,
+    auth_headers: Headers,
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    q: str,
+    name_ro: str,
+) -> None:
+    # Two names that only contain the query come first in the catalog's
+    # order and fill the cap, unless the one that starts with it is read
+    # before them
+    monkeypatch.setattr("app.food_search.MAX_RANKED", 2)
+    add_catalog_foods(
+        session,
+        ("Filler a", f"Amestec {q}"),
+        ("Filler b", f"Bol de {q}"),
+        ("Target", name_ro),
+    )
+
+    results = search(client, auth_headers, q=q, language="ro", limit=1)
+
+    assert rows(results) == [("catalog", name_ro)]
+
+
 def test_catalog_ranks_by_the_name_in_the_language(
     client: TestClient, auth_headers: Headers, session: Session
 ) -> None:
