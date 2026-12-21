@@ -1051,6 +1051,12 @@ this touches the Compose `db-data` volume.
   (liveness uses `/health`) and come back on their own; the app itself (`/`)
   keeps loading. The first requests after the outage starts may still reach
   a backend, until kube-proxy updates its rules.
+- **Logs have no limit in days.** They hold no query string, barcode or
+  e-mail address (`scripts/check-log-privacy.sh`), but Nginx's access log
+  keeps the client's address. The kubelet keeps 5 files of 10 MiB per
+  container (its defaults, by size only) and drops them with the pod, so
+  `kubectl -n haki rollout restart deployment/haki-frontend` is what ends
+  them: run on a schedule, it would be the limit in days.
 - **The PostgreSQL pin is in two places:** `images:` in
   `base/kustomization.yaml` and `services.db.image` in `compose.yaml`
   (Dependabot updates only the latter). The `manifests` job fails until both
