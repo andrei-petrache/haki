@@ -55,7 +55,10 @@ with `HAKI_E2E_PROJECT=haki-e2e-<suffix>`, e.g.
 run then builds, starts and removes only its own stack and images. Test files
 are named `*.e2e.ts`, so Vitest does not pick them up.
 `HAKI_E2E_PREBUILT=<tag>` tests the `haki-*:<tag>` images already in Docker
-instead of building them.
+instead of building them. The CI job `e2e` runs the script this way, on the
+images its `docker` job built; when it fails, the traces and screenshots are
+in the run's `e2e-results` artifact for 3 days (`npx playwright show-trace
+<trace.zip>` opens a trace).
 Each file signs up its own account (`e2e/helpers.ts`); `weight-units.e2e.ts`
 checks through the API that weights shown and typed in pounds are stored in
 kilograms and never change by themselves.
