@@ -438,6 +438,8 @@ export const en = {
   'error.invalid_credentials': 'Wrong email or password.',
   'error.wrong_password': 'The password is wrong.',
   'error.invalid_reset_token': 'This link has expired or was already used.',
+  'error.invalid_verification_token': 'This link has expired or was already used.',
+  'error.verification_limit': 'Too many links sent. Try again in an hour.',
   'error.email_taken': 'An account with this email already exists.',
   'error.food_not_found': 'That food no longer exists.',
   'error.food_name_taken': 'You already have a food with this name.',
