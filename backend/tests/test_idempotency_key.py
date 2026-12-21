@@ -86,13 +86,61 @@ def test_the_same_key_with_another_body_is_a_conflict(
     path, body, model = kind
     key = str(uuid.uuid4())
     send(client, auth_headers, path, body, key)
-    changed = body | {"meal_type": "dinner"}
+    changed = body | {"eaten_on": "2026-11-15"}
 
     response = send(client, auth_headers, path, changed, key)
 
     assert response.status_code == 409
     assert response.json()["code"] == "idempotency_key_reused"
     assert count(session, model) == 1
+
+
+@pytest.mark.parametrize("field", ["food_id", "eaten_on"])
+def test_the_same_key_for_another_food_or_day_is_a_conflict(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    session: Session,
+    food_id: int,
+    field: str,
+) -> None:
+    key = str(uuid.uuid4())
+    send(client, auth_headers, "/entries", entry_body(food_id), key)
+    other_food = {
+        "name": "Rice",
+        "calories_per_100g": 130,
+        "protein_per_100g": 2.6,
+        "carbs_per_100g": 28,
+        "fat_per_100g": 0.3,
+    }
+    rice = client.post("/foods", json=other_food, headers=auth_headers).json()
+    other = {"food_id": rice["id"], "eaten_on": "2026-11-15"}
+    changed = entry_body(food_id) | {field: other[field]}
+
+    response = send(client, auth_headers, "/entries", changed, key)
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "idempotency_key_reused"
+    assert count(session, MealEntry) == 1
+
+
+def test_a_replay_after_an_edit_returns_the_edited_entry(
+    client: TestClient, auth_headers: dict[str, str], session: Session, food_id: int
+) -> None:
+    # Queued offline, its answer lost, edited after a refetch, sent again
+    key = str(uuid.uuid4())
+    first = send(client, auth_headers, "/entries", entry_body(food_id), key).json()
+    edited = client.put(
+        f"/entries/{first['id']}",
+        json={"grams": 120, "meal_type": "lunch"},
+        headers=auth_headers,
+    ).json()
+
+    again = send(client, auth_headers, "/entries", entry_body(food_id), key)
+
+    assert again.status_code == 200
+    assert again.json() == edited
+    assert (edited["grams"], edited["meal_type"]) == (120, "lunch")
+    assert count(session, MealEntry) == 1
 
 
 def test_without_a_key_nothing_changes(
