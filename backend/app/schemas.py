@@ -186,6 +186,37 @@ class TargetResponse(BaseModel):
     floor_applied: bool = False
 
 
+# The weekly training goal and its streak (app/training.py)
+
+
+class TrainingGoalIn(BaseModel):
+    """Required field: clients send null explicitly for no goal."""
+
+    weekly_goal: int | None = Field(ge=1, le=7)
+
+
+class TrainingWeek(BaseModel):
+    """The week that holds the client's today, Monday to Sunday."""
+
+    start: date
+    # What this week asks for; a raised goal starts only next Monday
+    goal: int | None
+    workouts: int
+    met: bool
+    # A pause covers a day of it, so missing the goal does not end the streak
+    paused: bool
+
+
+class TrainingGoalResponse(BaseModel):
+    # The goal the user chose last; null for none
+    weekly_goal: int | None
+    # Weeks in a row that met their goal, this one included once it does
+    streak_weeks: int
+    # The first day of the pause that is going on; null when there is none
+    paused_since: date | None
+    week: TrainingWeek
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

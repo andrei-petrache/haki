@@ -269,6 +269,57 @@ class TdeeEstimate(Base):
     )
 
 
+class TrainingGoal(Base):
+    """How many workouts a week the user aims for, from one week on until the
+    next row; null means no goal. Kept as history, one row per change, so a
+    past week is always read against the goal it had (app/training.py)."""
+
+    __tablename__ = "training_goals"
+    __table_args__ = (
+        # Its leading user_id column also serves lookups by user
+        UniqueConstraint(
+            "user_id", "from_week", name="uq_training_goals_user_id_from_week"
+        ),
+        CheckConstraint(
+            "weekly_goal BETWEEN 1 AND 7", name="ck_training_goals_weekly_goal"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # The Monday of the first week it is for
+    from_week: Mapped[date]
+    weekly_goal: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class TrainingPause(Base):
+    """Days on which the user's streak of weeks is frozen (app/training.py).
+
+    Only the days, never the reason: "ill" would be health data (GDPR
+    Art. 9), and nothing needs it."""
+
+    __tablename__ = "training_pauses"
+    __table_args__ = (
+        # Its leading user_id column also serves lookups by user
+        UniqueConstraint(
+            "user_id", "starts_on", name="uq_training_pauses_user_id_starts_on"
+        ),
+        CheckConstraint("ends_on >= starts_on", name="ck_training_pauses_ends_on"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    starts_on: Mapped[date]
+    # The last day paused; null while the pause goes on
+    ends_on: Mapped[date | None] = mapped_column(default=None)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class CatalogSource(Base):
     """Where catalog rows come from, under which licence, credited how.
 

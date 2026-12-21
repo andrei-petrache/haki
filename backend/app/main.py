@@ -30,6 +30,7 @@ from app.password_reset import router as password_reset_router
 from app.programs import router as programs_router
 from app.security import HashingBusy
 from app.summary import router as summary_router
+from app.training import router as training_router
 from app.version import API_VERSION
 from app.workouts import router as workouts_router
 
@@ -70,6 +71,7 @@ app.include_router(features_router)
 app.include_router(consent_router)
 app.include_router(dashboard_router)
 app.include_router(barcode_router)
+app.include_router(training_router)
 # Every HTTPException and every 422 answers {"detail", "code"} (app/errors.py)
 install_error_handlers(app)
 # Outermost: it also counts responses from the exception handlers below
