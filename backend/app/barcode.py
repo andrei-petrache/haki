@@ -304,9 +304,14 @@ def fetch_off(code: str) -> dict[str, Any] | None:
         raise OffUnavailable("not JSON") from error
     if not isinstance(data, dict):
         raise OffUnavailable("not an object")
-    product = data.get("product")
-    if data.get("status") != 1 or not isinstance(product, dict):
+    # API v2 answers status 1 and the product, or status 0 (with HTTP 404 for
+    # an unknown code, 200 for one it finds invalid). Any other answer says
+    # nothing about the product: it must not cost us the copy we have.
+    found, product = data.get("status"), data.get("product")
+    if type(found) is int and found == 0:  # False == 0, but is no such answer
         return None
+    if type(found) is not int or found != 1 or not isinstance(product, dict):
+        raise OffUnavailable("unexpected answer")
     return product
 
 
