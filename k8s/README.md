@@ -14,7 +14,7 @@ every environment shares, and each overlay in `overlays/` adds what differs.
 | `base/namespace.yaml` | the namespace, renamed by each overlay |
 | `base/postgres.yaml` | PostgreSQL: StatefulSet `haki-db` with a 1 GiB volume, headless Service |
 | `base/migrate-job.yaml` | Job `haki-migrate`: `alembic upgrade head`, once |
-| `base/catalog-import-job.yaml` | Job `haki-catalog-import`: loads the catalog after every full sync (a PostSync hook) |
+| `base/catalog-import-job.yaml` | Job `haki-catalog-import`: loads the catalog in every full sync, after the app (a Sync hook) |
 | `base/backend.yaml` | Deployment `haki-backend` (2 replicas), Service on port 8000 |
 | `base/frontend.yaml` | Deployment `haki-frontend` (1 replica), Service on port 8080 |
 | `base/gateway.yaml` | Gateway `haki` (HTTP, port 80) and HTTPRoute to the frontend; the Envoy proxy's settings (EnvoyProxy, ClientTrafficPolicy) |
@@ -186,8 +186,8 @@ the initial Secret, which ArgoCD no longer uses:
 The Application `haki-staging` syncs `k8s/overlays/staging` from `main` into
 `haki-staging`, in the order of the sync waves: config, database, the
 migration Job (a Sync hook: if it fails, the sync stops and the backend
-keeps its old image), backend, frontend, gateway. Old ConfigMaps are pruned
-only at the end (`PruneLast`), and a failed sync is not retried.
+keeps its old image), backend, frontend, gateway, the catalog import (also a
+Sync hook). Old ConfigMaps are pruned only at the end (`PruneLast`), and a failed sync is not retried.
 
 Automated sync is on: a commit merged to `main` that changes what the
 staging overlay renders reaches staging on its own, within about 3 minutes
@@ -472,8 +472,8 @@ refuses to merge it until it is updated, and the update reruns the
 
 `base/catalog-import-job.yaml` loads the food and exercise
 catalog from the data files in the backend image (`python -m
-app.catalog_import`). ArgoCD runs it as a PostSync hook after every full
-sync: once the migration has run and the backend is healthy. A failed import
+app.catalog_import`). ArgoCD runs it as a Sync hook in every full sync, in
+wave 4: once the migration has run and the backend is healthy. A failed import
 marks the sync as failed but does not hold back the backend; the app works
 without the catalog. It upserts under an advisory lock in one transaction,
 never deletes, and changes nothing on a second run. It writes only the
@@ -830,7 +830,26 @@ EOF
 ```
 
 Read the last run with `kubectl -n haki get jobs -l app.kubernetes.io/name=haki-backup`
-and its logs (`-c dump`, `-c erasures`). The volume is on the same machine
+and its logs (`-c dump`, `-c erasures`).
+
+**A failed backup shows, and does not block a promotion.** Once one backup
+has succeeded, a later one that fails turns the CronJob, and with it
+`haki-prod`, Degraded in ArgoCD until the next one succeeds. ArgoCD (3.5.7)
+also fails a sync on a Degraded resource, unless that resource is alone in
+the last wave with nothing after it: it is then applied and not waited for.
+So the CronJob has the last wave (5), and the catalog import is a Sync hook
+before it, not PostSync; `check-manifests.sh` keeps it so. The annotation
+`ignore-healthcheck` would not help: it hides the failure from the
+Application's health, and the sync fails all the same.
+
+One case is left: prod prunes nothing, and with `PruneLast` ArgoCD counts
+what left Git (a ConfigMap replaced by a new hash) as one more wave. A sync
+with such a leftover and a failed last backup deploys everything, import
+included, but ends as Failed, and self-heal then waits for the next
+revision. Find why the backup failed, delete the leftover (see the unused
+ConfigMaps in "Deploy new images or settings") and sync again by hand.
+
+The volume is on the same machine
 as the database: copying the files off it is go-live work (an off-site
 bucket, Andrei's account).
 
@@ -895,7 +914,8 @@ this touches the Compose `db-data` volume.
 - **Phases by hand:** kubectl does not know the order above. The manifests
   now carry it for ArgoCD as sync waves (`argocd.argoproj.io/sync-wave`:
   config -2, database -1, migrations 0 as a Sync hook, backend 1, frontend 2,
-  gateway 3); `check-manifests.sh` checks the order. kubectl ignores those
+  gateway 3, catalog import 4 as a Sync hook, prod's backup 5);
+  `check-manifests.sh` checks the order. kubectl ignores those
   annotations, so prod keeps the manual phases until ArgoCD takes it over in
   S9; staging moved to ArgoCD in S8.
 - **Rate limit through port-forward:** kubectl port-forward connects to

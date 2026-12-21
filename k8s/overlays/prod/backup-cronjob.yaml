@@ -14,8 +14,12 @@ kind: CronJob
 metadata:
   name: haki-backup
   annotations:
-    # After the app: a backup never blocks a sync
-    argocd.argoproj.io/sync-wave: "3"
+    # Last, and alone: once a backup has succeeded, a later one that fails
+    # makes ArgoCD call the CronJob Degraded, which fails a sync that still
+    # has something to do after it (a later wave, a PostSync hook). In the
+    # last wave ArgoCD applies it and is done, so a failed backup shows as
+    # Degraded and blocks no promotion (k8s/README.md, "Nightly backups")
+    argocd.argoproj.io/sync-wave: "5"
   labels:
     app.kubernetes.io/name: haki-backup
     app.kubernetes.io/component: backup

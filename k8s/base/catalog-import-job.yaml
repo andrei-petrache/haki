@@ -9,11 +9,13 @@ kind: Job
 metadata:
   name: haki-catalog-import
   annotations:
-    # ArgoCD: after every full sync, once the migration has run (Sync, wave 0)
-    # and the backend is healthy. A failed import marks the sync as failed
-    # but does not hold back the backend: the app works without the catalog.
-    argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/sync-wave: "0"
+    # ArgoCD: in every full sync, once the migration has run (wave 0) and
+    # the app and the gateway are healthy (waves 1 to 3). A failed import
+    # marks the sync as failed but does not hold back the backend: the app
+    # works without the catalog. A Sync hook, not PostSync: prod's nightly
+    # backup must come last (k8s/overlays/prod/backup-cronjob.yaml).
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "4"
     # The previous run (and its logs) stays until the next sync replaces it
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
   labels:

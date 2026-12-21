@@ -68,8 +68,8 @@ What follows from it:
   writes nothing. About 100 MB covers any size above, with no change to the
   Job's limit.
 - **Re-runs cost a full read.** An unchanged re-run still reads and compares
-  every row, now about 2 s for 50,000 foods. With the PostSync hook running
-  after every staging sync, that is acceptable. If it grows, the import can
+  every row, now about 2 s for 50,000 foods. With the import running
+  in every staging sync, that is acceptable. If it grows, the import can
   store a checksum of each file and skip a file that has not changed.
 - **The image grows by the data files.** About 6.5 MB of JSON is small next
   to the Python runtime. Open Food Facts over 50,000 rows would be a reason
