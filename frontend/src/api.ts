@@ -377,6 +377,13 @@ export function deleteMealEntry(token: string, entry: Pick<MealEntry, 'id' | 'qu
   return request<void>(path, { method: 'DELETE' }, token)
 }
 
+/** A logged food's new amount and meal (PUT): its food and day stay. */
+export type MealEntryUpdate = { grams: number; meal_type: MealType }
+
+export function updateEntry(token: string, id: number, change: MealEntryUpdate): Promise<MealEntry> {
+  return request<MealEntry>(`/entries/${id}`, json('PUT', change), token)
+}
+
 export function deleteEntry(token: string, id: number): Promise<void> {
   return request<void>(`/entries/${id}`, { method: 'DELETE' }, token)
 }

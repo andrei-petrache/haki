@@ -7,13 +7,15 @@ import {
   createQuickEntry,
   deleteMealEntry,
   entryKey,
+  updateEntry,
   describeError,
   fetchEntries,
   fetchFoods,
   fetchRecentFoods,
   fetchSummary,
 } from './api'
-import type { DailySummary, Food, MealEntry, MealEntryInput, MealType, QuickEntryInput } from './api'
+import type { DailySummary, Food, MealEntry, MealEntryInput, MealEntryUpdate, MealType, QuickEntryInput } from './api'
+import EntryEdit from './EntryEdit'
 import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour } from './logging'
@@ -363,7 +365,11 @@ function EntryList({
   data,
   openMeal,
   deletingKey,
+  editingKey,
+  foods,
   onOpen,
+  onEdit,
+  onSave,
   onDelete,
   onCopied,
 }: {
@@ -373,7 +379,13 @@ function EntryList({
   // The meal shown in full, the one new entries go to
   openMeal: MealType
   deletingKey: string | null
+  // The food entry whose amount and meal are being changed, in place
+  editingKey: string | null
+  // The user's foods, for an entry's kcal per 100 g (null: not loaded yet)
+  foods: Food[] | null
   onOpen: (meal: MealType) => void
+  onEdit: (entry: MealEntry | null) => void
+  onSave: (entry: MealEntry & { grams: number }, change: MealEntryUpdate) => Promise<void>
   onDelete: (entry: MealEntry) => void
   onCopied: (message: string) => void
 }) {
@@ -394,6 +406,7 @@ function EntryList({
             <button
               key={meal}
               type="button"
+              id={`meal-line-${meal}`}
               className="card meal-line"
               aria-expanded={false}
               aria-label={t('today.openMeal', { meal: t(MEAL_LABELS[meal]) })}
@@ -435,26 +448,66 @@ function EntryList({
               </button>
             )}
             <ul className="rows">
-              {entries.map((entry) => (
-                <li key={entryKey(entry)}>
-                  <span className="grow">
-                    {entryName(entry, locale)}{' '}
-                    <span className="muted">
-                      {entry.grams === null ? t('quick.label') : `${formatDecimal(entry.grams)} g`}
-                    </span>
-                  </span>
-                  <span>{formatKcal(entry.calories)} kcal</span>
-                  <button
-                    type="button"
-                    className="icon"
-                    aria-label={t('today.deleteEntry', { food: entryName(entry, locale) })}
-                    disabled={deletingKey === entryKey(entry)}
-                    onClick={() => onDelete(entry)}
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
+              {entries.map((entry) => {
+                const name = entryName(entry, locale)
+                const grams = entry.grams
+                const editing = editingKey === entryKey(entry)
+                const label = (
+                  <>
+                    {name}{' '}
+                    <span className="muted">{grams === null ? t('quick.label') : `${formatDecimal(grams)} g`}</span>
+                  </>
+                )
+                return (
+                  <li key={entryKey(entry)}>
+                    {/* A food entry opens to change its grams and meal; a quick
+                        one has no grams (deleting and adding it again does) */}
+                    {grams === null ? (
+                      <span className="grow">{label}</span>
+                    ) : (
+                      <button
+                        id={`entry-open-${entryKey(entry)}`}
+                        type="button"
+                        className="grow entry-open"
+                        aria-expanded={editing}
+                        aria-controls={editing ? `entry-edit-${entryKey(entry)}` : undefined}
+                        // The visible text, after the verb: voice control finds it by what it shows
+                        aria-label={`${t('edit.open', { food: name })} ${formatDecimal(grams)} g`}
+                        onClick={() => onEdit(editing ? null : entry)}
+                      >
+                        {label}
+                      </button>
+                    )}
+                    {/* Right after the name, so Tab goes there next; CSS puts
+                        it under the row */}
+                    {editing && grams !== null && (
+                      <EntryEdit
+                        id={`entry-edit-${entryKey(entry)}`}
+                        entry={{ ...entry, grams }}
+                        name={name}
+                        per100g={foods?.find((food) => food.id === entry.food_id)?.calories_per_100g}
+                        onSave={(change) => onSave({ ...entry, grams }, change)}
+                        onCancel={() => {
+                          onEdit(null)
+                          // Back to the name it opened from, not the page's top
+                          const key = entryKey(entry)
+                          requestAnimationFrame(() => document.getElementById(`entry-open-${key}`)?.focus())
+                        }}
+                      />
+                    )}
+                    <span>{formatKcal(entry.calories)} kcal</span>
+                    <button
+                      type="button"
+                      className="icon"
+                      aria-label={t('today.deleteEntry', { food: entryName(entry, locale) })}
+                      disabled={deletingKey === entryKey(entry)}
+                      onClick={() => onDelete(entry)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           </section>
         )
@@ -483,6 +536,17 @@ export default function TodayPage({
   const [data, setData] = useState<DayData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [deletingKey, setDeletingKey] = useState<string | null>(null)
+  const [editingKey, setEditingKey] = useState<string | null>(null)
+  // What gets focus once the day has loaded again, after a change is saved
+  const focusAfterLoad = useRef<string | null>(null)
+  useEffect(() => {
+    const id = focusAfterLoad.current
+    if (!id) return
+    const target = document.getElementById(id)
+    if (!target) return
+    focusAfterLoad.current = null
+    target.focus()
+  }, [data])
   // What the last copy did; cleared when the shown day changes
   const [notice, setNotice] = useState<string | null>(null)
   // The meal new entries go to, and the one shown in full
@@ -664,6 +728,37 @@ export default function TodayPage({
     }
   }
 
+  /**
+   * Change a food entry's grams and meal. The message offers Undo, which
+   * puts back the amount and meal it had. Errors are the form's to say.
+   */
+  async function handleSave(entry: MealEntry & { grams: number }, change: MealEntryUpdate) {
+    await updateEntry(token, entry.id, change)
+    // Not the page's top: the same name, or the meal it moved to
+    focusAfterLoad.current =
+      change.meal_type === entry.meal_type ? `entry-open-${entryKey(entry)}` : `meal-line-${change.meal_type}`
+    setEditingKey(null)
+    reload()
+    setToast({
+      id: Date.now(),
+      text: t('edit.saved', {
+        food: entryName(entry, locale),
+        grams: formatDecimal(change.grams),
+        meal: t(MEAL_LABELS[change.meal_type]),
+      }),
+      undo: async () => {
+        try {
+          await updateEntry(token, entry.id, { grams: entry.grams, meal_type: entry.meal_type })
+        } catch (err) {
+          // Not reloaded: a reload would clear the error at once
+          setError(describeError(err))
+          return
+        }
+        reload()
+      },
+    })
+  }
+
   // Data still showing the previous day counts as not loaded yet
   const current = data?.summary.eaten_on === day ? data : null
 
@@ -683,6 +778,8 @@ export default function TodayPage({
             day={day}
             onChange={(next) => {
               setNotice(null)
+              setEditingKey(null)
+              focusAfterLoad.current = null
               setDay(next)
             }}
           />
@@ -736,9 +833,19 @@ export default function TodayPage({
           day={day}
           data={current}
           openMeal={meal}
-          onOpen={setMeal}
+          foods={foods}
+          onOpen={(next) => {
+            setEditingKey(null)
+            setMeal(next)
+          }}
           deletingKey={deletingKey}
-          onDelete={(entry) => void handleDelete(entry)}
+          editingKey={editingKey}
+          onEdit={(entry) => setEditingKey(entry ? entryKey(entry) : null)}
+          onSave={handleSave}
+          onDelete={(entry) => {
+            if (editingKey === entryKey(entry)) setEditingKey(null)
+            void handleDelete(entry)
+          }}
           onCopied={(message) => {
             setNotice(message)
             // The shown day changes when copied onto it; recents either way
