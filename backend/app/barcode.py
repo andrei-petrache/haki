@@ -10,10 +10,11 @@ and published as it is on request (ODbL share-alike). Only products found
 are stored; a code Open Food Facts lacks is remembered for a day in memory,
 so made-up codes cannot grow the table.
 
-The call to Open Food Facts goes to one fixed host, with no redirects, a 5 s
-timeout per read, 5 s for the body to arrive (read_body says what that does
-not bound) and at most 512 KB read; the path holds only digits. Calls are
-capped per pod (OFF_REQUESTS_PER_MINUTE, 45 by default: Open Food Facts
+The call to Open Food Facts goes to one fixed host, with no redirects, 5 s
+for the whole answer to arrive (fetch_off says what that does not bound) and
+at most 512 KB read; the path holds only digits.
+
+Calls are capped per pod (OFF_REQUESTS_PER_MINUTE, 45 by default: Open Food Facts
 allows 100 a minute per address, and the pods share one), and lookups per
 user and pod (30 a minute). Both caps live in memory: with N pods they
 allow N times as much, still a fixed bound. At most 8 calls run at once per
@@ -29,14 +30,18 @@ record it with each lookup, as they record every path.
 """
 
 import http.client
+import io
 import json
 import math
+import socket
+import ssl
 import threading
 import time
 import urllib.error
 import urllib.request
 from collections import OrderedDict, deque
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -59,8 +64,8 @@ FIELDS = (
 )
 # Names the app and its version, never a person or an address
 USER_AGENT = f"Haki/{API_VERSION} (open-source nutrition app)"
-# Each socket operation (connect, one read) times out after TIMEOUT_SECONDS;
-# the body must have arrived DEADLINE_SECONDS after the call began
+# Connecting times out after TIMEOUT_SECONDS; the whole answer, headers and
+# body, must have arrived DEADLINE_SECONDS after the call began
 TIMEOUT_SECONDS = 5
 DEADLINE_SECONDS = 5
 CHUNK_BYTES = 64 * 1024
@@ -188,23 +193,73 @@ class NoRedirects(urllib.request.HTTPRedirectHandler):
         return None
 
 
-opener = urllib.request.build_opener(NoRedirects)
+class DeadlineReader(io.RawIOBase):
+    """A socket's stream whose every read gets only the time left.
+
+    A socket timeout alone bounds each read, not their sum: a server sending
+    a byte every few seconds would hold the request's thread, and its slot,
+    for as long as it likes."""
+
+    def __init__(self, sock: socket.socket, stream: io.RawIOBase, deadline: float):
+        self.sock = sock
+        self.stream = stream
+        self.deadline = deadline
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int | None:
+        left = self.deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError
+        self.sock.settimeout(left)
+        return self.stream.readinto(buffer)
+
+    def close(self) -> None:
+        self.stream.close()
+        super().close()
 
 
-def read_body(response: http.client.HTTPResponse, deadline: float) -> bytes:
-    """The body, a chunk at a time, given up past `deadline` or the size cap.
+class DeadlineResponse(http.client.HTTPResponse):
+    """A response read through DeadlineReader from its status line on."""
 
-    The socket timeout bounds each read, not the call: a server sending a
-    byte every few seconds would hold the request's thread indefinitely.
-    The deadline is checked before each read, so one read may overrun it
-    by up to TIMEOUT_SECONDS. Not bounded by it: the DNS lookup (it takes no
-    timeout) and a server dripping its status line or headers, which are
-    read before the response reaches us (each read there still times out)."""
+    def __init__(self, sock: socket.socket, *args: Any, deadline: float, **kwargs: Any):
+        super().__init__(sock, *args, **kwargs)
+        self.fp = io.BufferedReader(DeadlineReader(sock, self.fp.detach(), deadline))
+
+
+def with_deadline(
+    connection: type[http.client.HTTPConnection], host: str, **options: Any
+) -> http.client.HTTPConnection:
+    made = connection(host, **options)
+    deadline = time.monotonic() + DEADLINE_SECONDS
+    made.response_class = partial(DeadlineResponse, deadline=deadline)
+    return made
+
+
+class DeadlineHTTP(urllib.request.HTTPHandler):
+    def http_open(self, request: urllib.request.Request) -> Any:
+        return self.do_open(partial(with_deadline, http.client.HTTPConnection), request)
+
+
+class DeadlineHTTPS(urllib.request.HTTPSHandler):
+    def __init__(self) -> None:
+        self.tls = ssl.create_default_context()  # verifies certificate and name
+        super().__init__(context=self.tls)
+
+    def https_open(self, request: urllib.request.Request) -> Any:
+        connection = partial(with_deadline, http.client.HTTPSConnection)
+        return self.do_open(connection, request, context=self.tls)
+
+
+opener = urllib.request.build_opener(NoRedirects, DeadlineHTTP, DeadlineHTTPS)
+
+
+def read_body(response: http.client.HTTPResponse) -> bytes:
+    """The body, a chunk at a time, given up past the size cap."""
     chunks: list[bytes] = []
     size = 0
     while True:
-        if time.monotonic() > deadline:
-            raise OffUnavailable("too slow")
         chunk = response.read1(CHUNK_BYTES)
         if not chunk:
             break
@@ -219,23 +274,26 @@ def read_body(response: http.client.HTTPResponse, deadline: float) -> bytes:
 
 def fetch_off(code: str) -> dict[str, Any] | None:
     """The product's JSON from Open Food Facts, or None if it has none.
-    `code` holds digits only (normalize), so the URL can name nothing else."""
+    `code` holds digits only (normalize), so the URL can name nothing else.
+
+    Its thread is held for DEADLINE_SECONDS at most once connected, however
+    slowly the answer drips in. That does not bound connecting itself."""
     url = f"{OFF_HOST}/api/v2/product/{code}?fields={FIELDS}"
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    deadline = time.monotonic() + DEADLINE_SECONDS
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-            body = read_body(response, deadline)
+            body = read_body(response)
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
         raise OffUnavailable(f"HTTP {error.code}") from error
+    except TimeoutError as error:
+        raise OffUnavailable("too slow") from error
     # A garbled status line, an overlong header or a body cut short raise
     # http.client's HTTPException, which is no OSError
     except (
         urllib.error.URLError,
         http.client.HTTPException,
-        TimeoutError,
         OSError,
     ) as error:
         raise OffUnavailable(type(error).__name__) from error
