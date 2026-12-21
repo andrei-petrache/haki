@@ -41,7 +41,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import Session
 
-from app.catalog_search import search_text
+from app.catalog_search import search_text, separated_search_text
 from app.db_config import DatabaseSettings
 from app.models import CatalogExercise, CatalogFood, CatalogSource
 from app.schemas import MAX_CALORIES_PER_100G
@@ -85,10 +85,14 @@ class Named(Strict):
     name: Name
     name_ro: Name | None = None
 
+    def searched_by(self) -> str:
+        """The text the item's row is searched by."""
+        return search_text(self.name, self.name_ro)
+
     @model_validator(mode="after")
     def search_text_fits(self) -> Named:
         # Normalizing can lengthen a name (a ligature becomes two letters)
-        length = len(search_text(self.name, self.name_ro))
+        length = len(self.searched_by())
         if length > SEARCH_TEXT_MAX:
             raise ValueError(
                 f"{self.ref}: search text of {length} characters, "
@@ -124,6 +128,9 @@ class FoodData(Named):
 
 
 class ExerciseData(Named):
+    # Other names people search it by, in either language. Stored only as a
+    # part of search_text: they find the exercise and are never shown
+    synonyms: list[Name] = Field(default=[], max_length=15)
     category: Label | None = None
     equipment: Label | None = None
     level: Label | None = None
@@ -132,6 +139,9 @@ class ExerciseData(Named):
     primary_muscles: list[Label] = Field(max_length=20)
     secondary_muscles: list[Label] = Field(max_length=20)
     image_refs: list[Ref] = Field(max_length=10)
+
+    def searched_by(self) -> str:
+        return separated_search_text(self.name, self.name_ro, *self.synonyms)
 
 
 def refs_are_unique(items: Sequence[FoodData | ExerciseData]) -> None:
@@ -398,8 +408,8 @@ def assign_changes(row: Any, values: dict[str, Any]) -> bool:
 
 def item_values(item: FoodData | ExerciseData) -> dict[str, Any]:
     """The columns an item fills, besides its source and ref."""
-    values = item.model_dump(exclude={"ref", "source_description"})
-    values["search_text"] = search_text(item.name, item.name_ro)
+    values = item.model_dump(exclude={"ref", "source_description", "synonyms"})
+    values["search_text"] = item.searched_by()
     return values
 
 

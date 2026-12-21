@@ -22,7 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import CurrentUser, SessionDep
-from app.catalog_search import query_words
+from app.catalog_search import NAME_SEPARATOR, query_words
 from app.errors import ApiError, ErrorCode
 from app.models import CatalogExercise, CatalogFood, CatalogSource
 from app.schemas import (
@@ -83,6 +83,26 @@ def search_order[M: (CatalogFood, CatalogExercise)](
         starts_a_word = model.search_text.contains(f" {words[0]}")
         order.insert(0, case((starts_a_word, 0), else_=1))
     return order
+
+
+def exercise_name_tier(words: list[str]) -> ColumnElement[int]:
+    """How well an exercise's names match the query, best first: one of them
+    is the query; one starts with its words; one starts with its letters;
+    the words are only somewhere in them.
+
+    Its names are the English and the Romanian one and its synonyms, set
+    apart in search_text (see separated_search_text). A general word is a
+    synonym of the exercise it should find first: "squat" finds "Barbell
+    Squat" before the twenty others that hold the word.
+    """
+    start = f"{NAME_SEPARATOR} {' '.join(words)}"
+    text = CatalogExercise.search_text
+    return case(
+        (text.contains(f"{start} {NAME_SEPARATOR}"), 0),
+        (text.contains(f"{start} "), 1),
+        (text.contains(start), 2),
+        else_=3,
+    )
 
 
 def get_catalog_item[M: (CatalogFood, CatalogExercise)](
@@ -148,11 +168,15 @@ def search_exercises(
     limit: LimitQuery = 20,
     offset: OffsetQuery = 0,
 ) -> list[CatalogExercise]:
-    """Search the catalog's exercises by name, and by primary muscle if given.
+    """Search the catalog's exercises by name or synonym, and by primary
+    muscle if given: the best matching names first (exercise_name_tier).
 
     An empty query lists them all.
     """
     query = search_query(CatalogExercise, q, language)
+    if words := query_words(q)[:MAX_QUERY_WORDS]:
+        order = search_order(CatalogExercise, words, language)
+        query = query.order_by(None).order_by(exercise_name_tier(words), *order)
     if muscle is not None:
         query = query.where(works_muscle(session, muscle))
     return list(session.scalars(query.limit(limit).offset(offset)))
