@@ -1,6 +1,6 @@
 # Nightly backup of prod's database: a custom-format pg_dump, then the
 # erasure log exported next to it (newer than the dump, so a restore can
-# erase again what was erased after it), then files older than 30 days
+# erase again what was erased after it), then files 29 days old or more
 # deleted (the retention of 12 November). Prod only. Files are 0600. Any
 # step that fails fails the Job (sh -e, backoffLimit 1): the failed Job
 # stays listed with its logs (failedJobsHistoryLimit) until prod is
@@ -128,7 +128,9 @@ spec:
           containers:
             # 2. The erasure log, after the dump and with its timestamp, by
             #    the backend's own code (the migration's image, as the catalog
-            #    import); 3. the retention: files older than 30 days go
+            #    import); 3. the retention: files 29 days old or more go (find
+            #    counts whole days, so +28 is "29 or more"). Not 30: what stays
+            #    must still be under 30 when the next night's run comes
             - name: erasures
               image: haki-migrate
               imagePullPolicy: IfNotPresent
@@ -140,7 +142,7 @@ spec:
                   ts="$(cat /backups/.last)"
                   python -m app.erasures export "/backups/erasures-$ts.jsonl"
                   find /backups -maxdepth 1 -type f \
-                    \( -name 'haki-*.dump' -o -name 'erasures-*.jsonl' \) -mtime +30 -print -delete
+                    \( -name 'haki-*.dump' -o -name 'erasures-*.jsonl' \) -mtime +28 -print -delete
                   ls -l /backups
               env: *db-env
               volumeMounts:
