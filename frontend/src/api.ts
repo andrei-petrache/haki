@@ -39,6 +39,9 @@ export type Food = FoodInput & {
   // The catalog's names of the food it was copied from (null: typed by hand)
   catalog_name?: string | null
   catalog_name_ro?: string | null
+  // Haki's own estimates, not measured: a copy keeps it while its four
+  // values still equal the catalog's (a rename keeps it, an edit clears it)
+  estimated?: boolean
 }
 
 export type LastLogged = { grams: number; meal_type: MealType; eaten_on: string }
@@ -70,6 +73,8 @@ export type MealEntry = Nutrients & {
   // The catalog's names of the entry's food, as on Food (null: none)
   catalog_name?: string | null
   catalog_name_ro?: string | null
+  // Follows its food's (Food.estimated); false for a quick entry
+  estimated?: boolean
 }
 
 /** A one-off entry without a food: calories, and optionally a name and macros. */
@@ -663,6 +668,7 @@ export type FoodSearchResult =
       catalog_food_id: number | null
       catalog_name?: string | null
       catalog_name_ro?: string | null
+      estimated?: boolean
     })
   | (Per100g & {
       origin: 'catalog'
@@ -671,6 +677,8 @@ export type FoodSearchResult =
       // Already in the language asked for
       name: string
       source_key: string
+      // From a source of Haki's own estimates
+      estimated?: boolean
     })
 
 /**

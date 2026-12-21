@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { EstimateTag } from './Estimate'
 import {
   MEAL_TYPES,
   copyMeal,
@@ -457,6 +458,12 @@ function EntryList({
                   <>
                     {name}{' '}
                     <span className="muted">{grams === null ? t('quick.label') : `${formatDecimal(grams)} g`}</span>
+                    {entry.estimated && (
+                      <>
+                        {' '}
+                        <EstimateTag />
+                      </>
+                    )}
                   </>
                 )
                 return (
@@ -473,7 +480,10 @@ function EntryList({
                         aria-expanded={editing}
                         aria-controls={editing ? `entry-edit-${entryKey(entry)}` : undefined}
                         // The visible text, after the verb: voice control finds it by what it shows
-                        aria-label={`${t('edit.open', { food: name })} ${formatDecimal(grams)} g`}
+                        aria-label={[
+                          `${t('edit.open', { food: name })} ${formatDecimal(grams)} g`,
+                          ...(entry.estimated ? [t('estimate.tag')] : []),
+                        ].join(', ')}
                         onClick={() => onEdit(editing ? null : entry)}
                       >
                         {label}
