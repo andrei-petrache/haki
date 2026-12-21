@@ -11,6 +11,7 @@ Two backends, chosen by settings.mail_backend:
 import logging
 import smtplib
 import ssl
+from collections.abc import Callable
 from email.message import EmailMessage
 
 from app.config import settings
@@ -43,6 +44,20 @@ def send(message: EmailMessage) -> None:
         if host not in LOCAL_HOSTS:
             smtp.starttls(context=ssl.create_default_context())
         smtp.send_message(message)
+
+
+def deliver[**P](job: Callable[P, None], *args: P.args, **kwargs: P.kwargs) -> None:
+    """Run `job`, which sends an e-mail, as a background task: after the
+    response, so neither a slow nor a broken mail server shows in it.
+
+    Whatever goes wrong is only logged, by the error's type: its text can
+    hold the address. A mail lost because the process was killed meanwhile is
+    gone; the user asks again (a normal stop waits for running tasks).
+    """
+    try:
+        job(*args, **kwargs)
+    except Exception as exc:
+        logger.error("An e-mail was not sent: %s", type(exc).__name__)
 
 
 def send_password_reset(to: str, link: str) -> None:
