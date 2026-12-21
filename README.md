@@ -194,3 +194,16 @@ pytest -m integration -v
 
 Alembic reads `DATABASE_URL`; the prefix on that one command points it at
 `haki_test`. To start over: `docker compose exec db sh -c 'dropdb -U "$POSTGRES_USER" haki_test'`.
+
+## License
+
+Haki's own code and docs are under the [MIT License](LICENSE): you may use,
+change, share and sell them, as long as you keep the copyright and license
+notice. They come without any warranty.
+
+Other material keeps its own terms:
+
+- catalog data in `backend/app/catalog_data/`: the source and license are
+  named inside each file (CC0-1.0 or the Unlicense);
+- the bundled fonts, Inter and Space Grotesk: SIL Open Font License 1.1;
+- the libraries: their own licenses.
