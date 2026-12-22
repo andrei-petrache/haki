@@ -112,7 +112,8 @@ needs no `imagePullSecret`. They contain no secrets: configuration comes only
 from environment variables at runtime.
 
 Tags: the full commit SHA (never changes; deploy this, or better, its digest)
-and `main` (moves to the newest commit on `main`). There is no `latest`. The
+and `main` (moves only when the published commit is still the newest on
+`main`). There is no `latest`. The
 `publish` job's summary lists each image's digest.
 
 ```bash
