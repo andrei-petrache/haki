@@ -44,7 +44,7 @@ test('change the password: checked here first, then by the server', async () => 
   await form.getByLabel('New password again').fill('a-new-secret-1')
   await form.getByRole('button', { name: 'Change password' }).click()
   await expect(form).toContainText('The current password is wrong.')
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: `${SHOTS}/25-change-password-phone.png`, fullPage: true })
 

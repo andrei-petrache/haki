@@ -113,7 +113,7 @@ test('logging out during the setup: back in, the account goes straight to Today'
   await expect(fresh.locator('section.onboarding')).toContainText('Step 1 of 4')
 
   // On a phone Log out lives in Profile, out of reach now: the header has it
-  await fresh.getByRole('button', { name: 'Log out' }).click()
+  await fresh.getByRole('button', { name: 'Log out', exact: true }).click()
   await fresh.getByLabel('Email').fill(email)
   await fresh.getByLabel('Password').fill(password)
   const loggedIn = fresh.getByPlaceholder('Search a food')
