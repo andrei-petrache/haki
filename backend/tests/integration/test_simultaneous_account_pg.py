@@ -1,10 +1,12 @@
-"""Requests about one account at the same moment: its password.
+"""Requests about one account at the same moment: its password, its settings
+and its deletion.
 
 Each request commits on its own connection, as in production; the fixture
 `db`, one transaction for everything, cannot show two of them meeting. The
 account is deleted afterwards, and its rows go with it.
 """
 
+import time
 from collections import Counter
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -14,13 +16,15 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import Engine, delete, select
+from sqlalchemy import Engine, delete, func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.body import server_today
 from app.config import settings
+from app.consent import CURRENT_VERSIONS
 from app.db import get_session
 from app.main import app
-from app.models import User
+from app.models import Erasure, User
 from app.security import create_reset_token, password_stamp
 from tests.conftest import register_and_login
 
@@ -28,6 +32,8 @@ pytestmark = pytest.mark.integration
 
 EMAIL = "simultaneous-account@example.com"
 PASSWORD = "correct-horse-battery"
+CONSENT = "/auth/me/consents/health_data"
+VERSION = CURRENT_VERSIONS["health_data"]
 ROUNDS = 5
 
 Send = Callable[[], Response]
@@ -61,6 +67,9 @@ class Api:
         body = {"token": token, "new_password": new}
         return self.client.post("/auth/password-reset/confirm", json=body)
 
+    def delete_account(self, password: str = PASSWORD) -> Response:
+        return self("DELETE", "/auth/me", {"password": password})
+
     def login(self, password: str) -> int:
         body = {"email": EMAIL, "password": password}
         return self.client.post("/auth/login", json=body).status_code
@@ -74,6 +83,7 @@ class Api:
 @pytest.fixture
 def api(pg_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[Api]:
     monkeypatch.setattr(settings, "password_reset_enabled", True)
+    monkeypatch.setattr(settings, "body_weight_enabled", True)
     sessions = sessionmaker(bind=pg_engine, expire_on_commit=False)
 
     def get_committing_session() -> Iterator[Session]:
@@ -81,14 +91,19 @@ def api(pg_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[Api]:
             yield session
 
     app.dependency_overrides[get_session] = get_committing_session
+    created: Api | None = None
     try:
         # A failure is the 500 a client would get, not an exception here
         with TestClient(app, raise_server_exceptions=False) as client:
-            yield Api(client, sessions)
+            created = Api(client, sessions)
+            yield created
     finally:
         app.dependency_overrides.clear()
         with sessions.begin() as session:
             session.execute(delete(User).where(User.email == EMAIL))
+            if created is not None:
+                mine = Erasure.user_id == created.user_id
+                session.execute(delete(Erasure).where(mine))
 
 
 def at_once(*sends: Send) -> list[Response]:
@@ -108,6 +123,26 @@ def codes(answers: list[Response]) -> Counter[str]:
     return Counter(
         "ok" if answer.is_success else answer.json()["code"] for answer in answers
     )
+
+
+def erasures(api: Api) -> int:
+    query = select(func.count()).select_from(Erasure)
+    with api.sessions() as session:
+        return session.scalars(query.where(Erasure.user_id == api.user_id)).one()
+
+
+def wait_for_a_blocked_request(api: Api) -> None:
+    """Until a request waits for a row that another transaction holds."""
+    waiting = text(
+        "SELECT count(*) FROM pg_stat_activity"
+        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    for _ in range(500):
+        with api.sessions() as session:
+            if session.scalar(waiting):
+                return
+        time.sleep(0.01)
+    raise AssertionError("no request waited for the lock")
 
 
 def check_only_one_won(api: Api, passwords: list[str], answers: list[Response]) -> None:
@@ -149,3 +184,47 @@ def test_a_reset_and_a_password_change_at_once(api: Api, round_: int) -> None:
 
     assert codes(answers)["ok"] == 1
     check_only_one_won(api, passwords, answers)
+
+
+def test_deleting_the_account_twice_at_once(api: Api) -> None:
+    answers = at_once(*[api.delete_account] * 4)
+
+    # Signed out, which is what the other device now is
+    assert codes(answers) == {"ok": 1, "invalid_token": 3}
+    assert erasures(api) == 1
+
+
+@pytest.mark.parametrize("round_", range(ROUNDS))
+def test_deleting_the_account_while_its_password_changes(api: Api, round_: int) -> None:
+    changed, deleted = at_once(
+        lambda: api.change_password("changed-in-settings"), api.delete_account
+    )
+
+    # Whichever came first ended the other one's session
+    assert codes([changed, deleted]) == {"ok": 1, "invalid_token": 1}
+    assert erasures(api) == (1 if deleted.is_success else 0)
+    assert api.login("changed-in-settings") == (200 if changed.is_success else 401)
+
+
+WRITES: dict[str, tuple[str, str, Any]] = {
+    "language": ("PUT", "/auth/me", {"language": "ro"}),
+    "target": ("PUT", "/auth/me/target", {"daily_calorie_target": 2000}),
+    "consent": ("PUT", CONSENT, {"version": VERSION, "locale": "en"}),
+    "withdrawal": ("DELETE", CONSENT, None),
+    "weight": ("PUT", f"/weights/{server_today()}", {"weight_kg": 80}),
+}
+
+
+@pytest.mark.parametrize("write", WRITES)
+def test_writing_while_the_account_is_deleted(api: Api, write: str) -> None:
+    with ThreadPoolExecutor(max_workers=1) as pool, api.sessions() as deletion:
+        deletion.execute(delete(User).where(User.id == api.user_id))
+
+        # Let in, since the deletion is not committed; then it waits for it
+        answer = pool.submit(api, *WRITES[write])
+        wait_for_a_blocked_request(api)
+        deletion.commit()
+
+    # Signed out, as the next request would be
+    assert answer.result().status_code == 401
+    assert answer.result().json()["code"] == "invalid_token"

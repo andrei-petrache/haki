@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.auth import CurrentUser, SessionDep
+from app.auth import CurrentUser, SessionDep, unauthorized
 from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.models import BodyWeight, Consent, Erasure, TdeeEstimate, User
@@ -88,10 +88,12 @@ def lock_user(session: Session, user: User, *, share: bool) -> None:
     consent, FOR UPDATE to withdraw one or to change the row itself (no-ops
     on SQLite). `user` is read again under the lock: it was loaded before
     waiting for it, and SQLAlchemy does not write a value it believes is
-    already there."""
+    already there. 401 if the account was deleted since the token was
+    checked."""
     query = select(User).where(User.id == user.id).with_for_update(read=share)
     # scalar, not execute: the values are only set once the row is fetched
-    session.scalar(query.execution_options(populate_existing=True))
+    if session.scalar(query.execution_options(populate_existing=True)) is None:
+        raise unauthorized(ErrorCode.INVALID_TOKEN)
 
 
 def require_consent(
