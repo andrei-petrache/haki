@@ -12,6 +12,7 @@ from app.barcode import credit, find_product, normalize, off_code
 from app.body import server_today
 from app.config import settings
 from app.errors import ApiError, ErrorCode
+from app.locks import lock_account
 from app.models import CatalogFood, Food, MealEntry, User
 from app.schemas import (
     CatalogFoodCopyIn,
@@ -383,13 +384,15 @@ def update_food(
     left out stays as it is, null removes it (gtin_to_keep)."""
     food = get_own_food(session, current_user, food_id)
     off_gtin = gtin_to_keep(session, current_user, data, food.off_gtin)
+    # Only now: a barcode lookup may take seconds, and nobody waits for it
+    lock_account(session, current_user)
     # Again: the food may have been deleted during a lookup
     food = get_own_food(session, current_user, food_id)
     food.off_gtin = off_gtin
     for field, value in data.model_dump(exclude={"barcode"}).items():
         setattr(food, field, value)
+    # No refresh after it: the row may be deleted as soon as it is committed
     commit_or_conflict(session, ErrorCode.FOOD_NAME_TAKEN)
-    session.refresh(food)
     return food_response(session, current_user, food)
 
 
@@ -398,6 +401,9 @@ def delete_food(
     food_id: IdPath, current_user: CurrentUser, session: SessionDep
 ) -> Response:
     """Delete one of the current user's foods, unless meal entries use it."""
+    # An entry being logged with it either commits first (409 here), or finds
+    # it gone (404 there)
+    lock_account(session, current_user)
     food = get_own_food(session, current_user, food_id)
     session.delete(food)
     # meal_entries.food_id is ON DELETE RESTRICT, so the database refuses
@@ -411,6 +417,7 @@ def mark_favourite(
 ) -> FoodResponse:
     """Mark one of the current user's foods as a favourite. Idempotent: a
     favourite stays one, with the time it was first marked."""
+    lock_account(session, current_user)
     food = get_own_food(session, current_user, food_id)
     if food.favourited_at is None:
         food.favourited_at = datetime.now(UTC)
@@ -423,6 +430,7 @@ def unmark_favourite(
     food_id: IdPath, current_user: CurrentUser, session: SessionDep
 ) -> Response:
     """Stop one of the current user's foods being a favourite. Idempotent."""
+    lock_account(session, current_user)
     food = get_own_food(session, current_user, food_id)
     if food.favourited_at is not None:
         food.favourited_at = None

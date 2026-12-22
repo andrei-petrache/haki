@@ -11,6 +11,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
 from app.foods import credit_for, get_own_food, is_estimated
+from app.locks import lock_account
 from app.models import MEAL_TYPES, Food, MealEntry, QuickEntry, User
 from app.schemas import (
     IdPath,
@@ -125,8 +126,8 @@ def check_room(session: Session, user: User, day: date, meal: str, adding: int) 
     """409 if `adding` entries would take one meal of one day past
     MAX_ENTRIES_PER_MEAL, food and quick entries counted together.
 
-    Two requests at once can both pass and overshoot by one request's
-    worth; the bound stays linear, which is what it is for.
+    Count under the account's lock (lock_account), taken before anything is
+    read: two requests at once would both find the last place free.
     """
     count = 0
     for model in (MealEntry, QuickEntry):
@@ -242,6 +243,9 @@ def create_entry(
     Idempotency-Key already used for the same body: 200 and that entry;
     for another body: 409 idempotency_key_reused."""
     key = parse_key(idempotency_key)
+    # Before the lookup: the same request sent twice at once finds its entry,
+    # not a meal that this very entry filled
+    lock_account(session, current_user)
     if key is not None and (existing := keyed(session, MealEntry, current_user, key)):
         return to_response(replay(existing, data, response))
     # Checking only the entry isn't enough: the food must be the user's too
@@ -271,6 +275,7 @@ def create_quick_entry(
     """Log calories (and maybe macros) without a food. Idempotency-Key as
     for POST /entries."""
     key = parse_key(idempotency_key)
+    lock_account(session, current_user)
     if key is not None and (existing := keyed(session, QuickEntry, current_user, key)):
         return quick_to_response(replay(existing, data, response))
     check_room(session, current_user, data.eaten_on, data.meal_type, 1)
@@ -293,6 +298,7 @@ def copy_meal(
     An empty meal copies nothing and returns an empty list. Copying twice
     logs the meal twice, as logging it again by hand would.
     """
+    lock_account(session, current_user)
     query = (
         select(MealEntry)
         .options(joinedload(MealEntry.food).joinedload(Food.catalog_food))
@@ -368,6 +374,7 @@ def update_entry(
     entries; its food and day stay. Moving it to a full meal is a 409
     meal_full. Only food entries: a quick entry's id names no food entry
     here (ids are separate, see MealEntryResponse)."""
+    lock_account(session, current_user)
     entry = get_own_entry(session, current_user, entry_id)
     if data.meal_type != entry.meal_type:
         # Moving the entry adds one to the meal it moves to
