@@ -74,6 +74,17 @@ that can be tapped is at least 44 px high on a phone.
 
 A window under 34 rems high keeps the row on top: the rail would not fit.
 
+A workout being logged has no card around it: each exercise is a plate. The
+title, Save and one step per exercise (its bar fills with the ticked sets)
+stick to the top, under the rest clock while it runs. On a phone a set is
+typed and ticked on one line; last time sits under it. The clock is not at
+the bottom, where it would cover the next set's tick.
+
+Progress (opened from Workouts) shows only what was logged: this month beside
+the last, the volume of twelve weeks as columns, and per exercise its record
+and the top set of each day as a line. One ink per chart, crimson only for
+the value being read; a finger, a mouse or the arrow keys move it.
+
 ## Motion
 
 Something moves only as an answer: a press, food logged (the ring fills, a

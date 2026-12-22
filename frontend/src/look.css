@@ -51,6 +51,11 @@ h3 {
   color: var(--muted);
 }
 
+/* A number and its unit stay together */
+.nowrap {
+  white-space: nowrap;
+}
+
 /* ---------- Plates ---------- */
 
 .card,
@@ -366,7 +371,7 @@ button.tab[aria-current='page']:hover:not(:disabled) {
     align-items: center;
     gap: 0.25rem;
     padding: 0.8rem 0.25rem;
-    font-size: 1rem;
+    font-size: 0.9rem;
   }
 
   .tab-icon {
@@ -802,6 +807,705 @@ button.workout-card::after {
 .plan-day {
   gap: 0.75rem;
   padding: 1.1rem;
+}
+
+/* ---------- The week ---------- */
+
+/* The week's name is the page's title, not a card of its own */
+.week-page > .card:first-child {
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.week-page > .card:first-child::before {
+  display: none;
+}
+
+.week-page > .card:first-child > .link {
+  align-self: flex-start;
+}
+
+.week-head {
+  justify-content: flex-start;
+}
+
+.week-head h2 {
+  min-width: 11rem;
+  text-align: center;
+}
+
+@media (min-width: 64rem) {
+  .week-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .week-page > .card {
+    margin: 0;
+  }
+
+  .week-page > .card:first-child,
+  .week-page > .card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Weight ---------- */
+
+/* The chart beside its weigh-ins; drawn larger there, so its text is not */
+@media (min-width: 64rem) {
+  .weight-page {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .weight-page > .card {
+    margin: 0;
+  }
+
+  .weight-page > .card:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .weight-page .weight-chart {
+    max-width: 38rem;
+  }
+
+  .weight-page .weight-chart .tick {
+    font-size: 8px;
+  }
+
+  .weight-page .weight-chart .trend {
+    stroke-width: 1.4;
+  }
+}
+
+/* ---------- Progress ---------- */
+
+.progress-page,
+.progress-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.progress-title h2 {
+  margin: 0;
+  font-size: var(--size-title);
+}
+
+button.progress-open {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+button.progress-open::after {
+  content: '›';
+  color: var(--accent-text);
+}
+
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.4rem, auto));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.progress-stats dt {
+  color: var(--muted);
+}
+
+.progress-stats dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.progress-stats strong,
+.progress-read strong {
+  font-family: var(--font-num);
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.progress-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  margin: 0;
+}
+
+/* Columns 2 px apart, each as wide as its share: the whole box is the target */
+.progress-columns {
+  display: flex;
+  gap: 2px;
+  height: 7.5rem;
+  border-bottom: 1px solid var(--edge);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.progress-columns > span {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.progress-columns > span > span {
+  width: 100%;
+  border-radius: var(--radius-cell) var(--radius-cell) 0 0;
+  background: var(--steel);
+}
+
+/* A chosen week without training still shows where it is */
+.progress-columns > .chosen {
+  background: linear-gradient(to top, rgb(var(--crimson-rgb) / 28%), transparent 60%);
+}
+
+.progress-columns > .chosen > span {
+  background: var(--accent-fill);
+}
+
+.progress-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.progress-exercises {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-exercises .card {
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.progress-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.progress-name h4 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-family: var(--font-num);
+  font-size: 1.2rem;
+}
+
+.progress-gain {
+  flex: none;
+  font-family: var(--font-num);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.progress-gain.up {
+  color: var(--silver);
+}
+
+.progress-best {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4rem;
+  margin: 0;
+}
+
+.progress-line {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.progress-line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.progress-line polyline {
+  fill: none;
+  stroke: var(--silver);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.progress-line circle {
+  fill: var(--silver);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.progress-line .chosen {
+  fill: var(--accent-text);
+}
+
+.progress-line .cross {
+  stroke: var(--edge);
+}
+
+@media (min-width: 48rem) {
+  .progress-top,
+  .progress-exercises {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .progress-top .card {
+    margin: 0;
+  }
+}
+
+/* ---------- A workout being logged ---------- */
+
+/* No card around the cards: each exercise is a plate of its own */
+.card.session {
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.card.session::before {
+  display: none;
+}
+
+/* Title, progress and Save stay in reach however long the workout is */
+.session-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.session-head .editor-head {
+  align-items: center;
+}
+
+.session-when {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* One line: what scrolls under the head counts on its height */
+.session-head h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-head .editor-head > div {
+  min-width: 0;
+}
+
+.session-head .editor-head > button {
+  flex: none;
+}
+
+.session-count {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 600;
+  color: var(--silver);
+}
+
+.session-steps {
+  display: flex;
+  gap: 0.4rem;
+  /* Room for the focus ring, which scrolling would cut */
+  margin: -3px;
+  padding: 3px;
+  overflow-x: auto;
+}
+
+button.chip.session-step {
+  display: flex;
+  flex: 1 0 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  max-width: 6rem;
+  min-height: 44px;
+  padding: 0.25rem 0.4rem;
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+.session-step progress {
+  width: 100%;
+  height: 3px;
+  border: 0;
+  appearance: none;
+  background: var(--selected);
+}
+
+.session-step progress::-webkit-progress-bar {
+  background: var(--selected);
+}
+
+.session-step progress::-webkit-progress-value {
+  background: var(--accent-fill);
+}
+
+.session-step progress::-moz-progress-bar {
+  background: var(--accent-fill);
+}
+
+.session-step.complete {
+  color: var(--accent-text);
+}
+
+.session .exercise-block {
+  position: relative;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-top-color: var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.session .exercise-block:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.session .exercise-block.complete {
+  border-left: 3px solid var(--accent-fill);
+}
+
+/* The legend as a line inside the plate, not a gap in its border */
+.session .exercise-block legend {
+  float: left;
+  width: 100%;
+  /* As tall as the remove button beside it, so that covers nothing else */
+  padding: 0;
+  line-height: 44px;
+  font-family: var(--font-num);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.session .exercise-head {
+  clear: both;
+}
+
+.session .remove-block {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+
+.session .exercise-chosen .field-label {
+  display: none;
+}
+
+.session .exercise-chosen strong {
+  font-family: var(--font-num);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.session .movement > .link {
+  padding-block: 0;
+}
+
+.session .last-time {
+  margin: 0 0 0.25rem;
+}
+
+.session .set-row-wrap {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.session .set-row input {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.session .set-row .tick {
+  width: 48px;
+  height: 48px;
+}
+
+.session .set-row .set-remove {
+  border: 0;
+  color: var(--muted);
+  background: none;
+}
+
+.session .set-row.done input {
+  border-color: transparent;
+  background: rgb(var(--crimson-rgb) / 14%);
+}
+
+/* A phone: what is typed and the tick on one line, last time under it */
+@media (min-width: 22.9rem) and (max-width: 40rem) {
+  .session .set-row {
+    grid-template-columns: 1.1rem minmax(0, 1fr) 3.6rem 48px;
+    grid-template-areas:
+      'n weight reps tick'
+      '. last last remove';
+    column-gap: 0.4rem;
+    row-gap: 0;
+  }
+
+  .session .set-row .set-n {
+    line-height: 48px;
+  }
+
+  .session .set-row input {
+    min-height: 48px;
+  }
+
+  .session .set-row .weight-input button.icon {
+    min-height: 48px;
+  }
+
+  .session .set-row-wrap.labelled .set-last {
+    align-self: center;
+  }
+
+  .session .set-row-wrap.labelled .set-last .cell-label {
+    flex-basis: auto;
+    margin: 0;
+  }
+
+  .session .set-remove {
+    justify-self: center;
+  }
+}
+
+/* A program's days are the same plates, two abreast where a weight
+   like 102.5 still fits in its field */
+.program-editor .exercise-block .exercise-head {
+  align-items: end;
+}
+
+.program-editor .planned {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.program-editor .planned-row input {
+  font-family: var(--font-num);
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.program-editor .planned-row button.icon {
+  min-height: 44px;
+  margin-bottom: 0;
+}
+
+@media (min-width: 78rem) {
+  .program-editor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .program-editor > :not(.exercise-block) {
+    grid-column: 1 / -1;
+  }
+
+  .program-editor > .add-exercise {
+    justify-self: start;
+  }
+}
+
+/* The rest clock stays on top, the workout's head right under it: at the
+   bottom it would cover the next set's tick */
+.rest-bar {
+  z-index: 6;
+  min-height: 3.75rem;
+  box-sizing: border-box;
+  margin-bottom: 0.25rem;
+  border-color: var(--edge);
+  border-top: 2px solid var(--accent-fill);
+  background: var(--raised);
+}
+
+.rest-clock {
+  font-size: 1.6rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .rest-clock {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 23rem) {
+  .rest-clock {
+    font-size: 1.05rem;
+  }
+
+  .rest-bar button {
+    padding: 0 0.4rem;
+  }
+}
+
+/* What is scrolled or tabbed to stops under what is fixed on top */
+html:has(.session-head) {
+  scroll-padding-top: 10.5rem;
+}
+
+html:has(.session-head):has(.rest-bar) {
+  scroll-padding-top: 14.25rem;
+}
+
+body:has(.rest-bar) .session-head {
+  top: 3.75rem;
+}
+
+/* A phone on its side, or typing on a touch screen (the keyboard takes half
+   of it): the room goes to the sets */
+@media (max-height: 34rem) {
+  .session-head {
+    position: static;
+  }
+
+  html:has(.session-head):has(.session-head) {
+    scroll-padding-top: 4.5rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .session:has(input:focus, textarea:focus) .session-head {
+    position: static;
+  }
+}
+
+/* The drawn movement, under the exercise's name */
+/* In a program's row it takes the line below */
+.plan-list li:has(> .movement) {
+  flex-wrap: wrap;
+}
+
+.plan-list .movement {
+  flex: 1 0 100%;
+}
+
+.movement > .link {
+  min-height: 44px;
+}
+
+.movement-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Room for it: the drawing and the words side by side */
+@media (min-width: 48rem) {
+  .movement-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.plan-list .movement-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.movement-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: radial-gradient(circle at 50% 35%, rgb(var(--crimson-rgb) / 38%), transparent 62%) var(--field);
+}
+
+.movement-stage svg {
+  display: block;
+  width: 100%;
+  height: 17rem;
+}
+
+.movement-phase {
+  font-family: var(--font-num);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.movement-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.movement-text h4,
+.movement-text ol,
+.movement-muscles {
+  margin: 0;
+}
+
+.movement-text ol {
+  padding-left: 1.3rem;
+}
+
+.movement-text ol > li::marker {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.movement-muscles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.movement-muscles li {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-cell);
+  background: var(--raised);
+}
+
+.movement-muscles .main {
+  color: var(--on-accent);
+  background: var(--accent-fill);
 }
 
 /* A wide page takes them two by two */

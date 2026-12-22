@@ -389,7 +389,7 @@ export default function ProgramEditor({
 
   return (
     <form
-      className="card"
+      className="card session program-editor"
       // Our own validation shows each error next to its row
       noValidate
       onSubmit={(event) => {

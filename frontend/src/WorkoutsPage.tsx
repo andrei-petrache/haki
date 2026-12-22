@@ -8,8 +8,10 @@ import {
 } from './api'
 import type { Workout, WorkoutSummary } from './api'
 import { formatSet, formatShortDay, shorten } from './format'
+import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import { recordPositions, useExerciseHistory } from './history'
+import ProgressView from './ProgressView'
 import SessionSummary from './SessionSummary'
 import type { SessionTiming } from './sessionSummary'
 import WorkoutEditor from './WorkoutEditor'
@@ -21,6 +23,7 @@ const NOTE_PREVIEW_LENGTH = 80
 
 type View =
   | { kind: 'list' }
+  | { kind: 'progress' }
   | { kind: 'detail'; id: number }
   // Right after a session is first saved, once; Done goes on to its detail
   | { kind: 'summary'; workout: Workout; timing: SessionTiming }
@@ -37,10 +40,12 @@ function WorkoutList({
   token,
   onOpen,
   onNew,
+  onProgress,
 }: {
   token: string
   onOpen: (id: number) => void
   onNew: () => void
+  onProgress: () => void
 }) {
   const { t } = useI18n()
   const [workouts, setWorkouts] = useState<WorkoutSummary[] | null>(null)
@@ -91,6 +96,11 @@ function WorkoutList({
       </div>
       {error && <p className="error">{error}</p>}
       {workouts === null && !error && <p className="muted">{t('app.loading')}</p>}
+      {workouts && workouts.length > 0 && (
+        <button type="button" className="choice progress-open" onClick={onProgress}>
+          {t('progress.open')}
+        </button>
+      )}
       {workouts?.length === 0 && <p className="muted empty">{t('workouts.none')}</p>}
       {workouts && workouts.length > 0 && (
         <ul className="workout-list">
@@ -207,6 +217,7 @@ function WorkoutDetail({
             // The same exercise may appear twice in a workout: the index is the key
             <div key={index} className="workout-exercise">
               <h3>{item.exercise_name}</h3>
+              <Movement exercise={item.exercise_name} />
               {/* The role: without list markers Safari would not call it a list */}
               <ol className="sets" role="list">
                 {item.sets.map((set, setIndex) => (
@@ -281,7 +292,7 @@ export default function WorkoutsPage({
     setView({ kind: 'edit', workout, draft: loadDraft(localStorage, owner, workout.id) })
   // Read again on every view: Save or Discard may just have cleared it
   const pending =
-    view.kind === 'list' || view.kind === 'detail' || view.kind === 'summary'
+    view.kind === 'list' || view.kind === 'progress' || view.kind === 'detail' || view.kind === 'summary'
       ? latestDraft(localStorage, owner)
       : null
 
@@ -309,8 +320,10 @@ export default function WorkoutsPage({
           token={token}
           onOpen={showDetail}
           onNew={openNew}
+          onProgress={() => setView({ kind: 'progress' })}
         />
       )}
+      {view.kind === 'progress' && <ProgressView token={token} unit={weightUnit} onBack={showList} />}
       {view.kind === 'detail' && (
         <WorkoutDetail
           token={token}
