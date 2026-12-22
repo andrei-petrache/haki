@@ -402,7 +402,7 @@ MORE_EXERCISES = [
     # Quadriceps
     ("Bodyweight_Squat", "Bodyweight Squat", "Genuflexiuni fără greutate"),
     ("Dumbbell_Squat", "Dumbbell Squat", "Genuflexiuni cu gantere"),
-    ("Box_Squat", "Barbell Box Squat", "Genuflexiuni la ladă cu bara"),
+    ("Box_Squat", "Barbell Box Squat", "Genuflexiuni cu bara, pe ladă"),
     ("Zercher_Squats", "Zercher Squat", "Genuflexiuni Zercher"),
     ("Overhead_Squat", "Overhead Squat", "Genuflexiuni cu bara deasupra capului"),
     (
@@ -518,9 +518,9 @@ MORE_EXERCISES = [
     ("Reverse_Hyperextension", "Reverse Hyperextension", "Hiperextensii inverse"),
     # Hips and calves
     ("Thigh_Abductor", "Hip Abduction Machine", "Abducții la aparat"),
-    ("Thigh_Adductor", "Hip Adduction Machine", "Adducții la aparat"),
-    ("Cable_Hip_Adduction", "Cable Hip Adduction", "Adducții la scripete"),
-    ("Band_Hip_Adductions", "Band Hip Adduction", "Adducții cu bandă elastică"),
+    ("Thigh_Adductor", "Hip Adduction Machine", "Aducții la aparat"),
+    ("Cable_Hip_Adduction", "Cable Hip Adduction", "Aducții la scripete"),
+    ("Band_Hip_Adductions", "Band Hip Adduction", "Aducții cu bandă elastică"),
     ("Monster_Walk", "Band Monster Walk", "Monster walk cu bandă elastică"),
     (
         "Calf_Press_On_The_Leg_Press_Machine",
@@ -547,7 +547,11 @@ MORE_EXERCISES = [
         "Seated Barbell Calf Raise",
         "Ridicări pe vârfuri cu bara, șezând",
     ),
-    ("Donkey_Calf_Raises", "Donkey Calf Raise", "Ridicări pe vârfuri donkey"),
+    (
+        "Donkey_Calf_Raises",
+        "Donkey Calf Raise",
+        "Ridicări pe vârfuri din aplecat (donkey)",
+    ),
     (
         "Calf_Raises_-_With_Bands",
         "Band Calf Raise",
@@ -717,7 +721,7 @@ MORE_EXERCISES = [
         "Seated Bent-Over Reverse Fly",
         "Fluturări inverse cu gantere, șezând",
     ),
-    ("Band_Pull_Apart", "Band Pull-Apart", "Band pull-apart"),
+    ("Band_Pull_Apart", "Band Pull-Apart", "Depărtări cu bandă elastică (pull-apart)"),
     (
         "Barbell_Rear_Delt_Row",
         "Barbell Rear Delt Row",
@@ -975,7 +979,7 @@ MORE_EXERCISES = [
         "Lying Leg Raise",
         "Ridicări de picioare din culcat",
     ),
-    ("Hanging_Pike", "Hanging Pike", "Ridicări de picioare la bară, până sus"),
+    ("Hanging_Pike", "Hanging Pike", "Ridicări de picioare până la bară"),
     ("Seated_Leg_Tucks", "Seated Knee Tuck", "Genunchi la piept, șezând pe bancă"),
     ("Barbell_Ab_Rollout", "Barbell Ab Rollout", "Rulări pentru abdomen cu bara"),
     ("Cable_Russian_Twists", "Cable Russian Twist", "Răsuciri rusești la scripete"),
@@ -1050,10 +1054,15 @@ MORE_EXERCISES = [
 # semicolons. A general word ("squat", "împins") is given to one exercise:
 # the one it should find first. No two exercises share one (tested).
 SYNONYMS = {
+    "Reverse_Crunch": "reverse crunches",
+    "Recumbent_Bike": "bicicletă cu spătar",
+    "Tire_Flip": "cauciuc; răsturnat cauciucul",
+    "Oblique_Crunches": "obliques; oblici",
+    "Power_Clean": "clean; cleans",
     "Barbell_Bench_Press_-_Medium_Grip": (
-        "bench press; barbell bench press; flat bench press; bench; piept; împins; "
+        "bench press; flat bench press; bench; piept; împins; "
         "împins cu bara la piept; împins la piept; împins piept; împins la bancă; "
-        "împins cu bara"
+        "împins cu bara; chest; press"
     ),
     "Dumbbell_Bench_Press": (
         "flat dumbbell press; dumbbell press; db bench press; "
@@ -1064,7 +1073,8 @@ SYNONYMS = {
         "împins cu bara la înclinat; piept înclinat"
     ),
     "Incline_Dumbbell_Press": (
-        "incline dumbbell bench press; împins cu gantere la înclinat"
+        "incline dumbbell bench press; împins cu gantere la înclinat; "
+        "incline db press; db incline press"
     ),
     "Decline_Barbell_Bench_Press": (
         "decline bench press; decline press; împins declinat; "
@@ -1080,13 +1090,13 @@ SYNONYMS = {
     "Dumbbell_Flyes": "dumbbell fly; chest fly; flyes; fluturări",
     "Cable_Crossover": (
         "cable fly; crossover; cable chest fly; high to low cable fly; "
-        "fluturări la cabluri"
+        "fluturări la cabluri; cable flys; cable flyes"
     ),
     "Butterfly": (
         "pec deck; pec fly; machine fly; chest fly machine; peck deck; "
         "fluturări la pec deck"
     ),
-    "Pushups": "push up; push ups; flotare",
+    "Pushups": "push up; push ups; flotare; press up; press ups",
     "Dips_-_Chest_Version": "dips; dip; chest dip; paralele; dips pentru piept",
     "Leverage_Chest_Press": "hammer strength chest press",
     "Leverage_Incline_Chest_Press": (
@@ -1108,26 +1118,29 @@ SYNONYMS = {
         "squat; squats; back squat; barbell back squat; genuflexiuni; genuflexiune; "
         "genuflexiuni cu bara la spate"
     ),
-    "Front_Barbell_Squat": "front squat; barbell front squat; genuflexiuni frontale",
+    "Front_Barbell_Squat": (
+        "front squat; barbell front squat; genuflexiuni frontale; front squats"
+    ),
     "Goblet_Squat": (
-        "kettlebell squat; dumbbell goblet squat; genuflexiuni cu kettlebell"
+        "kettlebell squat; dumbbell goblet squat; genuflexiuni cu kettlebell; "
+        "goblet squats"
     ),
     "Hack_Squat": "machine hack squat; hack; genuflexiuni hack; hacken",
-    "Smith_Machine_Squat": "smith squat; genuflexiuni la smith",
+    "Smith_Machine_Squat": "smith squat; genuflexiuni la smith; genuflexiuni smith",
     "Leg_Press": (
         "45 degree leg press; machine leg press; presă; presă picioare; "
-        "presă la 45 de grade"
+        "presă la 45 de grade; leg presses"
     ),
     "Leg_Extensions": (
         "leg extension; quad extension; extensii picioare; extensii cvadriceps; "
-        "extensii la aparat"
+        "extensii la aparat; quads; cvadriceps"
     ),
     "Lying_Leg_Curls": (
         "leg curl; leg curls; lying leg curl; hamstring curl; prone leg curl; "
-        "flexii femurali; flexii picioare"
+        "flexii femurali; flexii picioare; hamstrings; femurali"
     ),
     "Seated_Leg_Curl": "seated hamstring curl",
-    "Barbell_Lunge": "lunge; lunges; fandări",
+    "Barbell_Lunge": "lunge; lunges; fandări; fandare",
     "Dumbbell_Lunges": "dumbbell lunge",
     "Bodyweight_Walking_Lunge": (
         "walking lunge; walking lunges; bodyweight lunge; fandări fără greutate"
@@ -1135,12 +1148,15 @@ SYNONYMS = {
     "Split_Squat_with_Dumbbells": (
         "bulgarian split squat; split squat; bulgarian; "
         "dumbbell bulgarian split squat; genuflexiuni bulgărești; "
-        "genuflexiuni bulgărești cu gantere; bulgărești"
+        "genuflexiuni bulgărești cu gantere; bulgărești; bss"
     ),
-    "Barbell_Hip_Thrust": "hip thrust; hip thrusts; fesieri",
+    "Barbell_Hip_Thrust": (
+        "hip thrust; hip thrusts; fesieri; glutes; ridicări de bazin cu bara"
+    ),
     "Standing_Calf_Raises": (
         "calf raise; calf raises; standing calf raise; machine calf raise; "
-        "ridicări pe vârfuri; ridicări pe vârfuri la aparat; gambe"
+        "ridicări pe vârfuri; ridicări pe vârfuri la aparat; gambe; calf; calves; "
+        "gamba"
     ),
     "Bodyweight_Squat": "air squat; genuflexiuni libere",
     "Box_Squat": "box squat",
@@ -1158,18 +1174,19 @@ SYNONYMS = {
         "îndreptări clasice"
     ),
     "Romanian_Deadlift": (
-        "rdl; barbell rdl; barbell romanian deadlift; îndreptări românești cu bara"
+        "rdl; barbell rdl; barbell romanian deadlift; îndreptări românești cu bara; "
+        "rdls; romanian deadlifts"
     ),
     "Sumo_Deadlift": "barbell sumo deadlift",
     "Stiff-Legged_Barbell_Deadlift": (
         "stiff leg deadlift; stiff legged deadlift; straight leg deadlift; "
-        "îndreptări cu picioarele întinse"
+        "îndreptări cu picioarele întinse; sldl"
     ),
     "Trap_Bar_Deadlift": "hex bar deadlift; trap bar; îndreptări cu bara hex",
-    "Good_Morning": "barbell good morning",
+    "Good_Morning": "barbell good morning; good mornings",
     "Hyperextensions_Back_Extensions": (
         "back extension; back extensions; hyperextension; extensii de spate; "
-        "extensii lombare; extensii pentru spate"
+        "extensii lombare; extensii pentru spate; lombari; lower back"
     ),
     "Stiff-Legged_Dumbbell_Deadlift": (
         "dumbbell romanian deadlift; dumbbell rdl; dumbbell deadlift; "
@@ -1184,17 +1201,24 @@ SYNONYMS = {
     ),
     "Floor_Glute-Ham_Raise": "nordic curl; nordic; flexii nordice",
     "Glute_Ham_Raise": "ghr; ghd raise",
-    "Butt_Lift_Bridge": "bodyweight glute bridge; hip raise; podul",
+    "Butt_Lift_Bridge": (
+        "bodyweight glute bridge; hip raise; podul; ridicări de bazin; glute bridges"
+    ),
     "Hip_Lift_with_Band": "banded hip thrust; hip thrust cu bandă elastică",
     "Glute_Kickback": "donkey kick; donkey kicks",
     "One-Legged_Cable_Kickback": (
         "glute kickback; cable kickback; kickback pentru fesieri; kickback fesieri"
     ),
     "Thigh_Abductor": (
-        "hip abduction; abductor machine; abductor; abducții; abductori la aparat"
+        "hip abduction; abductor machine; abductor; abducții; abductori la aparat; "
+        "abductors; abductori"
     ),
+    # A common misspelling of "aducții", kept findable
+    "Cable_Hip_Adduction": "adducții la scripete",
+    "Band_Hip_Adductions": "adducții cu bandă elastică",
     "Thigh_Adductor": (
-        "hip adduction; adductor machine; adductor; adducții; adductori la aparat"
+        "hip adduction; adductor machine; adductor; adducții; adductori la aparat; "
+        "adductors; aducții; aductori; aductori la aparat"
     ),
     "Monster_Walk": "monster walk; banded walk",
     "Calf_Press_On_The_Leg_Press_Machine": "calf press; gambe la presă",
@@ -1205,24 +1229,27 @@ SYNONYMS = {
     "Chin-Up": "chin ups; chinup; tracțiuni supinate; tracțiuni cu priză inversă",
     "Wide-Grip_Lat_Pulldown": (
         "lat pulldown; pulldown; lat pull down; helcometru; tras la helcometru; "
-        "tracțiuni la helcometru"
+        "tracțiuni la helcometru; lats; pull down; spate; tras la piept; "
+        "lat pulldowns"
     ),
     "Close-Grip_Front_Lat_Pulldown": "close grip lat pulldown; close grip pulldown",
     "Bent_Over_Barbell_Row": (
-        "barbell row; row; rows; bent over row; ramat; ramat din aplecat"
+        "barbell row; row; rows; bent over row; ramat; ramat din aplecat; barbell rows"
     ),
     "One-Arm_Dumbbell_Row": (
-        "dumbbell row; single arm dumbbell row; ramat cu gantera; ramat cu gantere"
+        "dumbbell row; single arm dumbbell row; ramat cu gantera; ramat cu gantere; "
+        "dumbbell rows"
     ),
     "Seated_Cable_Rows": (
         "cable row; seated row; seated cable row; low row; ramat la scripete; "
-        "ramat la cablu; ramat din șezut"
+        "ramat la cablu; ramat din șezut; cable rows"
     ),
-    "T-Bar_Row_with_Handle": "t bar row; landmine row; ramat t",
+    "T-Bar_Row_with_Handle": "t bar row; landmine row; ramat t; t bar rows",
     "Inverted_Row": "bodyweight row; australian pull up; tracțiuni australiene",
     "Straight-Arm_Dumbbell_Pullover": "dumbbell pullover; pullover",
     "Barbell_Shrug": (
-        "shrug; shrugs; ridicări din umeri; ridicări de umeri; trapez cu bara"
+        "shrug; shrugs; ridicări din umeri; ridicări de umeri; trapez cu bara; "
+        "traps; trapez"
     ),
     "Dumbbell_Shrug": "trapez cu gantere",
     "Band_Assisted_Pull-Up": "assisted pull up; tracțiuni asistate",
@@ -1255,7 +1282,7 @@ SYNONYMS = {
     "Arnold_Dumbbell_Press": "arnold press; împins arnold",
     "Machine_Shoulder_Military_Press": (
         "machine shoulder press; shoulder press machine; presă pentru umeri; "
-        "umeri la aparat"
+        "umeri la aparat; presă umeri"
     ),
     "Side_Lateral_Raise": (
         "lateral raise; lateral raises; dumbbell lateral raise; side raise; "
@@ -1266,7 +1293,7 @@ SYNONYMS = {
         "umăr posterior; fluturări inverse"
     ),
     "Cable_Rear_Delt_Fly": "cable reverse fly",
-    "Face_Pull": "face pulls; rope face pull; cable face pull",
+    "Face_Pull": "face pulls; rope face pull; cable face pull; facepull; facepulls",
     "Standing_Dumbbell_Upright_Row": "dumbbell upright row",
     "Upright_Barbell_Row": "upright row; ramat vertical; ramat la bărbie",
     "Standing_Barbell_Press_Behind_Neck": (
@@ -1291,16 +1318,19 @@ SYNONYMS = {
     "Cable_Internal_Rotation": "internal rotation; rotație internă",
     "Barbell_Curl": (
         "biceps curl; bicep curl; curl; curls; standing barbell curl; flexii; "
-        "flexii biceps; flexii cu bara; biceps cu bara; biceps"
+        "flexii biceps; flexii cu bara; biceps cu bara; biceps; biceps curls; "
+        "barbell curls"
     ),
     "Dumbbell_Bicep_Curl": (
-        "dumbbell curl; dumbbell biceps curl; flexii cu gantere; biceps cu gantere"
+        "dumbbell curl; dumbbell biceps curl; flexii cu gantere; biceps cu gantere; "
+        "dumbbell curls"
     ),
     "Hammer_Curls": (
         "hammer curl; dumbbell hammer curl; flexii ciocan; ciocan; ciocănele"
     ),
     "Preacher_Curl": (
-        "barbell preacher curl; scott curl; banca scott; biceps la banca scott"
+        "barbell preacher curl; scott curl; banca scott; biceps la banca scott; "
+        "preacher curls"
     ),
     "Incline_Dumbbell_Curl": "incline curl; biceps pe banca înclinată",
     "Concentration_Curls": "concentration curl; biceps concentrat",
@@ -1315,7 +1345,7 @@ SYNONYMS = {
     ),
     "Reverse_Barbell_Curl": "reverse curl; flexii inverse",
     "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench": (
-        "wrist curl; wrist curls; antebrațe; flexii antebrațe"
+        "wrist curl; wrist curls; antebrațe; flexii antebrațe; forearms"
     ),
     "Palms-Down_Wrist_Curl_Over_A_Bench": (
         "reverse wrist curl; wrist extension; extensii antebrațe"
@@ -1323,7 +1353,8 @@ SYNONYMS = {
     "Wrist_Roller": "forearm roller",
     "Triceps_Pushdown": (
         "tricep pushdown; pushdown; pushdowns; cable pushdown; triceps la scripete; "
-        "triceps la helcometru; triceps la cablu; triceps"
+        "triceps la helcometru; triceps la cablu; triceps; triceps extension; "
+        "extensii triceps"
     ),
     "Triceps_Pushdown_-_Rope_Attachment": (
         "rope pushdown; rope triceps pushdown; rope triceps extension; "
@@ -1331,11 +1362,12 @@ SYNONYMS = {
     ),
     "EZ-Bar_Skullcrusher": (
         "skullcrusher; skull crusher; skullcrushers; lying triceps extension; "
-        "french press; extensii franceze; franceze"
+        "french press; extensii franceze; franceze; triceps franceză; franceza"
     ),
     "Seated_Triceps_Press": (
         "overhead triceps extension; dumbbell overhead triceps extension; "
-        "seated dumbbell triceps extension; triceps deasupra capului"
+        "seated dumbbell triceps extension; triceps deasupra capului; "
+        "overhead extension"
     ),
     "Dips_-_Triceps_Version": (
         "triceps dips; triceps dip; parallel bar dip; paralele pentru triceps; "
@@ -1354,9 +1386,11 @@ SYNONYMS = {
         "triceps kickback; kickback; kickbacks; tricep kickback; kickback triceps"
     ),
     "Machine_Triceps_Extension": "triceps extension machine; triceps la aparat",
-    "Plank": "front plank; forearm plank; plank pe coate; scândura",
-    "Crunches": "crunch; ab crunch; abdomene; abdomen",
-    "Cable_Crunch": "kneeling cable crunch; rope crunch; abdomene la cablu",
+    "Plank": "front plank; forearm plank; plank pe coate; scândura; planks",
+    "Crunches": "crunch; ab crunch; abdomene; abdomen; abs",
+    "Cable_Crunch": (
+        "kneeling cable crunch; rope crunch; abdomene la cablu; cable crunches"
+    ),
     "Sit-Up": "sit ups; situp; situps; abdomene complete",
     "Hanging_Leg_Raise": (
         "leg raise; leg raises; hanging leg raises; ridicări de picioare; "
@@ -1386,7 +1420,7 @@ SYNONYMS = {
     "Lying_Face_Down_Plate_Neck_Resistance": "neck extension; extensii gât",
     "One-Arm_Kettlebell_Swings": (
         "kettlebell swing; kettlebell swings; swing; swings; swing cu kettlebell; "
-        "balansări cu kettlebell"
+        "balansări cu kettlebell; kb swing"
     ),
     "Farmers_Walk": "farmer walk; farmers carry; farmer carry; plimbarea fermierului",
     "Front_Box_Jump": "box jump; box jumps; sărituri pe cutie",
@@ -1398,7 +1432,9 @@ SYNONYMS = {
     "Kettlebell_Turkish_Get-Up_Lunge_style": (
         "kettlebell turkish get up; tgu; ridicare turcească"
     ),
-    "Overhead_Slam": "ball slam; med ball slam; slam ball",
+    "Overhead_Slam": (
+        "ball slam; med ball slam; slam ball; aruncări cu mingea medicinală"
+    ),
     "Battling_Ropes": "battling ropes; corzi de luptă; corzi",
     "Sled_Push": "prowler push; prowler; sanie",
     "Standing_Long_Jump": "broad jump",
@@ -1433,6 +1469,8 @@ LATERAL_RAISE = (["shoulders"], ["traps"])
 UPRIGHT_ROW = (["shoulders"], ["biceps", "traps"])
 SHRUG = (["traps"], ["forearms"])
 CURL = (["biceps"], ["forearms"])
+# With the palms down the forearms give out first
+REVERSE_CURL = (["forearms"], ["biceps"])
 JUMP = (["quadriceps"], ["calves", "glutes", "hamstrings"])
 MUSCLES = {
     "Dumbbell_Flyes": FLY,
@@ -1499,11 +1537,72 @@ MUSCLES = {
     "Lying_Dumbbell_Tricep_Extension": (["triceps"], []),
     "Mountain_Climbers": (["abdominals"], ["quadriceps", "shoulders"]),
     "Front_Box_Jump": JUMP,
+    "Reverse_Barbell_Curl": REVERSE_CURL,
+    "Standing_Dumbbell_Reverse_Curl": REVERSE_CURL,
+    "Reverse_Cable_Curl": REVERSE_CURL,
+    "Step-up_with_Knee_Raise": (["quadriceps"], ["calves", "glutes", "hamstrings"]),
+    "Hang_Clean": (
+        ["hamstrings"],
+        [
+            "calves",
+            "forearms",
+            "glutes",
+            "lower back",
+            "quadriceps",
+            "shoulders",
+            "traps",
+        ],
+    ),
+    "One-Arm_Kettlebell_Snatch": (
+        ["hamstrings"],
+        ["calves", "glutes", "lower back", "shoulders", "traps", "triceps"],
+    ),
+    "Rope_Jumping": (["calves"], ["hamstrings", "quadriceps"]),
+    "Wide-Grip_Standing_Barbell_Curl": CURL,
+    "Standing_One-Arm_Cable_Curl": CURL,
+    "High_Cable_Curls": CURL,
+    "One_Arm_Dumbbell_Preacher_Curl": CURL,
+    "Spider_Curl": CURL,
+    "Weighted_Sissy_Squat": (["quadriceps"], []),
+    "Overhead_Slam": (["lats"], ["abdominals", "shoulders", "triceps"]),
+    "Kettlebell_Thruster": (
+        ["shoulders"],
+        ["glutes", "hamstrings", "quadriceps", "triceps"],
+    ),
+    "Front_Squats_With_Two_Kettlebells": (
+        ["quadriceps"],
+        ["calves", "glutes", "hamstrings"],
+    ),
     "Knee_Tuck_Jump": JUMP,
 }
 
-# Labels the source has wrong
-CATEGORIES = {"Superman": "strength"}
+# Labels the source has wrong or leaves empty
+LABELS = {
+    "Superman": {"category": "strength"},
+    "Seated_Band_Hamstring_Curl": {"equipment": "bands"},
+    "Band_Assisted_Pull-Up": {"equipment": "bands"},
+    "Weighted_Sissy_Squat": {"equipment": "other"},
+    "Weighted_Crunches": {"equipment": "other"},
+    "Decline_EZ_Bar_Triceps_Extension": {"equipment": "e-z curl bar"},
+    "Floor_Glute-Ham_Raise": {"equipment": "body only"},
+    "Decline_Push-Up": {"equipment": "body only"},
+    "Scapular_Pull-Up": {"equipment": "body only"},
+    "Bodyweight_Walking_Lunge": {"equipment": "body only"},
+    "Inverted_Row": {"equipment": "body only"},
+    "Mountain_Climbers": {"equipment": "body only"},
+    "Incline_Dumbbell_Flyes": {"mechanic": "isolation"},
+    "Decline_Dumbbell_Flyes": {"mechanic": "isolation"},
+    "Cross_Over_-_With_Bands": {"mechanic": "isolation"},
+    "Glute_Kickback": {"mechanic": "isolation"},
+    "Hip_Extension_with_Bands": {"mechanic": "isolation"},
+    "External_Rotation_with_Band": {"mechanic": "isolation"},
+    "Cable_Internal_Rotation": {"mechanic": "isolation"},
+    "High_Cable_Curls": {"mechanic": "isolation"},
+    "Reverse_Hyperextension": {"mechanic": "isolation"},
+    "Lying_Cambered_Barbell_Row": {"mechanic": "compound"},
+    "Butterfly": {"force": "push"},
+    "Cable_Seated_Lateral_Raise": {"force": "push"},
+}
 
 FEDB_COMMIT = "f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5"
 
@@ -1514,7 +1613,7 @@ def selected_exercises(fedb: dict[str, dict]) -> list[tuple[str, str, str]]:
     chosen = kept + MORE_EXERCISES
     refs = [ref for ref, _, _ in chosen]
     assert len(set(refs)) == len(refs), "duplicate id"
-    unknown = (SYNONYMS.keys() | MUSCLES.keys() | CATEGORIES.keys()) - set(refs)
+    unknown = (SYNONYMS.keys() | MUSCLES.keys() | LABELS.keys()) - set(refs)
     assert not unknown, f"not a chosen exercise: {sorted(unknown)}"
     return chosen
 
@@ -1529,7 +1628,7 @@ def exercise_item(e: dict, name: str, name_ro: str) -> dict:
         "name": name,
         "name_ro": name_ro,
         "synonyms": [s.strip() for s in SYNONYMS.get(ref, "").split(";") if s.strip()],
-        "category": CATEGORIES.get(ref, e["category"]),
+        "category": e["category"],
         "equipment": e["equipment"],
         "level": e["level"],
         "force": e["force"],
@@ -1537,7 +1636,7 @@ def exercise_item(e: dict, name: str, name_ro: str) -> dict:
         "primary_muscles": primary,
         "secondary_muscles": [m for m in secondary if m not in primary],
         "image_refs": e["images"],
-    }
+    } | LABELS.get(ref, {})
 
 
 def main() -> None:
