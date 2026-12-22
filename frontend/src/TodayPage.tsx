@@ -21,7 +21,7 @@ import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
 import NextProgramDay from './NextProgramDay'
 import { MealIcon } from './MealIcon'
-import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour } from './logging'
+import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour, targetReached } from './logging'
 import DayChoice from './DayChoice'
 import { REFUSED_KEY, dismissRefused, flushOutbox, loadOutbox, loadRefused, logOrQueue, newKey } from './outbox'
 import { renewWhenDue } from './renewal'
@@ -75,6 +75,8 @@ function SummaryCard({ summary }: { summary: DailySummary }) {
   const { totals, daily_calorie_target: target } = summary
   const head = headline(summary)
   const over = head.kind === 'over'
+  // The ring closed: a short glow and a burst of lines around it, nothing in it
+  const reached = targetReached(totals.calories, target)
   const percent = target ? Math.min(100, (totals.calories / target) * 100) : 0
   const label: MessageKey =
     head.kind === 'over' ? 'today.kcalOver' : head.kind === 'left' ? 'today.kcalLeft' : 'today.kcalEaten'
@@ -99,7 +101,7 @@ function SummaryCard({ summary }: { summary: DailySummary }) {
         calories
       ) : (
         <>
-          <div className={over ? 'ring over' : 'ring'}>
+          <div className={['ring', over && 'over', reached && 'reached'].filter(Boolean).join(' ')}>
             <div
               role="progressbar"
               aria-label={t('today.caloriesEaten')}

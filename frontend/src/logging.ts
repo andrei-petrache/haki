@@ -113,3 +113,11 @@ export function headline(summary: Pick<DailySummary, 'totals' | 'calories_remain
   if (remaining === null) return { kind: 'eaten', kcal: summary.totals.calories }
   return remaining < 0 ? { kind: 'over', kcal: -remaining } : { kind: 'left', kcal: remaining }
 }
+
+/**
+ * Whether the day's ring is closed: the target eaten, and at most a tenth
+ * past it. Far past the target is a day over it, not one to light up.
+ */
+export function targetReached(calories: number, target: number | null): boolean {
+  return target !== null && target > 0 && calories >= target && calories <= target * 1.1
+}
