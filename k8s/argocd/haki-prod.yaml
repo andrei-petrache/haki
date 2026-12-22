@@ -24,7 +24,7 @@ spec:
     repoURL: https://github.com/andrei-petrache/haki.git
     # The commit whose prod overlay renders exactly what ran in haki when
     # ArgoCD took it over (kubectl diff -k k8s/overlays/prod was empty)
-    targetRevision: 2fabf007592b279c390d8341d6f17c7346c42222
+    targetRevision: a8e36c64b8ae8a4715b24abdcd7a26c4f74d5a83
     path: k8s/overlays/prod
   destination:
     server: https://kubernetes.default.svc
