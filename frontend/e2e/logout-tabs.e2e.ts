@@ -108,15 +108,17 @@ test('a logout or another account in one tab logs the other out; a queued meal s
   expect(renewed.status).toBe(200)
   const fresh = (renewed.body as { access_token: string }).access_token
   expect(fresh).not.toBe(again)
-  // Wait for the event itself in the first tab, then for React to act on it
-  const heard = first.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        window.addEventListener('storage', (event) => event.key === 'haki_token' && resolve()),
-      ),
-  )
+  // Wait for the event itself in the first tab, then for React to act on it.
+  // The listener is in place before the change: one added after it would
+  // wait forever
+  type Heard = { heard: Promise<void> }
+  await first.evaluate(() => {
+    ;(window as unknown as Heard).heard = new Promise<void>((resolve) =>
+      window.addEventListener('storage', (event) => event.key === 'haki_token' && resolve()),
+    )
+  })
   await second.evaluate((value) => localStorage.setItem('haki_token', value), fresh)
-  await heard
+  await first.evaluate(() => (window as unknown as Heard).heard)
   await first.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   await expect(loggedIn(first)).toBeVisible()
 
