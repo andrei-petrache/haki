@@ -404,6 +404,7 @@ export const en = {
   'progress.month': 'This month: {month}',
   'progress.before': '{month}: {value}',
   'progress.weeks': 'Volume by week',
+  'progress.weeksSets': 'Sets by week',
   'progress.exercises': 'Top sets, last twelve weeks',
   'progress.lineOf': '{name}, the top set of each day',
   'progress.record': 'Record',

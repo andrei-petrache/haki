@@ -101,19 +101,27 @@ function ProgressBody({ progress, unit }: { progress: Progress; unit: WeightUnit
 
 /** Arrow keys walk a chart's values, as a finger or a mouse does. */
 function step(event: KeyboardEvent, at: number, count: number): number | null {
-  const next = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: count - 1 }[event.key]
+  const next = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: count - 1 }[event.key]
   if (next === undefined) return null
   event.preventDefault()
   return Math.min(count - 1, Math.max(0, next))
 }
 
-/** The volume of each week as columns; the line above them reads the chosen one, this week at first. */
+/**
+ * The volume of each week as columns; the line above them reads the chosen
+ * one, this week at first. Only bodyweight sets lift no volume: then sets.
+ */
 function WeekVolumes({ weeks, unit }: { weeks: WeekTraining[]; unit: WeightUnit }) {
   const { t } = useI18n()
   const [at, setAt] = useState(weeks.length - 1)
-  const top = Math.max(1, ...weeks.map((week) => week.volume_kg))
+  const bySets = weeks.every((week) => week.volume_kg === 0)
+  const amount = (week: WeekTraining) => (bySets ? week.sets : week.volume_kg)
+  const amountText = (week: WeekTraining) =>
+    bySets ? t('count.sets', { count: week.sets }) : volumeText(week.volume_kg, unit)
+  const title = t(bySets ? 'progress.weeksSets' : 'progress.weeks')
+  const top = Math.max(1, ...weeks.map(amount))
   const week = weeks[at]
-  const words = `${weekLabel(week.week_start)}: ${volumeText(week.volume_kg, unit)} · ${t('week.workoutsShort', { count: String(week.workouts) })}`
+  const words = `${weekLabel(week.week_start)}: ${amountText(week)} · ${t('week.workoutsShort', { count: String(week.workouts) })}`
 
   function pick(event: PointerEvent<HTMLElement>) {
     const box = event.currentTarget.getBoundingClientRect()
@@ -124,10 +132,10 @@ function WeekVolumes({ weeks, unit }: { weeks: WeekTraining[]; unit: WeightUnit 
   return (
     <section className="card" aria-labelledby="progress-weeks">
       <h3 id="progress-weeks" className="overline">
-        {t('progress.weeks')}
+        {title}
       </h3>
       <p className="progress-read" aria-hidden="true">
-        <strong>{volumeText(week.volume_kg, unit)}</strong>
+        <strong>{amountText(week)}</strong>
         <span className="muted small">
           {weekLabel(week.week_start)} · {t('week.workoutsShort', { count: String(week.workouts) })}
         </span>
@@ -136,7 +144,7 @@ function WeekVolumes({ weeks, unit }: { weeks: WeekTraining[]; unit: WeightUnit 
         className="progress-columns"
         role="slider"
         tabIndex={0}
-        aria-label={t('progress.weeks')}
+        aria-label={title}
         aria-valuemin={1}
         aria-valuemax={weeks.length}
         aria-valuenow={at + 1}
@@ -150,7 +158,7 @@ function WeekVolumes({ weeks, unit }: { weeks: WeekTraining[]; unit: WeightUnit 
       >
         {weeks.map((item, index) => (
           <span key={item.week_start} className={index === at ? 'chosen' : undefined}>
-            <span style={{ height: item.volume_kg > 0 ? `${Math.max(3, (item.volume_kg / top) * 100)}%` : 0 }} />
+            <span style={{ height: amount(item) > 0 ? `${Math.max(3, (amount(item) / top) * 100)}%` : 0 }} />
           </span>
         ))}
       </div>

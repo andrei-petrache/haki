@@ -855,6 +855,7 @@ button.workout-card::after {
 .progress-page,
 .progress-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -865,6 +866,8 @@ button.workout-card::after {
 
 button.progress-open {
   display: flex;
+  flex-direction: row;
+  align-items: center;
   justify-content: space-between;
   min-height: 48px;
 }
@@ -876,7 +879,7 @@ button.progress-open::after {
 
 .progress-stats {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: repeat(auto-fit, minmax(6.4rem, auto));
   gap: 0.75rem;
   margin: 0;
 }
@@ -928,6 +931,11 @@ button.progress-open::after {
   background: var(--steel);
 }
 
+/* A chosen week without training still shows where it is */
+.progress-columns > .chosen {
+  background: linear-gradient(to top, rgb(var(--crimson-rgb) / 28%), transparent 60%);
+}
+
 .progress-columns > .chosen > span {
   background: var(--accent-fill);
 }
@@ -941,6 +949,7 @@ button.progress-open::after {
 
 .progress-exercises {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   margin: 0.6rem 0 0;
   padding: 0;
@@ -960,6 +969,8 @@ button.progress-open::after {
 }
 
 .progress-name h4 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font-family: var(--font-num);
   font-size: 1.2rem;
@@ -1066,6 +1077,21 @@ button.progress-open::after {
   gap: 0.75rem;
 }
 
+/* One line: what scrolls under the head counts on its height */
+.session-head h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-head .editor-head > div {
+  min-width: 0;
+}
+
+.session-head .editor-head > button {
+  flex: none;
+}
+
 .session-count {
   margin: 0;
   font-family: var(--font-num);
@@ -1076,6 +1102,9 @@ button.progress-open::after {
 .session-steps {
   display: flex;
   gap: 0.4rem;
+  /* Room for the focus ring, which scrolling would cut */
+  margin: -3px;
+  padding: 3px;
   overflow-x: auto;
 }
 

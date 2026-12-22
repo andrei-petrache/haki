@@ -52,5 +52,13 @@ test('shows the weeks and the record, and reads them by keyboard', async () => {
   await line.press('Home')
   await expect(line).toHaveAttribute('aria-valuetext', /10 × 60 kg/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  // The narrowest phone, in Romanian, whose words are longer
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.evaluate(() => localStorage.setItem('haki_locale', 'ro'))
+  await page.reload()
+  await page.getByRole('navigation').getByRole('button', { name: 'Antrenamente' }).click()
+  await page.getByRole('button', { name: 'Progresul tău' }).click()
+  await expect(page.getByRole('slider').first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await page.screenshot({ path: `${SHOTS}/97-progress-phone.png`, fullPage: true })
 })

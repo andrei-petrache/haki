@@ -299,6 +299,12 @@ export default function WorkoutEditor({
   // Rows a tick filled from a suggestion, by setKey: as they were, as filled
   const tickFilled = useRef(new Map<string, { before: SetFields; after: SetFields }>())
 
+  // The head is not fixed while typing on a phone: bring its error in view,
+  // once, not on every letter typed after it
+  useEffect(() => {
+    if (saveError) form.current?.querySelector('.session-head .error')?.scrollIntoView({ block: 'nearest' })
+  }, [saveError])
+
   useEffect(() => {
     let cancelled = false
     fetchExercises(token)

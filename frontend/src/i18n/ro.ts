@@ -409,6 +409,7 @@ export const ro: Dictionary = {
   'progress.month': 'Luna aceasta: {month}',
   'progress.before': '{month}: {value}',
   'progress.weeks': 'Volum pe săptămâni',
+  'progress.weeksSets': 'Seturi pe săptămâni',
   'progress.exercises': 'Cele mai bune seturi, ultimele 12 săptămâni',
   'progress.lineOf': '{name}, cel mai bun set din fiecare zi',
   'progress.record': 'Record',
