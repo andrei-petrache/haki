@@ -688,3 +688,265 @@ select,
 textarea {
   font-size: max(1rem, 16px);
 }
+
+/*
+ * Today's identity, on top of the accents above: a brush mark by the
+ * wordmark, the summary as the hero (a warm light from the ring, a strip of
+ * screentone in its top corner, a segmented gauge for the ring's track), a
+ * burst and a pop when food is logged, and an ink bowl over an empty day.
+ * Original drawings; nothing under text; transform and opacity only, and
+ * nothing moves with reduced motion.
+ */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.65rem;
+}
+
+.brand-mark {
+  flex: none;
+  transform: rotate(-12deg);
+}
+
+.card.summary.hero {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(14rem 12rem at 26% 40%, rgb(224 67 47 / 40%), transparent 70%),
+    radial-gradient(22rem 10rem at 100% 100%, rgb(120 30 40 / 30%), transparent 70%),
+    linear-gradient(180deg, rgb(255 255 255 / 4%), transparent 7rem) var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    inset 0 0 0 1px rgb(255 122 76 / 14%),
+    0 14px 36px rgb(0 0 0 / 34%);
+}
+
+/* Screentone: a few rows of dots along the top edge, fading out */
+.card.summary.hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 55%;
+  height: 1.1rem;
+  border-top-right-radius: inherit;
+  background: radial-gradient(circle, rgb(255 154 92 / 34%) 0.9px, transparent 1.3px) 0 0 / 6px 6px;
+  mask: linear-gradient(to left, #000, transparent);
+  pointer-events: none;
+}
+
+/* The ring as the hero: the wider column, the macros beside it */
+.hero:has(> .ring) {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+/* The ring above its neighbours' stacking, and they above its glow */
+.ring {
+  isolation: isolate;
+}
+
+.hero:has(> .ring) > :not(.ring) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The track as a gauge of short segments; the eaten part stays one stroke */
+.ring circle:not(.ring-value) {
+  stroke: color-mix(in srgb, var(--raised) 60%, var(--muted));
+  stroke-dasharray: 1.1 0.9;
+  opacity: 0.55;
+}
+
+.ring circle {
+  stroke-width: 12;
+}
+
+.ring .calories .big {
+  text-shadow: 0 0 18px rgb(255 122 76 / 28%);
+}
+
+/* Food logged: the same rays as at the target, once */
+.ring-burst {
+  position: absolute;
+  z-index: -1;
+  inset: -8%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 154 92 / 75%) 0 1.4deg, transparent 1.4deg 11deg);
+  mask: radial-gradient(circle closest-side, transparent 86%, #000 89%, #000 94%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* An empty day: the bowl over the line that says so, in ink */
+.empty-art {
+  display: block;
+  margin: 0.75rem auto 0;
+}
+
+.empty-art + .empty {
+  padding-top: 0.25rem;
+}
+
+.empty-art + .empty::before {
+  display: none;
+}
+
+.ink-bowl {
+  fill: color-mix(in srgb, var(--accent-fill) 85%, transparent);
+}
+
+.ink-rim,
+.ink-sticks {
+  stroke: var(--text);
+}
+
+.ink-shine {
+  stroke: rgb(255 255 255 / 45%);
+}
+
+.ink-steam,
+.ink-speed {
+  stroke: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring-burst {
+    animation: speed-lines 0.9s ease-out both;
+  }
+
+  .ring .calories .big {
+    animation: number-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .ink-steam path {
+    animation: steam 2.4s ease-in-out infinite alternate;
+  }
+
+  .ink-steam path:nth-child(2) {
+    animation-delay: -0.8s;
+  }
+
+  .ink-steam path:nth-child(3) {
+    animation-delay: -1.6s;
+  }
+}
+
+@keyframes number-pop {
+  from {
+    transform: scale(1.12);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes steam {
+  from {
+    opacity: 0.35;
+    transform: translateY(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* No target yet: the first step under the empty ring, a full-width tap */
+.hero > .set-target {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-fill) 18%, transparent);
+  font-weight: 600;
+}
+
+/* A colour per meal: the icon tile and a thin edge on the card */
+.meal-breakfast {
+  --meal: var(--carbs);
+}
+
+.meal-lunch {
+  --meal: #ff9a5c;
+}
+
+.meal-dinner {
+  --meal: var(--fat);
+}
+
+.meal-snack {
+  --meal: var(--protein);
+}
+
+.card.meal-line,
+.card.meal {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--meal, transparent) 10%, transparent), transparent 55%) var(--surface);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--meal, transparent) 70%, transparent);
+}
+
+.card.meal-line .meal-icon,
+.card.meal .meal-icon {
+  color: var(--meal, var(--carbs));
+  background: color-mix(in srgb, var(--meal, var(--carbs)) 16%, transparent);
+}
+
+/* The weight consent, short until asked; the full text then scrolls in place */
+.consent-card {
+  background: radial-gradient(18rem 9rem at 100% 0, rgb(126 87 194 / 18%), transparent 70%) var(--surface);
+}
+
+.consent-teaser {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--muted);
+}
+
+.consent-full:focus {
+  outline: none;
+}
+
+/*
+ * A wide screen: Today in two columns, the ring and logging on the left
+ * and kept in view, the meals, the week and the weight beside them.
+ * On a phone both wrappers are transparent and the order is the same.
+ */
+.today-main,
+.today-side {
+  display: contents;
+}
+
+@media (min-width: 64rem) {
+  .container:has(.today-cards) {
+    max-width: 72rem;
+  }
+
+  .today-cards:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .today-main,
+  .today-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .today-main {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .today-side .empty-art {
+    width: 10rem;
+    height: auto;
+    margin-top: 2rem;
+  }
+}

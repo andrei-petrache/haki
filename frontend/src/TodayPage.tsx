@@ -17,6 +17,7 @@ import {
 } from './api'
 import type { DailySummary, Food, MealEntry, MealEntryInput, MealEntryUpdate, MealType, QuickEntryInput } from './api'
 import EntryEdit from './EntryEdit'
+import { EmptyBowl } from './InkArt'
 import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
 import NextProgramDay from './NextProgramDay'
@@ -70,13 +71,21 @@ function DayPicker({ day, onChange }: { day: string; onChange: (day: string) => 
   )
 }
 
-function SummaryCard({ summary }: { summary: DailySummary }) {
+function SummaryCard({ summary, onSetTarget }: { summary: DailySummary; onSetTarget: () => void }) {
   const { t } = useI18n()
   const { totals, daily_calorie_target: target } = summary
   const head = headline(summary)
   const over = head.kind === 'over'
   // The target hit: a short glow and a burst of lines around the ring, nothing in it
   const reached = targetReached(totals.calories, target)
+  // Food logged on the shown day: a burst around the ring and the number pops.
+  // Keyed by the count, so each one plays afresh; a new day plays none
+  const [seen, setSeen] = useState({ day: summary.eaten_on, calories: totals.calories })
+  const [bursts, setBursts] = useState(0)
+  if (seen.day !== summary.eaten_on || seen.calories !== totals.calories) {
+    if (seen.day === summary.eaten_on && totals.calories > seen.calories) setBursts(bursts + 1)
+    setSeen({ day: summary.eaten_on, calories: totals.calories })
+  }
   const percent = target ? Math.min(100, (totals.calories / target) * 100) : 0
   const label: MessageKey =
     head.kind === 'over' ? 'today.kcalOver' : head.kind === 'left' ? 'today.kcalLeft' : 'today.kcalEaten'
@@ -91,44 +100,51 @@ function SummaryCard({ summary }: { summary: DailySummary }) {
   ]
   const calories = (
     <p className={over ? 'calories over' : 'calories'}>
-      <span className={head.kcal >= 10_000 ? 'big long' : 'big'}>{formatKcal(head.kcal)}</span> {t(label)}
+      <span key={bursts} className={head.kcal >= 10_000 ? 'big long' : 'big'}>
+        {formatKcal(head.kcal)}
+      </span>{' '}
+      {t(label)}
     </p>
   )
 
   return (
     <section className="card summary hero">
+      {/* No target yet: the ring still, empty, and the way to set one */}
+      <div className={['ring', over && 'over', reached && 'reached'].filter(Boolean).join(' ')}>
+        <div
+          {...(target !== null && {
+            role: 'progressbar',
+            'aria-label': t('today.caloriesEaten'),
+            'aria-valuemin': 0,
+            'aria-valuemax': target,
+            'aria-valuenow': Math.round(totals.calories),
+          })}
+        >
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#ff9a5c" />
+                <stop offset="1" stopColor="#e0432f" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="53" pathLength={100} />
+            {percent > 0 && (
+              <circle className="ring-value" cx="60" cy="60" r="53" pathLength={100} strokeDasharray={`${percent} 100`} />
+            )}
+          </svg>
+        </div>
+        {/* Beside the bar, not in it: a progressbar's content is not read out */}
+        {calories}
+        {bursts > 0 && <span key={bursts} className="ring-burst" aria-hidden="true" />}
+      </div>
       {target === null ? (
-        calories
+        <button type="button" className="link set-target" onClick={onSetTarget}>
+          {t('today.setTarget')}
+        </button>
       ) : (
-        <>
-          <div className={['ring', over && 'over', reached && 'reached'].filter(Boolean).join(' ')}>
-            <div
-              role="progressbar"
-              aria-label={t('today.caloriesEaten')}
-              aria-valuemin={0}
-              aria-valuemax={target}
-              aria-valuenow={Math.round(totals.calories)}
-            >
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <defs>
-                  <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#ff9a5c" />
-                    <stop offset="1" stopColor="#e0432f" />
-                  </linearGradient>
-                </defs>
-                <circle cx="60" cy="60" r="53" />
-                {percent > 0 && (
-                  <circle className="ring-value" cx="60" cy="60" r="53" pathLength={100} strokeDasharray={`${percent} 100`} />
-                )}
-              </svg>
-            </div>
-            {/* Beside the bar, not in it: a progressbar's content is not read out */}
-            {calories}
-          </div>
-          <p className="muted">
-            {t('today.eatenOf', { eaten: formatKcal(totals.calories), target: formatKcal(target) })}
-          </p>
-        </>
+        <p className="muted">
+          {t('today.eatenOf', { eaten: formatKcal(totals.calories), target: formatKcal(target) })}
+        </p>
       )}
 
       <dl className="macros">
@@ -426,7 +442,12 @@ function EntryList({
   const { t, locale } = useI18n()
   const [copying, setCopying] = useState<MealType | null>(null)
   if (data.entries.length === 0) {
-    return <p className="muted empty">{t('today.nothing')}</p>
+    return (
+      <>
+        <EmptyBowl />
+        <p className="muted empty">{t('today.nothing')}</p>
+      </>
+    )
   }
 
   return (
@@ -441,7 +462,7 @@ function EntryList({
               key={meal}
               type="button"
               id={`meal-line-${meal}`}
-              className="card meal-line"
+              className={`card meal-line meal-${meal}`}
               aria-expanded={false}
               aria-label={t('today.openMeal', { meal: t(MEAL_LABELS[meal]) })}
               onClick={() => onOpen(meal)}
@@ -456,7 +477,7 @@ function EntryList({
           )
         }
         return (
-          <section key={meal} className="card meal">
+          <section key={meal} className={`card meal meal-${meal}`}>
             <h3>
               <MealIcon meal={meal} />
               <span className="grow">{t(MEAL_LABELS[meal])}</span>
@@ -567,8 +588,11 @@ export default function TodayPage({
   weightUnit,
   userId,
   onWorkoutStarted,
+  onSetTarget,
 }: {
   token: string
+  // No target yet: the summary's first step opens Profile, where it is set
+  onSetTarget: () => void
   // A workout just started from the next program day: Workouts opens it
   onWorkoutStarted: (workoutId: number) => void
   // Whose entries the offline outbox holds: only theirs go with this token
@@ -907,8 +931,10 @@ export default function TodayPage({
 
       {/* Mounted while hidden, so the cards below start loading at once */}
       <div className="today-cards" hidden={!shown}>
+        {/* Side by side on a wide screen: the ring and logging, then the day */}
+        <div className="today-main">
         {current && (
-          <SummaryCard summary={current.summary} />
+          <SummaryCard summary={current.summary} onSetTarget={onSetTarget} />
         )}
 
         {foods && (
@@ -943,6 +969,8 @@ export default function TodayPage({
         )}
         <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
         <PendingEntries items={pending.filter((item) => item.body.eaten_on === day)} />
+        </div>
+        <div className="today-side">
 
         {current && (
           <EntryList
@@ -975,6 +1003,7 @@ export default function TodayPage({
         {day === localDateString() && <NextProgramDay token={token} onStarted={onWorkoutStarted} />}
         <WeekSummary token={token} version={version} onOpen={() => setShowWeek(true)} />
         <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
+        </div>
       </div>
       <Toast message={toast} onDone={clearToast} />
     </div>

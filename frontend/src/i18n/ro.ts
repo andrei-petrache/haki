@@ -174,6 +174,7 @@ export const ro: Dictionary = {
   'onboarding.change': 'Schimbă',
   'onboarding.logSet': 'Notează și gata',
   'consent.agree': 'Sunt de acord',
+  'consent.teaser': 'Notează-ți greutatea și primește o țintă de calorii care o urmează. Întâi e nevoie de acordul tău.',
   'consent.later': 'Nu acum',
   'consent.show': 'Citește acordul ›',
   'consent.changed': 'Textul s-a schimbat între timp: citește-l din nou, apoi acceptă.',

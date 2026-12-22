@@ -174,6 +174,7 @@ export const en = {
   'onboarding.change': 'Change',
   'onboarding.logSet': 'Log it and finish',
   'consent.agree': 'I agree',
+  'consent.teaser': 'Log your weight and get a calorie target that follows it. This needs your consent first.',
   'consent.later': 'Not now',
   'consent.show': 'Read the consent ›',
   'consent.changed': 'The text changed meanwhile: read it again, then agree.',
