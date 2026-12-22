@@ -203,7 +203,8 @@ function WorkoutDetail({
             // The same exercise may appear twice in a workout: the index is the key
             <div key={index} className="workout-exercise">
               <h3>{item.exercise_name}</h3>
-              <ol className="sets">
+              {/* The role: without list markers Safari would not call it a list */}
+              <ol className="sets" role="list">
                 {item.sets.map((set, setIndex) => (
                   <li key={setIndex}>
                     {formatSet(set.reps, set.weight_kg, weightUnit)}
