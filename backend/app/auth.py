@@ -1,9 +1,9 @@
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import delete, select, update
+from sqlalchemy import ColumnElement, and_, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -110,6 +110,41 @@ def token_for(user: User) -> TokenResponse:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+def as_loaded(user: User) -> ColumnElement[bool]:
+    """The user's row, if it is still there and nothing moved its password
+    stamp since this request loaded it.
+
+    Checked by the write itself, so of several requests at once exactly one
+    finds the row, and no lock is held while a password is hashed.
+    """
+    return and_(
+        User.id == user.id,
+        User.password_changed_at.is_not_distinct_from(user.password_changed_at),
+    )
+
+
+def save_account(session: Session, user: User, **values: Any) -> bool:
+    """Write these columns of the user's row and commit. False, and nothing
+    written, if another request ended this session or deleted the account."""
+    query = update(User).where(as_loaded(user)).values(**values)
+    saved = session.scalar(query.returning(User.id))
+    session.commit()
+    return saved is not None
+
+
+def end_sessions(session: Session, user: User, **values: Any) -> TokenResponse | None:
+    """End every session of the account by moving its password stamp, writing
+    `values` with it, and return the only token that works from now on. None
+    if another request was first, as in save_account."""
+    now = datetime.now(UTC)
+    if not save_account(session, user, password_changed_at=now, **values):
+        return None
+    # From `now`, never from the row read again: that could already hold the
+    # stamp of a later change, which this request must not get a token for
+    token = create_access_token(user.id, password_stamp(now))
+    return TokenResponse(access_token=token)
+
+
 @router.post(
     "/signup", status_code=status.HTTP_201_CREATED, response_model=UserResponse
 )
@@ -185,28 +220,13 @@ def logout_others(
     """
     if not verify_password(data.password, current_user.password_hash):
         raise wrong_password()
-    now = datetime.now(UTC)
-    # Only if nothing moved the stamp since the token was checked. A password
-    # change that landed in between has ended this session: overwriting its
-    # stamp would let whoever knows the old password survive the change
-    moved = session.execute(
-        update(User)
-        .where(
-            User.id == current_user.id,
-            User.password_changed_at.is_not_distinct_from(
-                current_user.password_changed_at
-            ),
-        )
-        .values(password_changed_at=now)
-        .returning(User.id)
-        .execution_options(synchronize_session=False)
-    ).scalar()
-    session.commit()
-    if moved is None:
+    # A password change that landed in between has ended this session:
+    # overwriting its stamp would let whoever knows the old password survive
+    # the change
+    token = end_sessions(session, current_user)
+    if token is None:
         raise unauthorized(ErrorCode.INVALID_TOKEN)
-    # The password was just given: a new login, as after a password change
-    token = create_access_token(current_user.id, password_stamp(now))
-    return TokenResponse(access_token=token)
+    return token
 
 
 @router.get("/me", response_model=UserResponse)
@@ -235,14 +255,16 @@ def change_password(
     from now on. Returns a fresh token for the device that made the change.
 
     403 if the current password is wrong: the token is fine, so not a 401,
-    which clients rightly read as "signed out".
+    which clients rightly read as "signed out". That 401 comes if another
+    request changed the password first: this session ended with it.
     """
     if not verify_password(data.current_password, current_user.password_hash):
         raise wrong_password()
-    current_user.password_hash = hash_password(data.new_password)
-    current_user.password_changed_at = datetime.now(UTC)
-    session.commit()
-    return token_for(current_user)
+    new_hash = hash_password(data.new_password)
+    token = end_sessions(session, current_user, password_hash=new_hash)
+    if token is None:
+        raise unauthorized(ErrorCode.INVALID_TOKEN)
+    return token
 
 
 @router.put("/me/target", response_model=UserResponse)
