@@ -161,7 +161,8 @@ test('a workout started from a program: the summary on its first save, not on la
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
 
-  // Logged now: a later edit saves straight to the workout
+  // Logged now, exactly as planned: a later edit still saves straight to
+  // the workout
   await page.getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
   await block(0).locator('.set-row').nth(2).getByLabel('Reps', { exact: true }).fill('4')

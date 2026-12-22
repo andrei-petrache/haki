@@ -108,6 +108,8 @@ test('a set changed from the plan stops being marked as the plan, and saves as t
   await expect(second).not.toContainText('from the program')
 
   await page.getByRole('button', { name: 'Save' }).click()
+  // The first save of a workout started from a program: its summary first
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.locator('.workout-exercise .sets li').nth(1)).toHaveText(/^7 × 72[.,]5 kg/)
 })
 

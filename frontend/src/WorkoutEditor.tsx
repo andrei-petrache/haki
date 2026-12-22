@@ -20,6 +20,7 @@ import ExerciseChoice from './ExerciseChoice'
 import { RestStart } from './RestTimer'
 import { restStore } from './restTimer'
 import { stillAsStarted, withTick } from './sessionSummary'
+import { markSummaryShown, summaryShown } from './summaryShown'
 import type { SessionTimes, SessionTiming } from './sessionSummary'
 import {
   filledSet,
@@ -508,8 +509,12 @@ export default function WorkoutEditor({
       clearDraft(localStorage, owner, workoutId)
       // A summary for the save that first logs the session: a new workout,
       // or one Start made from a program day that still holds just its plan
-      // on the server. Later edits go straight to the workout.
-      const firstLog = !initial || stillAsStarted(initial, planDay)
+      // on the server and whose summary this device has not shown (a session
+      // done exactly to plan looks the same). Later edits go straight to
+      // the workout.
+      const firstLog =
+        !initial || (stillAsStarted(initial, planDay) && !summaryShown(localStorage, owner, initial.id))
+      if (initial && firstLog) markSummaryShown(localStorage, owner, initial.id)
       const ticked = done.flat().filter(Boolean).length
       onSaved(saved, firstLog ? { ticks, ticked } : null)
     } catch (err) {
