@@ -5,16 +5,18 @@
  *
  * Counting (taps.ts): one action per tap, per value typed into a field
  * (however long), per tap that focuses a field the app did not focus
- * itself, and per key press. Scrolling and waiting are free. Only the
- * task itself is counted: getting to its starting screen is set-up.
+ * itself, per value cleared that the app did not select, and per key
+ * press. Scrolling and waiting are free. Only the task itself is counted:
+ * getting to its starting screen is set-up.
  *
  * Budgets: idea 5 gives one (repeat a food: 1). The others are today's
  * count, measured on this code (main 9345b77), so any extra tap fails.
  * Lower a budget when a change saves a tap; never raise one without a
  * product decision.
  *
- * Each test also checks the task really happened (the entry, the weight,
- * the set on the server), not only the count.
+ * Each test also checks the task really happened, not only the count: the
+ * entry, the weight, or the set's reps and kg on the server. A set's tick
+ * (done) is not stored, only shown: for it the tests check the screen.
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
@@ -26,11 +28,15 @@ test.describe.configure({ mode: 'serial' })
 const BUDGET = {
   // ideas.md, idea 5: "repeat a food (1)"
   repeatFood: 1,
-  // Measured: tap search, type, tap the result, tap grams, type, Add
-  newFood: 6,
-  // Measured: tap the entry (grams get the focus), type, Save
+  // Measured: tap search, type, tap the result, tap the grams, clear the
+  // 100 g it starts with, type, Add. 6 once the grams field selects its
+  // value on focus
+  newFood: 7,
+  // Measured: tap the entry (grams get the focus, selected), type, Save
   changeGrams: 3,
-  // Measured: Just kcal, tap kcal, type, Add (to the meal the form offers)
+  // Measured: Just kcal, tap kcal, type, Add. For Breakfast only: quick
+  // add always starts on Breakfast, whatever meal Today has open, so
+  // another meal costs the meal select on top
   quickKcal: 4,
   // Measured: Start workout, Edit, tick. Ideas 3 and 1 expect 2 (start in
   // one tap, a set in one tap): Start opens the workout's detail, not the
@@ -148,7 +154,8 @@ test('log a new food from search: a catalog food, 150 g', async () => {
 test("change a logged food's grams", async () => {
   const yogurt = await createFood('Tap Yogurt', 60)
   await freshToday()
-  await logFood(yogurt, localDay(), await openMeal(), 150)
+  const meal = await openMeal()
+  await logFood(yogurt, localDay(), meal, 150)
   await freshToday()
   const taps = new Taps(page)
 
@@ -160,7 +167,7 @@ test("change a logged food's grams", async () => {
   await expect(page.locator('.toast')).toContainText('Changed Tap Yogurt: 200 g')
   await expect
     .poll(async () => (await entriesToday()).filter((e) => e.food_name === 'Tap Yogurt'))
-    .toMatchObject([{ grams: 200 }])
+    .toMatchObject([{ grams: 200, meal_type: meal }])
   taps.expectWithin("Change a logged food's grams", BUDGET.changeGrams)
 })
 
@@ -224,7 +231,9 @@ test('log a set like last time: the tick takes the suggested row', async () => {
   taps.expectWithin('Log a set like last time', BUDGET.setLikeLastTime)
 
   // Saved once per workout, not per set: not counted, but the set must
-  // reach the server as last time's
+  // reach the server as last time's. Skip is not counted either: the rest
+  // runs out on its own between sets; skipped here so the test need not
+  // wait for it
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('.workout-exercise .sets li')).toHaveText([/^5 × 70 kg/])
@@ -260,7 +269,13 @@ test('start the next program day from Today and log its first set', async () => 
   const row = page.locator('fieldset.exercise-block').first().locator('.set-row').first()
   await expect(row.getByLabel('Weight (kg)', { exact: true })).toHaveValue('100')
   await expect(row.getByLabel('Reps', { exact: true })).toHaveValue('5')
-  // Starting the day stored its planned sets: the first is on the server
+  taps.expectWithin('Start the next program day and log its first set', BUDGET.nextProgramDay)
+
+  // Not counted, as above: Skip the rest, and Save once for the workout.
+  // The tick itself is not stored; the first set's reps and kg must be
+  await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('.workout-exercise .sets li').first()).toHaveText(/^5 × 100 kg/)
   const list = (await api(page, 'GET', '/workouts')).body as { id: number; performed_on: string; program_day_id: number | null }[]
   const started = list.filter((w) => w.program_day_id === program.days[0].id)
   expect(started).toHaveLength(1)
@@ -270,5 +285,4 @@ test('start the next program day from Today and log its first set', async () => 
   }
   expect(workout.exercises[0]).toMatchObject({ exercise_id: squat.id })
   expect(workout.exercises[0].sets[0]).toMatchObject({ reps: 5, weight_kg: 100 })
-  taps.expectWithin('Start the next program day and log its first set', BUDGET.nextProgramDay)
 })
