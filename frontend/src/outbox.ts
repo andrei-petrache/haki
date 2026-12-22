@@ -12,6 +12,8 @@ import { ApiError } from './api'
 import type { MealEntry, MealEntryInput, QuickEntryInput } from './api'
 
 export const OUTBOX_KEY = 'haki_outbox'
+/** Items the server refused, kept until the user has seen and dismissed them. */
+export const REFUSED_KEY = 'haki_outbox_refused'
 
 export type OutboxItem = {
   key: string
@@ -57,9 +59,30 @@ export function removeItem(store: Store, key: string): void {
   saveOutbox(store, loadOutbox(store).filter((item) => item.key !== key))
 }
 
+export type Refused = { item: OutboxItem; message: string }
+
+export function loadRefused(store: Store): Refused[] {
+  try {
+    const data: unknown = JSON.parse(store.getItem(REFUSED_KEY) ?? '[]')
+    return Array.isArray(data) ? (data as Refused[]) : []
+  } catch {
+    return []
+  }
+}
+
+function saveRefused(store: Store, refused: Refused[]): void {
+  store.setItem(REFUSED_KEY, JSON.stringify(refused))
+}
+
+/** The user has read why this item was not saved: forget it. */
+export function dismissRefused(store: Store, key: string): void {
+  saveRefused(store, loadRefused(store).filter((r) => r.item.key !== key))
+}
+
 /** The account's items gone from this device (its deletion). */
 export function dropOwner(store: Store, owner: number): void {
   saveOutbox(store, loadOutbox(store).filter((item) => item.owner !== owner))
+  saveRefused(store, loadRefused(store).filter((r) => r.item.owner !== owner))
 }
 
 /** No answer at all (offline, DNS, a dropped connection): worth trying again. */
@@ -126,8 +149,13 @@ export async function flushOutbox(
         result.left = mine.length - index
         return result
       }
+      // Out of the queue (resending gets the same answer), but kept with
+      // its reason until dismissed: a message alone could be replaced by
+      // the next one, or cleared by a reload, and the meal lost unseen
+      const refused = { item, message: err instanceof ApiError ? err.message : String(err) }
+      saveRefused(store, [...loadRefused(store), refused])
       removeItem(store, item.key)
-      result.refused.push({ item, message: err instanceof ApiError ? err.message : String(err) })
+      result.refused.push(refused)
     }
   }
   return result

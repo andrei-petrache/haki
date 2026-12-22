@@ -296,6 +296,8 @@ export const en = {
   'offline.queued': 'No connection: {name} is saved on this device and goes as soon as you are back online.',
   'offline.sent': 'Back online: what you logged offline is saved ({count}).',
   'offline.refused': 'Not saved: {name} ({message}).',
+  'offline.dismiss': 'Dismiss',
+  'offline.dismissNamed': 'Dismiss: {name} not saved',
   'offline.pendingTitle': 'Waiting for a connection',
   'offline.pendingNote': 'Saved on this device, sent in order once you are back online; not in the totals yet. They stay on this device until sent, also if you log out, and go only with your account.',
   'log.chipLog': 'Log {name}, {grams} g',

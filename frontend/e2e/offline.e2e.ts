@@ -118,3 +118,47 @@ test('an answer lost after the server saved: queued, resent under the same key, 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('haki_outbox') ?? '[]').length)).toBe(0)
   expect(await todayEntries()).toBe(before + 1)
 })
+
+test('a meal the server refuses stays on screen, across loads and a reload, until dismissed', async () => {
+  const before = await todayEntries()
+  await context.setOffline(true)
+  for (const [name, kcal] of [['Tea', '30'], ['Broken', '50']]) {
+    await page.getByRole('button', { name: 'Just kcal' }).click()
+    const quick = page.getByRole('form', { name: 'Quick add' })
+    await quick.getByLabel('What (optional)').fill(name)
+    await quick.getByLabel('Calories (kcal)').fill(kcal)
+    await quick.getByRole('button', { name: /^Add/ }).click()
+    await expect(page.locator('.toast')).toContainText(`No connection: ${name} is saved on this device`)
+  }
+
+  // The server refuses one of them (422); the other is saved, and the day
+  // reloads after it, which used to clear the message
+  await page.route('**/api/entries/quick', async (route) => {
+    const body = route.request().postDataJSON() as { name?: string } | null
+    if (route.request().method() === 'POST' && body?.name === 'Broken') {
+      return route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ detail: 'Not a real meal' }) })
+    }
+    return route.continue()
+  })
+  await context.setOffline(false)
+  await expect(page.locator('.toast')).toContainText('Back online: what you logged offline is saved (1).')
+  const refused = page.locator('ul.refused')
+  await expect(refused).toContainText('Not saved: Broken (Not a real meal).')
+  await expect.poll(todayEntries).toBe(before + 1)
+  // Every load has answered by now, and the message is still there
+  await page.waitForLoadState('networkidle')
+  await expect(refused).toContainText('Not saved: Broken (Not a real meal).')
+  await page.screenshot({ path: `${SHOTS}/56-offline-refused-phone.png`, fullPage: true })
+
+  // A reload keeps it, and sends nothing again
+  await page.reload()
+  await expect(refused).toContainText('Not saved: Broken')
+  expect(await todayEntries()).toBe(before + 1)
+
+  await refused.getByRole('button', { name: 'Dismiss: Broken not saved' }).click()
+  await expect(refused).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(page.locator('ul.refused')).toHaveCount(0)
+  await page.unroute('**/api/entries/quick')
+})
