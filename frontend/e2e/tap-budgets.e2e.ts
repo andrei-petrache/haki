@@ -237,6 +237,9 @@ test('log a set like last time: the tick takes the suggested row', async () => {
   // wait for it
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
+  // A new workout's summary comes first; Done opens the workout
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.workout-exercise .sets li')).toHaveText([/^5 × 70 kg/])
   const { body } = await api(page, 'GET', '/workouts')
   const today = (body as { id: number; performed_on: string; program_day_id: number | null }[]).filter(
