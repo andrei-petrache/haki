@@ -386,7 +386,8 @@ def update_food(
     off_gtin = gtin_to_keep(session, current_user, data, food.off_gtin)
     # Only now: a barcode lookup may take seconds, and nobody waits for it
     lock_account(session, current_user)
-    # Again: the food may have been deleted during a lookup
+    # Again, from the database: it may have been deleted since
+    session.expire(food)
     food = get_own_food(session, current_user, food_id)
     food.off_gtin = off_gtin
     for field, value in data.model_dump(exclude={"barcode"}).items():
