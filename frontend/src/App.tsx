@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import DeleteAccount from './DeleteAccount'
 import ChangePassword from './ChangePassword'
+import LogOutOthers from './LogOutOthers'
 import TargetEditor from './TargetEditor'
 import { ConsentProfile } from './Consent'
 import { GoalEditor } from './Goal'
@@ -289,6 +290,7 @@ function Profile({
 
       <section className="card">
         <ChangePassword token={token} onNewToken={onNewToken} />
+        <LogOutOthers token={token} onNewToken={onNewToken} />
         <ExportData token={token} />
         <button type="button" className="link" onClick={() => setShowCredits(true)}>
           {t('credits.open')}

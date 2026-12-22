@@ -82,6 +82,15 @@ export const en = {
   'export.done': 'Downloaded {name}.',
   'export.wrongPassword': 'The password is wrong.',
   'export.incomplete': 'The export was cut short. Nothing was saved; try again.',
+  'others.open': 'Log out other devices',
+  'others.title': 'Log out other devices',
+  'others.explain':
+    'Every other phone, tablet or browser logged in to your account goes to the login screen. This one stays logged in.',
+  'others.password': 'Your password',
+  'others.submit': 'Log out the others',
+  'others.busy': 'Logging out…',
+  'others.wrongPassword': 'The password is wrong.',
+  'others.done': 'Your other devices are logged out. They need your password to come back.',
   'password.changed':
     'Password changed. Your other devices are signed out and need the new password.',
   'profile.languageAuto': 'Same as the browser ({language})',

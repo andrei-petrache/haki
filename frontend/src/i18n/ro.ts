@@ -82,6 +82,15 @@ export const ro: Dictionary = {
   'export.done': 'Am descărcat {name}.',
   'export.wrongPassword': 'Parola e greșită.',
   'export.incomplete': 'Exportul s-a întrerupt. Nu s-a salvat nimic; încearcă din nou.',
+  'others.open': 'Deconectează celelalte dispozitive',
+  'others.title': 'Deconectează celelalte dispozitive',
+  'others.explain':
+    'Orice alt telefon, tabletă sau browser intrat în contul tău ajunge la ecranul de intrare. Acesta rămâne conectat.',
+  'others.password': 'Parola ta',
+  'others.submit': 'Deconectează-le',
+  'others.busy': 'Se deconectează…',
+  'others.wrongPassword': 'Parola e greșită.',
+  'others.done': 'Celelalte dispozitive sunt deconectate. Au nevoie de parola ta ca să revină.',
   'password.changed':
     'Parola a fost schimbată. Celelalte dispozitive sunt deconectate și au nevoie de parola nouă.',
   'profile.languageAuto': 'Ca în browser ({language})',

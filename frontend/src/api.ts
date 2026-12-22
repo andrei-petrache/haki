@@ -325,6 +325,14 @@ export function fetchMe(token: string): Promise<User> {
  * A wrong current password is 403, not 401: the session is fine, so it
  * must not log the user out.
  */
+/**
+ * End every other session of the account; the password is asked again.
+ * The answer is the only token that works from now on, a new login's.
+ */
+export function logOutOthers(token: string, password: string): Promise<TokenResponse> {
+  return request<TokenResponse>('/auth/logout-others', json('POST', { password }), token)
+}
+
 export function changePassword(
   token: string,
   currentPassword: string,
