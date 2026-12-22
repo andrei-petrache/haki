@@ -9,7 +9,11 @@
 # new address of it for every request, so a limit per full IPv6 address would
 # limit nobody. $binary_remote_addr is 4 or 16 raw bytes: (?s) lets "." match
 # any byte, a newline (0x0a) included.
+# The network ::/64 is no home: it holds IPv4 addresses written as IPv6
+# (::ffff:203.0.113.7) and ::1. There the last 4 bytes tell clients apart,
+# and an IPv4 address gets one key in both spellings.
 map $binary_remote_addr $client_key {
+    "~(?s)^\x00{8}.{4}(?<ipv4>.{4})\z"  $ipv4;
     "~(?s)^(?<ipv6_net>.{8}).{8}\z"  $ipv6_net;
     default                          $binary_remote_addr;
 }
