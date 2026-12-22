@@ -90,5 +90,7 @@ the value being read; a finger, a mouse or the arrow keys move it.
 
 Something moves only as an answer: a press, food logged (the ring fills, a
 burst of lines), the target reached (an aura), a set ticked (a cut across its
-row), a record (stamped in), the rest running out, a workout saved. Transform and
-opacity only, once, under a second or so. With reduced motion nothing moves.
+row), a record (stamped in), a workout saved. Transform and opacity only, once,
+under a second or so. The line over the rest clock is the one that lasts, as
+long as the rest. With reduced motion nothing moves; that line then only gets
+shorter, second by second.

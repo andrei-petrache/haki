@@ -196,6 +196,17 @@ test('a new workout: blank rows suggest last time, a tick takes it, an untick gi
   await expect(page.getByRole('region', { name: 'Rest timer' })).toHaveCount(0)
   await block2.getByRole('button', { name: 'Remove exercise' }).click()
 
+  // A set removed: the ones below move up with their own ticks
+  await page.getByRole('button', { name: '+ Add set' }).click()
+  await page.getByRole('button', { name: '+ Add set' }).click()
+  await rows().nth(3).getByLabel('Reps', { exact: true }).fill('4')
+  await page.getByRole('button', { name: 'Set 4 of exercise 1 done' }).click()
+  await rows().nth(2).getByRole('button', { name: 'Remove set 3 of exercise 1' }).click()
+  await expect(rows().nth(2).getByLabel('Reps', { exact: true })).toHaveValue('4')
+  await expect(page.getByRole('button', { name: 'Set 3 of exercise 1 done' })).toHaveAttribute('aria-pressed', 'true')
+  await rows().nth(2).getByRole('button', { name: 'Remove set 3 of exercise 1' }).click()
+  await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
+
   await page.getByRole('button', { name: 'Save' }).click()
   // A new workout: its summary first, then the workout itself
   await page.getByRole('button', { name: 'Done', exact: true }).click()
