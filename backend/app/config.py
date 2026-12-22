@@ -1,4 +1,6 @@
+from ipaddress import ip_address
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AwareDatetime, Field, field_validator, model_validator
 
@@ -12,6 +14,16 @@ GENERATE_HINT = 'python -c "import secrets; print(secrets.token_urlsafe(32))"'
 
 # Where compose serves the app; links from prod must lead elsewhere
 LOCAL_BASE_URL = "http://127.0.0.1:8080"
+
+
+def is_local(host: str) -> bool:
+    """Whether a host name or address is the reader's own computer or network."""
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return not ip_address(host).is_global
+    except ValueError:
+        return False
 
 
 class Settings(DatabaseSettings):
@@ -104,22 +116,23 @@ class Settings(DatabaseSettings):
 
     @model_validator(mode="after")
     def prod_links_lead_to_prod(self) -> Settings:
-        """With the local default, a link from prod would open the reader's own
-        computer: fail at startup instead. A feature that makes links adds
-        itself to `makers`."""
+        """A link in an e-mail or an invitation lets its holder act for an
+        account, so in prod it goes over HTTPS, to a host other than the
+        reader's own computer: fail at startup otherwise. A feature that makes
+        links adds itself to `makers`."""
         makers = {
+            "PASSWORD_RESET_ENABLED": self.password_reset_enabled,
             "EMAIL_VERIFICATION_ENABLED": self.email_verification_enabled,
             "INVITATIONS_ENABLED": self.invitations_enabled,
         }
         on = [name for name, enabled in makers.items() if enabled]
-        if (
-            self.environment == "prod"
-            and on
-            and self.public_base_url.rstrip("/") == LOCAL_BASE_URL
-        ):
+        if self.environment != "prod" or not on:
+            return self
+        base = urlsplit(self.public_base_url)
+        if base.scheme != "https" or not base.hostname or is_local(base.hostname):
             raise ValueError(
-                f"PUBLIC_BASE_URL must be set in prod for {', '.join(on)}: "
-                "links are built from it"
+                f"PUBLIC_BASE_URL must be set in prod for {', '.join(on)}, to an "
+                "https address that is not this computer: links are built from it"
             )
         return self
 

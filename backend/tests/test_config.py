@@ -207,3 +207,33 @@ def test_migrations_run_without_the_jwt_secret() -> None:
 
     assert result.returncode == 0, result.stderr
     assert "CREATE TABLE users" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "flag",
+    ["password_reset_enabled", "email_verification_enabled", "invitations_enabled"],
+)
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://haki.example",
+        "https://localhost",
+        "https://127.0.0.1:8080",
+        "https://[::1]",
+        "https://192.168.1.20",
+        "haki.example",
+    ],
+)
+def test_prod_refuses_links_that_are_not_public_https(flag: str, url: str) -> None:
+    given = {
+        flag: True,
+        "mail_backend": "smtp",
+        "email_verification_since": "2026-12-22T00:00:00Z",
+        "public_base_url": url,
+    }
+
+    with pytest.raises(ValidationError, match="PUBLIC_BASE_URL"):
+        Settings(environment="prod", **given)
+
+    Settings(environment="dev", **given)
+    Settings(environment="prod", **given | {"public_base_url": "https://haki.example"})
