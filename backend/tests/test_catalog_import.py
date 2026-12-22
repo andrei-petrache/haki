@@ -104,7 +104,7 @@ def test_the_shipped_files_are_valid() -> None:
 
     assert foods.source.license == "CC0-1.0"
     assert exercises.source.license == "Unlicense"
-    assert len(foods.foods) >= 100
+    assert len(foods.foods) >= 1000
     assert len(exercises.exercises) >= 250
 
 
@@ -127,9 +127,7 @@ def test_romanian_names_use_the_comma_below_letters() -> None:
 
 def test_names_are_unique_per_language() -> None:
     # Two catalog items with one name could not both be copied by a user
-    foods, _ = load_files(DATA_DIR)
-
-    for items in (foods.foods, all_exercises()):
+    for items in (all_foods(), all_exercises()):
         for names in ([i.name for i in items], [i.name_ro for i in items]):
             assert len(names) == len(set(names))
 

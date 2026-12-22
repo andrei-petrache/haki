@@ -63,6 +63,12 @@ class FoodLine:
     name: str
     name_ro: str
     portions: tuple[str, ...]
+    synonyms: tuple[str, ...] = ()
+
+
+def split(cell: str) -> tuple[str, ...]:
+    """The items of a ";"-separated cell."""
+    return tuple(item.strip() for item in cell.split(";") if item.strip())
 
 
 def read_foods(text: str) -> list[FoodLine]:
@@ -71,11 +77,11 @@ def read_foods(text: str) -> list[FoodLine]:
         if not line.strip() or line.startswith("#"):
             continue
         cells = [cell.strip() for cell in line.split("|")]
-        if not 3 <= len(cells) <= 4 or not all(cells):
+        # Only the portions may be empty, and only before synonyms
+        if not 3 <= len(cells) <= 5 or not all([*cells[:3], cells[-1]]):
             raise ValueError(f"bad line: {line}")
-        ref, name, name_ro, portions = [*cells, ""][:4]
-        specs = tuple(spec.strip() for spec in portions.split(";") if spec.strip())
-        foods.append(FoodLine(ref, name, name_ro, specs))
+        ref, name, name_ro, portions, synonyms = [*cells, "", ""][:5]
+        foods.append(FoodLine(ref, name, name_ro, split(portions), split(synonyms)))
     return foods
 
 
@@ -1534,6 +1540,7 @@ def main() -> None:
                 "ref": line.ref,
                 "name": line.name,
                 "name_ro": line.name_ro,
+                "synonyms": list(line.synonyms),
                 "calories_per_100g": item["kcal"],
                 "protein_per_100g": item["protein"],
                 "carbs_per_100g": item["carbs"],
