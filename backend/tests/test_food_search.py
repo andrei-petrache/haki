@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.catalog_search import search_text
+from app.catalog_search import search_text, separated_search_text
 from app.models import CatalogFood, CatalogSource
 from tests.test_catalog import FETA, catalog, catalog_food_id  # noqa: F401
 from tests.test_foods import create_food
@@ -155,6 +155,28 @@ def test_a_copy_is_found_by_the_catalogs_other_name(
     results = search(client, auth_headers, q="feta cheese")
 
     assert rows(results)[0] == ("own", "Brânză feta")
+
+
+def searched_by(item: CatalogFood, *synonyms: str) -> str:
+    """The search_text the import gives a food with these synonyms."""
+    names = search_text(item.name, item.name_ro)
+    return names.rstrip() + separated_search_text(*synonyms)
+
+
+def test_a_food_is_found_by_its_synonyms_copied_or_not(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    add_catalog_foods(session, ("Corn flakes", "Fulgi de porumb"))
+    item = session.scalars(select(CatalogFood)).one()
+    item.search_text = searched_by(item, "cereale")
+    session.commit()
+
+    before = search(client, auth_headers, q="cereale", language="ro")
+    copy(client, auth_headers, item.id, "ro")
+    after = search(client, auth_headers, q="cereale", language="ro")
+
+    assert rows(before) == [("catalog", "Fulgi de porumb")]
+    assert rows(after) == [("own", "Fulgi de porumb")]
 
 
 def test_own_foods_are_ordered_by_last_use_then_name(
@@ -446,3 +468,59 @@ def test_search_rejects_invalid_parameters(
 
 def test_search_requires_login(client: TestClient) -> None:
     assert client.get("/foods/search", params={"q": "oats"}).status_code == 401
+
+
+def test_the_food_itself_comes_before_names_that_go_on(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    # "Milk, whole" is milk; "Milk chocolate" only starts with the word
+    add_catalog_foods(
+        session,
+        ("Milk chocolate", None),
+        ("Milk, whole", None),
+        ("Milkshake", None),
+    )
+
+    results = search(client, auth_headers, q="milk")
+
+    assert [r["name"] for r in results] == [
+        "Milk, whole",
+        "Milk chocolate",
+        "Milkshake",
+    ]
+
+
+@pytest.mark.parametrize("name_ro", ["Mere", None])
+def test_synonyms_rank_like_the_food_itself(
+    client: TestClient, auth_headers: Headers, session: Session, name_ro: str | None
+) -> None:
+    # "Mărar" and "Margarină" start with "măr", which is one of the apple's
+    # synonyms
+    add_catalog_foods(
+        session, ("Dill", "Mărar"), ("Margarine", "Margarină"), ("Fruit", name_ro)
+    )
+    apple = session.scalars(select(CatalogFood).filter_by(name="Fruit")).one()
+    apple.search_text = searched_by(apple, "măr", "apple")
+    session.commit()
+    apple_name = name_ro or "Fruit"
+
+    before = search(client, auth_headers, q="măr", language="ro")
+    copy(client, auth_headers, apple.id, "ro")
+    create_food(client, auth_headers, name="Mărar")
+    after = search(client, auth_headers, q="măr", language="ro")
+
+    assert rows(before)[0] == ("catalog", apple_name)
+    assert rows(after)[:2] == [("own", apple_name), ("own", "Mărar")]
+
+
+def test_only_a_whole_synonym_is_the_food_itself(
+    client: TestClient, auth_headers: Headers, session: Session
+) -> None:
+    add_catalog_foods(session, ("Cereal", "Fulgi"), ("Whey", "Lapte bătut"))
+    cereal = session.scalars(select(CatalogFood).filter_by(name="Cereal")).one()
+    cereal.search_text = searched_by(cereal, "cereale cu lapte")
+    session.commit()
+
+    results = search(client, auth_headers, q="lapte", language="ro")
+
+    assert [r["name"] for r in results] == ["Lapte bătut", "Fulgi"]

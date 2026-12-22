@@ -6,8 +6,9 @@ catalog's rules: every word of the query, in either name, case and
 diacritics ignored ("branza" finds "Brânză").
 
 Inside each origin, names that start with the query come first (see
-name_tier): "egg" lists "Egg" and "Egg, whole" before "Eggplant", and
-those before "Boiled egg". Within a tier each origin keeps its own order.
+name_tier): "egg" lists "Egg" and "Egg, whole" before "Egg noodles" and
+"Eggplant", and those before "Boiled egg". Within a tier each origin keeps
+its own order.
 """
 
 from typing import Annotated
@@ -33,7 +34,7 @@ from app.catalog import (
     search_order,
     search_query,
 )
-from app.catalog_search import normalize, query_words, search_text
+from app.catalog_search import normalize, query_words, search_text, whole_name
 from app.foods import (
     catalog_portions,
     credit_for,
@@ -57,21 +58,29 @@ SearchQuery = Annotated[str, Query(min_length=1, max_length=100)]
 # never hide the catalog
 SearchLimit = Annotated[int, Query(ge=1, le=50)]
 
-# How well a name matches the query, best first: it is the query; it starts
-# with the query's words ("Egg, whole"); it starts with its letters
-# ("Eggplant"); it only contains the words somewhere ("Boiled egg")
-EXACT, STARTS_WITH_WORDS, STARTS_WITH, OTHER = range(4)
+# How well a name matches the query, best first: it is the query; it is that
+# food, of some kind ("Egg, whole"); it starts with the query's words ("Egg
+# noodles"); it starts with its letters ("Eggplant"); it only contains the
+# words somewhere ("Boiled egg")
+EXACT, THE_FOOD, STARTS_WITH_WORDS, STARTS_WITH, OTHER = range(5)
 
 
-def name_tier(query: str, *names: str | None) -> int:
+def name_tier(query: str, *names: str | None, searched: str = "") -> int:
     """The best tier of any of `names` for a normalized query, both
-    compared the way search_text is (case and diacritics ignored)."""
-    best = OTHER
+    compared the way search_text is (case and diacritics ignored).
+
+    A name is "the food, of some kind" when the query is all it says before
+    its first comma, or is a synonym in `searched`, the catalog row's
+    search_text: "Mere cu coajă" for "măr", which "Mărar" starts with.
+    """
+    best = THE_FOOD if whole_name(query) in searched else OTHER
     for name in names:
         text = normalize(name) if name else ""
         if text == query:
             return EXACT
-        if text.startswith(f"{query} "):
+        if name and normalize(name.partition(",")[0]) == query:
+            best = min(best, THE_FOOD)
+        elif text.startswith(f"{query} "):
             best = min(best, STARTS_WITH_WORDS)
         elif text.startswith(query):
             best = min(best, STARTS_WITH)
@@ -135,12 +144,14 @@ def ranked_ids(
     which SQL cannot run on both databases: SQL picks the candidates, Python
     ranks them.
 
-    search_text is " <English name> <Romanian name> ", normalized. A name
+    search_text is " <English name> <Romanian name> ", normalized, then the
+    synonyms, set apart (separated_search_text). A name
     that starts with the query puts " <query>" at the start of search_text
     when it is the English name (always for "en", and for "ro" when there
     is no Romanian name), a prefix the trigram index serves. A Romanian name
     starts after the English one, at a length SQL does not know, so those
-    rows are read wherever " <query>" starts a word.
+    rows are read wherever " <query>" starts a word. A row with the query as
+    a synonym is read in both languages.
 
     At most MAX_RANKED are read, those likely of a better tier first: names
     hardly longer than the query, shortest first (an exact match, whatever
@@ -155,6 +166,7 @@ def ranked_ids(
     """
     query = " ".join(words)
     text = CatalogFood.search_text
+    is_synonym = text.contains(whole_name(query))
     if language == "ro":
         english_first = CatalogFood.name_ro.is_(None)
         romanian_first = fold_romanian(CatalogFood.name_ro).startswith(query)
@@ -178,21 +190,29 @@ def ranked_ids(
         order_by=search_order(CatalogFood, words, language)
     )
     rows = session.execute(
-        select(CatalogFood.id, CatalogFood.name, CatalogFood.name_ro, position)
-        .where(*search_conditions(CatalogFood, words), *conditions, rankable)
+        select(CatalogFood.id, CatalogFood.name, CatalogFood.name_ro, text, position)
+        .where(
+            *search_conditions(CatalogFood, words),
+            *conditions,
+            or_(rankable, is_synonym),
+        )
         .order_by(
             case(
                 (func.length(shown) <= hardly_longer, func.length(shown)),
                 else_=hardly_longer + 1,
             ),
-            case((starts_with_words, 0), (starts_with, 1), else_=2),
+            case((or_(starts_with_words, is_synonym), 0), (starts_with, 1), else_=2),
             position,
         )
         .limit(MAX_RANKED)
     ).all()
     ranked = sorted(
-        (name_tier(query, catalog_name(name, name_ro, language)), place, item_id)
-        for item_id, name, name_ro, place in rows
+        (
+            name_tier(query, catalog_name(name, name_ro, language), searched=searched),
+            place,
+            item_id,
+        )
+        for item_id, name, name_ro, searched, place in rows
     )
     return [item_id for tier, _, item_id in ranked if tier != OTHER]
 
@@ -203,11 +223,11 @@ def own_matches(
     """The user's foods matching every word, by name_tier, then last used
     first, then by name.
 
-    A copy of a catalog food also matches by the catalog's names, so an
-    English word finds a food the user keeps under its Romanian name; its
-    tier is the best of the three names. The user's foods are filtered and
-    ranked here, not in SQL: they have no search_text column, and one
-    user's list is small.
+    A copy of a catalog food also matches by all the catalog finds it by, so
+    an English word finds a food the user keeps under its Romanian name; its
+    tier is the best of the three names and the synonyms. The user's foods
+    are filtered and ranked here, not in SQL: they have no search_text
+    column, and one user's list is small.
     """
     query = " ".join(words)
     rows = session.execute(
@@ -220,7 +240,8 @@ def own_matches(
     matched = []
     for food, item in rows:
         catalog_names = (item.name, item.name_ro) if item else (None, None)
-        if all(word in search_text(food.name, *catalog_names) for word in words):
+        searched = search_text(food.name) + (item.search_text if item else "")
+        if all(word in searched for word in words):
             matched.append(food)
             names[food.id] = catalog_names
             items[food.id] = item
@@ -228,7 +249,13 @@ def own_matches(
 
     def rank(food: Food) -> tuple[int, bool, int, str, int]:
         entry = newest.get(food.id)
-        tier = name_tier(query, food.name, *names[food.id])
+        item = items[food.id]
+        tier = name_tier(
+            query,
+            food.name,
+            *names[food.id],
+            searched=item.search_text if item else "",
+        )
         # Then logged ones first, the newest use first; then by name
         return (
             tier,
