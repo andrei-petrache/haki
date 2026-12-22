@@ -20,6 +20,15 @@ scrape_configs:
     static_configs:
       - targets: [localhost:9090]
 
+  # Whether the alerts leave: what was sent to Telegram and what failed
+  - job_name: alertmanager
+    static_configs:
+      - targets: [alertmanager.monitoring.svc:9093]
+    metric_relabel_configs:
+      - source_labels: [__name__, integration]
+        regex: alertmanager_notifications(_failed)?_total;telegram
+        action: keep
+
   - job_name: kube-state-metrics
     static_configs:
       - targets: [kube-state-metrics.monitoring.svc:8080]

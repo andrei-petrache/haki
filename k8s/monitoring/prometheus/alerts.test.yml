@@ -297,6 +297,29 @@ tests:
         alertname: HakiStagingBackendMetricsMissing
         exp_alerts: []
 
+  - name: alerts that Telegram refuses show until 15 minutes after the last failure
+    interval: 30s
+    input_series:
+      - series: 'alertmanager_notifications_failed_total{job="alertmanager", integration="telegram", reason="authError"}'
+        values: "0x20 1x10 2x80"
+      - series: 'alertmanager_notifications_failed_total{job="alertmanager", integration="telegram", reason="other"}'
+        values: "0x112"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HakiAlertDeliveryFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: HakiAlertDeliveryFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Alerts do not reach Telegram
+              description: "Alertmanager has tried for minutes and Telegram has not taken the alerts, so look at them here. The Secret alertmanager-telegram is missing, its token was revoked or mistyped, or the PC has no internet. kubectl -n monitoring logs deploy/alertmanager --tail=5 says which (k8s/README.md, Alerts on Telegram)."
+      - eval_time: 35m
+        alertname: HakiAlertDeliveryFailing
+        exp_alerts: []
+
   - name: memory above 90% of the limit fires after 15 minutes
     interval: 30s
     input_series:

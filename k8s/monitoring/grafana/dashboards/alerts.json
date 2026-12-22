@@ -1,7 +1,7 @@
 {
   "uid": "haki-staging-alerts",
   "title": "Alerts",
-  "description": "The alert rules of k8s/monitoring/prometheus/alerts.yml as Prometheus evaluates them: nothing sends them anywhere yet, so this is where they are seen.",
+  "description": "The alert rules of k8s/monitoring/prometheus/alerts.yml as Prometheus evaluates them. Alertmanager sends what fires to Telegram; HakiAlertDeliveryFailing in this list means that it cannot.",
   "tags": [
     "haki",
     "staging",
