@@ -57,6 +57,20 @@ def fill_account(client: TestClient, headers: dict[str, str]) -> None:
         headers=headers | {"Idempotency-Key": "8f14e45f-ceea-467f-a0e6-ab2e1b2a9c3d"},
     )
     assert quick.status_code == 201, quick.text
+    saved = post(
+        "/saved-meals",
+        {
+            "name": "My lunch",
+            "foods": [{"food_id": food["id"], "grams": 150}],
+            "quick_items": [{"name": "Coffee", "calories": 40}],
+        },
+    )
+    logged = client.post(
+        f"/saved-meals/{saved['id']}/log",
+        json={"eaten_on": DAY, "meal_type": "dinner"},
+        headers=headers | {"Idempotency-Key": "8f14e45f-ceea-467f-a0e6-ab2e1b2a9c3d"},
+    )
+    assert logged.status_code == 201, logged.text
     squat = post("/exercises", {"name": "Squat"})
     post(
         "/workouts",

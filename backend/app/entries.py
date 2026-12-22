@@ -13,7 +13,15 @@ from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
 from app.foods import credit_for, get_own_food, is_estimated, stored_portion
 from app.locks import lock_account
-from app.models import MEAL_TYPES, Food, MealEntry, QuickEntry, User
+from app.models import (
+    MEAL_TYPES,
+    Food,
+    MealEntry,
+    QuickEntry,
+    SavedMealFood,
+    SavedMealQuickItem,
+    User,
+)
 from app.schemas import (
     IdPath,
     MealCopyIn,
@@ -171,8 +179,8 @@ def add_to_meal(
     user: User,
     day: date,
     meal: str,
-    foods: Sequence[MealEntry],
-    quick: Sequence[QuickEntry],
+    foods: Sequence[MealEntry | SavedMealFood],
+    quick: Sequence[QuickEntry | SavedMealQuickItem],
 ) -> tuple[list[MealEntry], list[QuickEntry]]:
     """Add copies of these foods and quick items, all of them the user's, to
     one meal as new entries. The caller commits. The meal must have room for

@@ -762,6 +762,68 @@ class MealCopyIn(BaseModel):
         return self
 
 
+SavedMealName = Annotated[
+    PlainText, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+# As many as one meal of the diary holds (app.entries.MAX_ENTRIES_PER_MEAL):
+# any meal can be saved, and any saved meal logged into an empty one
+MAX_ITEMS_PER_SAVED_MEAL = 100
+
+
+class SavedMealFoodIn(BaseModel):
+    food_id: DbId
+    grams: EntryGrams
+    # As on MealEntryIn
+    portion: EntryPortionIn | None = None
+
+
+class SavedMealQuickItemIn(BaseModel):
+    """As a quick entry, without a day and meal. The name is required: an
+    item sent back without it would silently become "Quick add"."""
+
+    name: QuickName
+    calories: float = Field(ge=0, le=5000)
+    protein: QuickMacro = 0
+    carbs: QuickMacro = 0
+    fat: QuickMacro = 0
+
+
+class SavedMealIn(BaseModel):
+    """A whole saved meal: POST creates it, PUT replaces everything in it."""
+
+    name: SavedMealName
+    foods: list[SavedMealFoodIn] = Field(
+        default=[], max_length=MAX_ITEMS_PER_SAVED_MEAL
+    )
+    quick_items: list[SavedMealQuickItemIn] = Field(
+        default=[], max_length=MAX_ITEMS_PER_SAVED_MEAL
+    )
+
+    @model_validator(mode="after")
+    def between_one_and_the_limit(self) -> SavedMealIn:
+        count = len(self.foods) + len(self.quick_items)
+        if not 1 <= count <= MAX_ITEMS_PER_SAVED_MEAL:
+            raise ValueError(
+                f"A saved meal holds 1 to {MAX_ITEMS_PER_SAVED_MEAL} items"
+            )
+        return self
+
+
+class SavedMealFromMealIn(BaseModel):
+    """Save what one meal of one day holds, under a name."""
+
+    name: SavedMealName
+    from_day: date
+    from_meal: MealType
+
+
+class SavedMealLogIn(BaseModel):
+    """The day and meal to log a saved meal into."""
+
+    eaten_on: date
+    meal_type: MealType
+
+
 class Nutrients(BaseModel):
     """Nutrients computed on the fly, never stored.
 
@@ -809,6 +871,31 @@ class MealEntryResponse(Nutrients):
     # As on the entry's food; a quick entry's numbers are the user's own
     estimated: bool = False
     source: SourceCredit | None = None
+
+
+class SavedMealItemResponse(Nutrients):
+    """One food or quick item (quick: true) of a saved meal, with the same
+    fields as the entry that logging it makes. A food's name and nutrients
+    are read from the food, so they follow its edits."""
+
+    food_id: int | None
+    food_name: str
+    grams: float | None
+    quick: bool = False
+    # As on MealEntryResponse
+    portion: EntryPortion | None = None
+    catalog_name: str | None = None
+    catalog_name_ro: str | None = None
+    estimated: bool = False
+    source: SourceCredit | None = None
+
+
+class SavedMealResponse(BaseModel):
+    id: int
+    name: str
+    # Foods first, then quick items, as the diary lists them once logged
+    items: list[SavedMealItemResponse]
+    totals: Nutrients
 
 
 class DailySummary(BaseModel):

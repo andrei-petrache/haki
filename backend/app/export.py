@@ -31,6 +31,7 @@ from app.models import (
     Food,
     Program,
     ProgramDay,
+    SavedMeal,
     User,
     Workout,
     WorkoutExercise,
@@ -74,7 +75,7 @@ def rows_of(table: Table, user_id: int) -> Select[Any]:
         return query.where(table.c.id == user_id)
     if "user_id" in table.c:
         return query.where(table.c.user_id == user_id)
-    # The tables below a food, a workout or a program belong to its owner
+    # The tables below a food, a workout, a saved meal or a program belong to its owner
     if table.name == "food_portions":
         foods = Food.__table__
         return query.join(foods, table.c.food_id == foods.c.id).where(
@@ -89,6 +90,11 @@ def rows_of(table: Table, user_id: int) -> Select[Any]:
             query.join(moves, table.c.workout_exercise_id == moves.c.id)
             .join(workouts, moves.c.workout_id == workouts.c.id)
             .where(workouts.c.user_id == user_id)
+        )
+    if table.name in ("saved_meal_foods", "saved_meal_quick_items"):
+        meals = SavedMeal.__table__
+        return query.join(meals, table.c.saved_meal_id == meals.c.id).where(
+            meals.c.user_id == user_id
         )
     if table.name == "program_days":
         return query.join(programs, table.c.program_id == programs.c.id).where(

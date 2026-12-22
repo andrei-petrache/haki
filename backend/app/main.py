@@ -30,6 +30,7 @@ from app.metrics import record_request, route_template, start_metrics_server
 from app.password_reset import router as password_reset_router
 from app.portions import router as portions_router
 from app.programs import router as programs_router
+from app.saved_meals import router as saved_meals_router
 from app.security import HashingBusy
 from app.summary import router as summary_router
 from app.training import router as training_router
@@ -61,6 +62,7 @@ app.include_router(foods_router)
 app.include_router(food_search_router)
 app.include_router(portions_router)
 app.include_router(entries_router)
+app.include_router(saved_meals_router)
 app.include_router(summary_router)
 app.include_router(exercises_router)
 app.include_router(workouts_router)

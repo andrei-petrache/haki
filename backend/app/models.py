@@ -30,6 +30,7 @@ JsonList = StringList
 JsonObject = JSON(none_as_null=True).with_variant(
     JSONB(none_as_null=True), "postgresql"
 )
+IdList = JSON().with_variant(JSONB(), "postgresql")
 
 
 class Base(DeclarativeBase):
@@ -668,6 +669,121 @@ class QuickEntry(Base):
     )
     # As on MealEntry: the client's Idempotency-Key, or null
     client_key: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
+
+
+class SavedMeal(Base):
+    """A named group of foods and quick items ("My breakfast"), logged
+    together. Logging copies it into the diary: no entry points back here,
+    so changing or deleting it never changes a logged day."""
+
+    __tablename__ = "saved_meals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    # In the order they were added, as in a workout
+    foods: Mapped[list[SavedMealFood]] = relationship(
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="SavedMealFood.id",
+    )
+    quick_items: Mapped[list[SavedMealQuickItem]] = relationship(
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="SavedMealQuickItem.id",
+    )
+
+
+# Unique per user whatever the case, as program names are. Its leading
+# user_id column also serves lookups by user.
+Index(
+    "uq_saved_meals_user_id_lower_name",
+    SavedMeal.user_id,
+    func.lower(SavedMeal.name),
+    unique=True,
+)
+
+
+class SavedMealFood(Base):
+    """An amount of one of the user's foods in a saved meal."""
+
+    __tablename__ = "saved_meal_foods"
+    __table_args__ = (
+        CheckConstraint("grams > 0", name="ck_saved_meal_foods_positive_grams"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    saved_meal_id: Mapped[int] = mapped_column(
+        ForeignKey("saved_meals.id", ondelete="CASCADE"), index=True
+    )
+    # Deferred, as WorkoutExercise.exercise_id is, and for the same reason:
+    # deleting a user reaches these rows only through saved_meals. Deleting
+    # a food still in a saved meal fails at commit, in this version and in
+    # the previous one alike: a 409, nothing deleted.
+    food_id: Mapped[int] = mapped_column(
+        ForeignKey("foods.id", deferrable=True, initially="DEFERRED"), index=True
+    )
+    grams: Mapped[float]
+    # As MealEntry.portion, which it is copied from and to
+    portion: Mapped[dict[str, Any] | None] = mapped_column(JsonObject, default=None)
+
+    # One-way on purpose, as WorkoutExercise.exercise
+    food: Mapped[Food] = relationship()
+
+
+class SavedMealQuickItem(Base):
+    """Calories (and maybe macros) without a food in a saved meal: what a
+    quick entry is in the diary."""
+
+    __tablename__ = "saved_meal_quick_items"
+    __table_args__ = (
+        CheckConstraint(
+            "calories >= 0 AND protein >= 0 AND carbs >= 0 AND fat >= 0",
+            name="ck_saved_meal_quick_items_non_negative_nutrients",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    saved_meal_id: Mapped[int] = mapped_column(
+        ForeignKey("saved_meals.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    calories: Mapped[float]
+    protein: Mapped[float]
+    carbs: Mapped[float]
+    fat: Mapped[float]
+
+
+class SavedMealLog(Base):
+    """One logging of a saved meal under an Idempotency-Key: what was asked
+    and which entries it made, so the same request sent again returns them
+    instead of logging the meal twice (app/saved_meals.py). One row for all
+    the entries: a key on each of them could not be unique."""
+
+    __tablename__ = "saved_meal_logs"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "client_key", name="uq_saved_meal_logs_user_id_client_key"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    client_key: Mapped[uuid.UUID] = mapped_column(Uuid)
+    # Plain ids, not foreign keys: a request sent again must still be
+    # recognized after the saved meal or some of the entries are deleted
+    saved_meal_id: Mapped[int]
+    eaten_on: Mapped[date]
+    meal_type: Mapped[str] = mapped_column(String(20))
+    entry_ids: Mapped[list[int]] = mapped_column(IdList)
+    quick_entry_ids: Mapped[list[int]] = mapped_column(IdList)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class Exercise(Base):
