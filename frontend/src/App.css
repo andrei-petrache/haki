@@ -1736,13 +1736,20 @@ button.icon.remove-block {
 
 /* Start beside the day's name while the name keeps 8rem; else under it.
    Kept beside, the long Romanian "Pornește antrenamentul" squeezed
-   "Picioare și abdomen" to a few letters a line */
-.plan-day .card-head {
-  flex-wrap: wrap;
+   "Picioare și abdomen" to a few letters a line. Above phone width only:
+   on a phone look.css dissolves .card-head into the day's column, where
+   8rem of flex would be the title's height */
+@media (min-width: 30.0625rem) {
+  .plan-day .card-head {
+    flex-wrap: wrap;
+  }
+
+  .plan-day h3 {
+    flex: 1 1 8rem;
+  }
 }
 
 .plan-day h3 {
-  flex: 1 1 8rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }

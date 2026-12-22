@@ -195,20 +195,23 @@ test.afterAll(async () => {
 test('auth: log in and sign up, in both languages', async ({ browser }) => {
   // A page of its own, never logged in
   const loggedOut = await browser.newPage({ viewport: PHONE, locale: 'en-US' })
-  await loggedOut.goto('/')
-  for (const lang of ['en', 'ro'] as const) {
-    await switchLanguage(loggedOut, lang)
-    const password = loggedOut.locator('input[type="password"]')
-    await expect(password).toBeVisible()
-    await check(loggedOut, '90-phone-login', lang)
-    await checkWithKeyboard(loggedOut, '90-phone-login', lang, password)
-    const toSignUp = loggedOut.getByRole('button', { name: TEXT[lang].toSignUp })
-    await toSignUp.click()
-    await expect(toSignUp).toHaveCount(0)
-    await check(loggedOut, '90-phone-signup', lang)
-    await loggedOut.reload()
+  try {
+    await loggedOut.goto('/')
+    for (const lang of ['en', 'ro'] as const) {
+      await switchLanguage(loggedOut, lang)
+      const password = loggedOut.locator('input[type="password"]')
+      await expect(password).toBeVisible()
+      await check(loggedOut, '90-phone-login', lang)
+      await checkWithKeyboard(loggedOut, '90-phone-login', lang, password)
+      const toSignUp = loggedOut.getByRole('button', { name: TEXT[lang].toSignUp })
+      await toSignUp.click()
+      await expect(toSignUp).toHaveCount(0)
+      await check(loggedOut, '90-phone-signup', lang)
+      await loggedOut.reload()
+    }
+  } finally {
+    await loggedOut.close()
   }
-  await loggedOut.close()
 })
 
 test('the first-run setup, every step, in both languages', async () => {
@@ -315,7 +318,8 @@ for (const lang of ['en', 'ro'] as const) {
     await expect(page.locator('.profile-target .profile-number')).toHaveText('2200')
     await check(page, '96-phone-profile', lang)
     await page.getByRole('button', { name: text.credits }).click()
-    await expect(page.locator('.credit')).toHaveCount(3)
+    // However many catalog sources there are: the layout is what is checked here
+    await expect(page.locator('.credit').first()).toBeVisible()
     await check(page, '96-phone-credits', lang)
     await tab(0).click()
   })
