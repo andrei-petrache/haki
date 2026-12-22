@@ -4,6 +4,7 @@ import type { CatalogExercise, Exercise } from './api'
 import { catalogLanguage, catalogName, searchText } from './catalog'
 import { SEARCH_DELAY_MS, details, takeCatalogExercise } from './catalogExercise'
 import { foldName, matchOwn, sortOutCatalog } from './exerciseSearch'
+import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import { MAX_NAME_LENGTH, NEW_EXERCISE } from './workoutForm'
 
@@ -169,27 +170,30 @@ export default function ExerciseChoice({
   return (
     <div className="exercise-choice">
       {!searching ? (
-        <div className="exercise-chosen">
-          <span className="grow">
-            <span className="field-label">{t('exercise.label')}</span>
-            <strong>{name}</strong>
-            {isNew && <span className="muted"> {t('exercise.newTag')}</span>}
-          </span>
-          <button
-            ref={change}
-            type="button"
-            className="link"
-            aria-describedby={error ? errorId : undefined}
-            aria-label={t('exercise.changeName', { name })}
-            onClick={() => {
-              setNotice(null)
-              setChanging(true)
-              focusNext.current = 'input'
-            }}
-          >
-            {t('exercise.change')}
-          </button>
-        </div>
+        <>
+          <div className="exercise-chosen">
+            <span className="grow">
+              <span className="field-label">{t('exercise.label')}</span>
+              <strong>{name}</strong>
+              {isNew && <span className="muted"> {t('exercise.newTag')}</span>}
+            </span>
+            <button
+              ref={change}
+              type="button"
+              className="link"
+              aria-describedby={error ? errorId : undefined}
+              aria-label={t('exercise.changeName', { name })}
+              onClick={() => {
+                setNotice(null)
+                setChanging(true)
+                focusNext.current = 'input'
+              }}
+            >
+              {t('exercise.change')}
+            </button>
+          </div>
+          <Movement key={name} exercise={name} />
+        </>
       ) : (
         <>
           <label>

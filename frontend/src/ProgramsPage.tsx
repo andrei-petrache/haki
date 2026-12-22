@@ -10,6 +10,7 @@ import {
 import type { Program, ProgramSummary } from './api'
 import DayChoice from './DayChoice'
 import { formatPlanned, localDateString } from './format'
+import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import ProgramEditor from './ProgramEditor'
 import { dateError } from './workoutForm'
@@ -234,6 +235,7 @@ function ProgramDetail({
                   <li key={index}>
                     <span className="grow">{item.exercise_name}</span>
                     <span className="plan-dose">{formatPlanned(item.sets, item.reps, item.weight_kg, weightUnit)}</span>
+                    <Movement exercise={item.exercise_name} />
                   </li>
                 ))}
               </ul>
