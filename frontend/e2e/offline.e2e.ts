@@ -133,32 +133,40 @@ test('a meal the server refuses stays on screen, across loads and a reload, unti
 
   // The server refuses one of them (422); the other is saved, and the day
   // reloads after it, which used to clear the message
-  await page.route('**/api/entries/quick', async (route) => {
-    const body = route.request().postDataJSON() as { name?: string } | null
-    if (route.request().method() === 'POST' && body?.name === 'Broken') {
-      return route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ detail: 'Not a real meal' }) })
-    }
-    return route.continue()
-  })
-  await context.setOffline(false)
-  await expect(page.locator('.toast')).toContainText('Back online: what you logged offline is saved (1).')
-  const refused = page.locator('ul.refused')
-  await expect(refused).toContainText('Not saved: Broken (Not a real meal).')
-  await expect.poll(todayEntries).toBe(before + 1)
-  // Every load has answered by now, and the message is still there
-  await page.waitForLoadState('networkidle')
-  await expect(refused).toContainText('Not saved: Broken (Not a real meal).')
-  await page.screenshot({ path: `${SHOTS}/56-offline-refused-phone.png`, fullPage: true })
+  const dayReloaded = page.waitForResponse(
+    (response) => response.url().includes('/api/entries?date=') && response.request().method() === 'GET',
+  )
+  try {
+    await page.route('**/api/entries/quick', async (route) => {
+      const body = route.request().postDataJSON() as { name?: string } | null
+      if (route.request().method() === 'POST' && body?.name === 'Broken') {
+        return route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ detail: 'Not a real meal' }) })
+      }
+      return route.continue()
+    })
+    await context.setOffline(false)
+    await expect(page.locator('.toast')).toContainText('Back online: what you logged offline is saved (1).')
+    const refused = page.locator('.refused')
+    await expect(refused).toContainText('Not saved: Broken (Not a real meal).')
+    await expect.poll(todayEntries).toBe(before + 1)
+    // The day's reload after the sent one has answered, and the message stays
+    await dayReloaded
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await expect(refused).toContainText('Not saved: Broken (Not a real meal).')
+    await page.screenshot({ path: `${SHOTS}/56-offline-refused-phone.png`, fullPage: true })
 
-  // A reload keeps it, and sends nothing again
-  await page.reload()
-  await expect(refused).toContainText('Not saved: Broken')
-  expect(await todayEntries()).toBe(before + 1)
+    // A reload keeps it, and sends nothing again
+    await page.reload()
+    await expect(refused).toContainText('Not saved: Broken')
+    expect(await todayEntries()).toBe(before + 1)
 
-  await refused.getByRole('button', { name: 'Dismiss: Broken not saved' }).click()
-  await expect(refused).toHaveCount(0)
-  await page.reload()
-  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
-  await expect(page.locator('ul.refused')).toHaveCount(0)
-  await page.unroute('**/api/entries/quick')
+    await refused.getByRole('button', { name: 'Dismiss: Broken not saved' }).click()
+    await expect(refused.locator('li')).toHaveCount(0)
+    await expect(refused).toBeFocused()
+    await page.reload()
+    await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+    await expect(page.locator('.refused li')).toHaveCount(0)
+  } finally {
+    await page.unroute('**/api/entries/quick')
+  }
 })

@@ -64,7 +64,19 @@ export type Refused = { item: OutboxItem; message: string }
 export function loadRefused(store: Store): Refused[] {
   try {
     const data: unknown = JSON.parse(store.getItem(REFUSED_KEY) ?? '[]')
-    return Array.isArray(data) ? (data as Refused[]) : []
+    if (!Array.isArray(data)) return []
+    // Only well-formed ones: one broken entry must not break Today
+    return data.filter(
+      (r): r is Refused =>
+        typeof r === 'object' &&
+        r !== null &&
+        typeof r.message === 'string' &&
+        typeof r.item === 'object' &&
+        r.item !== null &&
+        typeof r.item.key === 'string' &&
+        typeof r.item.owner === 'number' &&
+        typeof r.item.name === 'string',
+    )
   } catch {
     return []
   }
@@ -153,7 +165,9 @@ export async function flushOutbox(
       // its reason until dismissed: a message alone could be replaced by
       // the next one, or cleared by a reload, and the meal lost unseen
       const refused = { item, message: err instanceof ApiError ? err.message : String(err) }
-      saveRefused(store, [...loadRefused(store), refused])
+      // Once, by key: two tabs flushing at once, or a resend after a crash
+      // between these two writes, get the same refusal again
+      saveRefused(store, [...loadRefused(store).filter((r) => r.item.key !== item.key), refused])
       removeItem(store, item.key)
       result.refused.push(refused)
     }

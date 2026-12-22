@@ -103,6 +103,22 @@ describe('flushOutbox', () => {
     expect(loadRefused(s).map((r) => r.item.key)).toEqual(['b'])
   })
 
+  it('keeps a refusal once when the same item is refused again (two tabs, a crash)', async () => {
+    const s = store()
+    enqueue(s, item('a'))
+    const refuse = () => Promise.reject(new ApiError(422, 'no'))
+    await flushOutbox(s, 1, refuse, '1')
+    enqueue(s, item('a'))
+    await flushOutbox(s, 1, refuse, '1')
+    expect(loadRefused(s).map((r) => r.item.key)).toEqual(['a'])
+  })
+
+  it('skips broken stored refusals instead of failing', () => {
+    const s = store()
+    s.setItem('haki_outbox_refused', JSON.stringify([null, { message: 'x' }, { item: item('a'), message: 'no' }]))
+    expect(loadRefused(s).map((r) => r.item.key)).toEqual(['a'])
+  })
+
   it('stops at a 401 and keeps the items for their owner', async () => {
     const s = store()
     enqueue(s, item('a'))
