@@ -9,11 +9,14 @@ Two backends, chosen by settings.mail_backend:
   Andrei's choice (it costs money); any that speaks SMTP fits.
 """
 
+import asyncio
 import logging
 import smtplib
 import ssl
 from collections.abc import Callable
 from email.message import EmailMessage
+
+from fastapi.concurrency import run_in_threadpool
 
 from app.config import settings
 
@@ -21,6 +24,14 @@ logger = logging.getLogger(__name__)
 
 # Only a server on this machine may be spoken to without TLS (Mailpit)
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "mailpit"}
+# Of the 40 threads all sync routes share, /health included, how many may wait
+# for the mail server at once: a silent one holds each for 10 s or more
+SENDS_AT_ONCE = 4
+# Mails sending or waiting at once, per pod. Each keeps its request in memory
+PENDING_AT_MOST = 100
+
+slots = asyncio.Semaphore(SENDS_AT_ONCE)
+pending = 0  # changed only in the event loop, so it needs no lock
 
 
 def reset_message(to: str, link: str) -> EmailMessage:
@@ -77,18 +88,33 @@ def send(message: EmailMessage) -> None:
         smtp.send_message(message)
 
 
-def deliver[**P](job: Callable[P, None], *args: P.args, **kwargs: P.kwargs) -> None:
+async def deliver[**P](
+    job: Callable[P, None], *args: P.args, **kwargs: P.kwargs
+) -> None:
     """Run `job`, which sends an e-mail, as a background task: after the
     response, so neither a slow nor a broken mail server shows in it.
 
+    At most SENDS_AT_ONCE run at once. One more waits its turn, in the event
+    loop and without a thread, so it is late but not lost; past
+    PENDING_AT_MOST it is dropped.
+
     Whatever goes wrong is only logged, by the error's type: its text can
     hold the address. A mail lost because the process was killed meanwhile is
-    gone; the user asks again (a normal stop waits for running tasks).
+    gone; the user asks again (a normal stop waits for running tasks, but
+    Kubernetes only for 30 s).
     """
+    global pending
+    if pending >= PENDING_AT_MOST:
+        logger.error("An e-mail was not sent: %d are waiting already", pending)
+        return
+    pending += 1
     try:
-        job(*args, **kwargs)
+        async with slots:
+            await run_in_threadpool(job, *args, **kwargs)
     except Exception as exc:
         logger.error("An e-mail was not sent: %s", type(exc).__name__)
+    finally:
+        pending -= 1
 
 
 def send_password_reset(to: str, link: str) -> None:

@@ -13,6 +13,7 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-not-for-production")
 # No metrics server per test client; tests/test_metrics.py starts its own
 os.environ.setdefault("METRICS_PORT", "0")
 
+import asyncio  # noqa: E402
 from collections.abc import Callable, Iterator  # noqa: E402
 from datetime import date  # noqa: E402
 from typing import Any  # noqa: E402
@@ -23,10 +24,17 @@ from sqlalchemy import Engine, create_engine, event  # noqa: E402
 from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
-from app import body, dashboard, schemas, summary  # noqa: E402
+from app import body, dashboard, mail, schemas, summary  # noqa: E402
 from app.db import get_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def mail_slots(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A semaphore belongs to the first event loop that waits on it. The app
+    has one loop, the tests one each."""
+    monkeypatch.setattr(mail, "slots", asyncio.Semaphore(mail.SENDS_AT_ONCE))
 
 
 @pytest.fixture
