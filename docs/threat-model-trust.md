@@ -11,6 +11,14 @@ What exists today: HS256 access tokens for 30 minutes, with `sub` and `pwc` (pas
 deletion per IP (5/min, burst 5); headers nosniff, DENY, strict-origin-when-cross-origin; no CSP;
 the token lives in localStorage; signup answers 409 "Email already registered".
 
+Since then (22 December 2026): the reset, the export and a strict CSP are built. Tokens carry `typ`
+and `auth_time`, last 7 days, and are renewed by `POST /auth/renew` up to 30 days after the password
+was last given (#326), so a stolen one can work for that long instead of 30 minutes. A password
+change, a reset, `POST /auth/logout-others` or deleting the account ends it at once. All but the reset
+ask for the current password: a stolen token alone can neither end the owner's sessions nor keep them
+out. An owner who forgot the password has only the reset, which is off in prod until a real mail
+provider exists, so the private beta needs it on.
+
 ## Password reset
 
 Flow: `POST /auth/password-reset {email}` → a link by e-mail (log-only backend until phase 7, decision

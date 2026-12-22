@@ -756,7 +756,9 @@ cluster's database.
 - PostgreSQL uses `DB_USER` and `DB_PASSWORD` only once, when it creates its
   data directory. Recreating the Secret later with a new password does not
   change it in the database, and the backend can then no longer connect:
-  change the password in PostgreSQL too, or start over with a new volume.
+  change the password in PostgreSQL too, or start over with a new volume
+  (then with a new `JWT_SECRET_KEY` too: user ids start again from 1, and
+  tokens signed for the old users must not open the new ones' accounts).
 - A new `JWT_SECRET_KEY` logs every user out (their tokens stop verifying).
 
 ## Deploy new images or settings
@@ -1007,9 +1009,10 @@ over prod itself is a decision of its own (Andrei's).
 After restoring over prod, before any traffic, put a new `JWT_SECRET_KEY` in
 the Secret and restart the backend: everyone logs in again. Logins last up to
 30 days, and the restore sets back what refuses their tokens: a password
-change made after the dump is undone, so the tokens it had signed out work
-again, and user ids are handed out a second time, so the token of an account
-made after the dump could open a new user's.
+change or a logout of the other devices made after the dump is undone, so the
+tokens it had signed out work again. User ids are handed out a second time
+too; the backend refuses a token whose login is older than the account, but a
+new key does not depend on the clocks being right.
 
 ### Moving a cluster from before Kustomize
 
