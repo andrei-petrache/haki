@@ -422,6 +422,7 @@ def test_copy_a_catalog_food(
         "source": None,
         "portions": [
             {
+                "id": None,
                 "name": "piece",
                 "name_plural": "pieces",
                 "name_ro": "bucată",

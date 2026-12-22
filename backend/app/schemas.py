@@ -295,6 +295,11 @@ class PortionNames(BaseModel):
 class PortionResponse(PortionNames):
     """A named amount of a food, e.g. 1 slice = 29 g."""
 
+    model_config = ConfigDict(from_attributes=True)
+
+    # The user's own portion, which they can change and delete by this id;
+    # null for one of the catalog's
+    id: int | None = None
     grams: float
     # The weight is Haki's own estimate, not USDA's. On the portion, because
     # a food copied from an estimate stops being one once it is edited, and
@@ -344,7 +349,8 @@ class FoodResponse(BaseModel):
     # show with it, also once edited (app.foods.credit_for); null for others
     barcode: str | None = None
     source: SourceCredit | None = None
-    # The usual portion first; empty for a food without any
+    # The user's own first, then the catalog's, the usual one first; empty
+    # for a food without any
     portions: list[PortionResponse] = []
 
 
@@ -681,6 +687,13 @@ PortionName = Annotated[
     PlainText,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=PORTION_NAME_MAX),
 ]
+
+
+class PortionIn(BaseModel):
+    """A portion the user names on one of their foods, in their own words."""
+
+    name: PortionName
+    grams: EntryGrams
 
 
 class EntryPortionIn(BaseModel):

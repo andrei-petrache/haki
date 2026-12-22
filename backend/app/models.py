@@ -570,6 +570,28 @@ def client_key_index(table: str) -> Index:
     )
 
 
+class FoodPortion(Base):
+    """A portion a user named on one of their own foods, e.g. 1 slice = 32 g.
+
+    It belongs to its food, and through it to the user. The catalog's own
+    portions are not here but on CatalogFood. No entry refers to it: an entry
+    keeps a copy of the name (MealEntry.portion).
+    """
+
+    __tablename__ = "food_portions"
+    __table_args__ = (
+        UniqueConstraint("food_id", "name", name="uq_food_portions_food_id_name"),
+        CheckConstraint("grams > 0", name="ck_food_portions_grams_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # The unique constraint's index, which starts with food_id, serves the
+    # lookups and the cascade
+    food_id: Mapped[int] = mapped_column(ForeignKey("foods.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(50))
+    grams: Mapped[float]
+
+
 class MealEntry(Base):
     """An amount of a food eaten by a user on a given day and meal."""
 

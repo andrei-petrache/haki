@@ -28,6 +28,7 @@ from app.auth import CurrentUser, SessionDep, wrong_password
 from app.models import (
     SYSTEM_TABLES,
     Base,
+    Food,
     Program,
     ProgramDay,
     User,
@@ -73,7 +74,12 @@ def rows_of(table: Table, user_id: int) -> Select[Any]:
         return query.where(table.c.id == user_id)
     if "user_id" in table.c:
         return query.where(table.c.user_id == user_id)
-    # The tables below a workout or a program belong to its owner
+    # The tables below a food, a workout or a program belong to its owner
+    if table.name == "food_portions":
+        foods = Food.__table__
+        return query.join(foods, table.c.food_id == foods.c.id).where(
+            foods.c.user_id == user_id
+        )
     if table.name == "workout_exercises":
         return query.join(workouts, table.c.workout_id == workouts.c.id).where(
             workouts.c.user_id == user_id

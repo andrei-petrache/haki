@@ -45,6 +45,7 @@ def fill_account(client: TestClient, headers: dict[str, str]) -> None:
         },
     )
     client.put(f"/foods/{food['id']}/favourite", headers=headers)
+    post(f"/foods/{food['id']}/portions", {"name": "bowl", "grams": 210})
     post(
         "/entries",
         {"food_id": food["id"], "eaten_on": DAY, "meal_type": "lunch", "grams": 150},

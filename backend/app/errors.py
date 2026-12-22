@@ -35,6 +35,9 @@ class ErrorCode(StrEnum):
     FOOD_NOT_FOUND = "food_not_found"
     FOOD_NAME_TAKEN = "food_name_taken"
     FOOD_IN_USE = "food_in_use"
+    PORTION_NOT_FOUND = "portion_not_found"
+    PORTION_NAME_TAKEN = "portion_name_taken"
+    TOO_MANY_PORTIONS = "too_many_portions"
     CATALOG_FOOD_NOT_FOUND = "catalog_food_not_found"
     ENTRY_NOT_FOUND = "entry_not_found"
     MEAL_FULL = "meal_full"
@@ -111,6 +114,16 @@ ERRORS: dict[ErrorCode, tuple[HTTPStatus, str]] = {
         "A food with this name already exists",
     ),
     ErrorCode.FOOD_IN_USE: (HTTPStatus.CONFLICT, "Food is used by meal entries"),
+    ErrorCode.PORTION_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Portion not found"),
+    ErrorCode.PORTION_NAME_TAKEN: (
+        HTTPStatus.CONFLICT,
+        "This food already has a portion with this name",
+    ),
+    # app.portions passes the message with the limit in it
+    ErrorCode.TOO_MANY_PORTIONS: (
+        HTTPStatus.CONFLICT,
+        "This food has too many portions",
+    ),
     ErrorCode.CATALOG_FOOD_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Catalog food not found"),
     ErrorCode.ENTRY_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Entry not found"),
     # app.entries passes the message with the limit in it
