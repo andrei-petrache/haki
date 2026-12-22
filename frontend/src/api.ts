@@ -43,9 +43,34 @@ export type Food = FoodInput & {
   // Haki's own estimates, not measured: a copy keeps it while its four
   // values still equal the catalog's (a rename keeps it, an edit clears it)
   estimated?: boolean
+  // Named amounts ("1 egg" = 50 g): the user's own first, then the catalog's
+  portions?: Portion[]
 }
 
-export type LastLogged = { grams: number; meal_type: MealType; eaten_on: string }
+/**
+ * A named amount of a food. The catalog's (id null, cannot change) name
+ * one and several in both languages; the user's own (an id) have one name.
+ */
+export type Portion = {
+  id: number | null
+  name: string
+  name_plural: string | null
+  name_ro: string | null
+  name_plural_ro: string | null
+  grams: number
+  estimated: boolean
+}
+
+/** How an entry's grams were counted: a copy of the portion's names. */
+export type EntryPortion = {
+  count: number
+  name: string
+  name_plural?: string | null
+  name_ro?: string | null
+  name_plural_ro?: string | null
+}
+
+export type LastLogged = { grams: number; meal_type: MealType; eaten_on: string; portion?: EntryPortion | null }
 
 export type Nutrients = {
   calories: number
@@ -59,6 +84,8 @@ export type MealEntryInput = {
   eaten_on: string // YYYY-MM-DD, the user's local day
   meal_type: MealType
   grams: number
+  // Counted in a portion (grams = count x its grams); left out: typed in grams
+  portion?: EntryPortion | null
 }
 
 export type MealEntry = Nutrients & {
@@ -76,6 +103,8 @@ export type MealEntry = Nutrients & {
   catalog_name_ro?: string | null
   // Follows its food's (Food.estimated); false for a quick entry
   estimated?: boolean
+  // How its grams were counted; null when typed in grams, and for a quick entry
+  portion?: EntryPortion | null
 }
 
 /** A one-off entry without a food: calories, and optionally a name and macros. */
@@ -400,6 +429,22 @@ export function deleteFood(token: string, id: number): Promise<void> {
   return request<void>(`/foods/${id}`, { method: 'DELETE' }, token)
 }
 
+export type PortionInput = { name: string; grams: number }
+
+/** A portion of the user's own on their food. 409 portion_name_taken, too_many_portions. */
+export function createPortion(token: string, foodId: number, portion: PortionInput): Promise<Portion> {
+  return request<Portion>(`/foods/${foodId}/portions`, json('POST', portion), token)
+}
+
+export function updatePortion(token: string, foodId: number, id: number, portion: PortionInput): Promise<Portion> {
+  return request<Portion>(`/foods/${foodId}/portions/${id}`, json('PUT', portion), token)
+}
+
+/** Entries counted in it keep their grams and its name. */
+export function deletePortion(token: string, foodId: number, id: number): Promise<void> {
+  return request<void>(`/foods/${foodId}/portions/${id}`, { method: 'DELETE' }, token)
+}
+
 /**
  * The same DELETE, sent so it outlives the page (fetch keepalive): for a
  * deletion still waiting on its Undo when the tab closes, reloads or the
@@ -453,7 +498,8 @@ export function deleteMealEntry(token: string, entry: Pick<MealEntry, 'id' | 'qu
 }
 
 /** A logged food's new amount and meal (PUT): its food and day stay. */
-export type MealEntryUpdate = { grams: number; meal_type: MealType }
+// The portion is replaced: null (or left out) when the amount is in grams
+export type MealEntryUpdate = { grams: number; meal_type: MealType; portion?: EntryPortion | null }
 
 export function updateEntry(token: string, id: number, change: MealEntryUpdate): Promise<MealEntry> {
   return request<MealEntry>(`/entries/${id}`, json('PUT', change), token)
@@ -735,6 +781,7 @@ export type FoodSearchResult =
       catalog_name?: string | null
       catalog_name_ro?: string | null
       estimated?: boolean
+      portions?: Portion[]
     })
   | (Per100g & {
       origin: 'catalog'
@@ -745,6 +792,7 @@ export type FoodSearchResult =
       source_key: string
       // From a source of Haki's own estimates
       estimated?: boolean
+      portions?: Portion[]
     })
 
 /**

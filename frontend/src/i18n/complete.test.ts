@@ -22,6 +22,7 @@ type Entry = string | Record<string, string>
 const SAME_IN_BOTH = new Set([
   'progress.before',
   'progress.record',
+  'log.portionGrams',
   'auth.email',
   'profile.email',
   'log.catalog',

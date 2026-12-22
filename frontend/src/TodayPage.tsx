@@ -811,6 +811,8 @@ export default function TodayPage({
                 eaten_on: entry.eaten_on,
                 meal_type: entry.meal_type,
                 grams: entry.grams,
+                // As it was counted: "2 eggs" comes back as 2 eggs
+                portion: entry.portion ?? null,
               })
             }
           } catch (err) {
@@ -846,7 +848,11 @@ export default function TodayPage({
       }),
       undo: async () => {
         try {
-          await updateEntry(token, entry.id, { grams: entry.grams, meal_type: entry.meal_type })
+          await updateEntry(token, entry.id, {
+            grams: entry.grams,
+            meal_type: entry.meal_type,
+            portion: entry.portion ?? null,
+          })
         } catch (err) {
           // Not reloaded: a reload would clear the error at once
           setError(describeError(err))
