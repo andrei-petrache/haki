@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Portion } from './api'
-import { entryPortion, findPortion, gramsFor, lastAmount, offeredPortions, portionLabel, startAmount, stepCount } from './portions'
+import { entryPortion, findPortion, gramsFor, lastAmount, offeredPortions, portionLabel, samePortion, startAmount, stepCount } from './portions'
 
 const egg: Portion = {
   id: null,
@@ -69,6 +69,16 @@ describe('amounts', () => {
     expect(startAmount([egg, slice], null)).toEqual({ portion: null, count: 0, grams: 100 })
 
     expect(startAmount([], undefined)).toEqual({ portion: null, count: 0, grams: 100 })
+  })
+
+  it('knows a portion again in a reloaded list: own by id, catalog by names', () => {
+    expect(samePortion({ ...slice }, slice)).toBe(true)
+    expect(samePortion({ ...slice, name: 'renamed' }, slice)).toBe(true)
+    expect(samePortion({ ...egg }, egg)).toBe(true)
+    expect(samePortion({ ...egg, name: 'large egg' }, egg)).toBe(false)
+    expect(samePortion(egg, slice)).toBe(false)
+    expect(samePortion(null, null)).toBe(true)
+    expect(samePortion(egg, null)).toBe(false)
   })
 
   it('shows a count to two decimals', () => {

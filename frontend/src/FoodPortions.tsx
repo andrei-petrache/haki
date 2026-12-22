@@ -106,12 +106,14 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
   const [error, setError] = useState<string | null>(null)
   // One deletion at a time: a second tap while it goes does nothing
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  // Deleted ones go from the list at once, not when the food comes back
+  const [gone, setGone] = useState<number[]>([])
   // Focus stays in the section: on the heading after a deletion, on the
   // portion's Edit after its form closes
   const headingRef = useRef<HTMLHeadingElement>(null)
   const focusEdit = useRef<number | null>(null)
   const portions = food.portions ?? []
-  const own = portions.filter((p): p is Portion & { id: number } => p.id !== null)
+  const own = portions.filter((p): p is Portion & { id: number } => p.id !== null && !gone.includes(p.id))
   const catalog = portions.filter((p) => p.id === null)
 
   async function remove(portion: Portion & { id: number }) {
@@ -120,6 +122,7 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
     setDeletingId(portion.id)
     try {
       await deletePortion(token, food.id, portion.id)
+      setGone((ids) => [...ids, portion.id])
       headingRef.current?.focus()
       onChanged()
     } catch (err) {

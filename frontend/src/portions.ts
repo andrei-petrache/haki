@@ -67,6 +67,16 @@ export function findPortion(portions: Portion[], used: EntryPortion | null | und
   )
 }
 
+/**
+ * Whether two portions are the same one: the user's own by id, the
+ * catalog's (no id) by their names. A reload gives new objects for both.
+ */
+export function samePortion(a: Portion | null, b: Portion | null): boolean {
+  if (a === null || b === null) return a === b
+  if (a.id !== null || b.id !== null) return a.id === b.id
+  return a.name === b.name && a.name_plural === b.name_plural && a.name_ro === b.name_ro
+}
+
 export type Amount = { portion: Portion | null; count: number; grams: number }
 
 /**
