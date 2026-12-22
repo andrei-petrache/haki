@@ -284,6 +284,16 @@ jobs:
         if: matrix.image == 'frontend'
         run: frontend/scripts/check-rate-limit.sh haki-frontend:ci
 
+      # The encrypted copy of prod's backup off the PC, end to end with
+      # made-up data: this image's migrations and erasure log, a local folder
+      # and a local S3 server as the remote. age and rclone are pinned with
+      # checksums
+      - name: Test the encrypted copy of the backup
+        if: matrix.image == 'backend'
+        run: |
+          scripts/install-tools.sh "$RUNNER_TEMP/bin" age rclone
+          PATH="$RUNNER_TEMP/bin:$PATH" scripts/test-offsite-backup.sh haki-backend:ci
+
       # Vulnerability scan of the image just built, run twice: a full report
       # (every severity, no exceptions) for the Security tab, then the gate.
       # The vulnerability database is cached by the action, one key per day.
