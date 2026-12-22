@@ -52,10 +52,12 @@ def send_link(
     """Send the current user a new link; the ones before it stop working.
     Nothing is sent to an address already verified.
 
-    429 above 3 links an hour, the one from signup included. It is the
-    user's own account, so the answer can say so.
+    429 above 3 links an hour or 6 a day to the address, those from signup
+    included, also of an account deleted since. Retry-After says when.
     """
-    links.send(session, current_user)
+    wait = links.send(session, current_user)
+    if wait:
+        raise ApiError(ErrorCode.VERIFICATION_LIMIT, headers={"Retry-After": str(wait)})
     return status_of(current_user)
 
 

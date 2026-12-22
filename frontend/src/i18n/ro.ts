@@ -456,7 +456,7 @@ export const ro: Dictionary = {
   'error.wrong_password': 'Parola e greșită.',
   'error.invalid_reset_token': 'Linkul a expirat sau a fost deja folosit.',
   'error.invalid_verification_token': 'Linkul a expirat sau a fost deja folosit.',
-  'error.verification_limit': 'Prea multe linkuri trimise. Încearcă din nou peste o oră.',
+  'error.verification_limit': 'Prea multe linkuri trimise. Încearcă din nou mai târziu.',
   'error.email_taken': 'Există deja un cont cu acest email.',
   'error.invitation_required': 'Ai nevoie de o invitație ca să îți faci cont: cere una cuiva care folosește Haki.',
   'error.invalid_invitation': 'Invitația a expirat sau a fost deja folosită: cere una nouă.',

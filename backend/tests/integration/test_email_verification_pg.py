@@ -15,7 +15,7 @@ from app import verification
 from app.config import settings
 from app.db import get_session
 from app.main import app
-from app.models import EmailVerificationToken, User
+from app.models import EmailSend, EmailVerificationToken, User
 from tests.conftest import register_and_login
 
 pytestmark = [
@@ -64,6 +64,7 @@ def client(pg_engine: Engine) -> Iterator[TestClient]:
         app.dependency_overrides.clear()
         with sessions.begin() as session:
             session.execute(delete(User).where(User.email == EMAIL))
+            session.execute(delete(EmailSend))
 
 
 def at_once(times: int, send: Callable[[], Any]) -> list[int]:
@@ -103,7 +104,8 @@ def test_of_many_confirms_at_once_exactly_one_uses_the_link(
             # Unverified again, with a fresh link, for the next round
             user.email_verified_at = None
             session.flush()
-            tokens.append(verification.issue_token(session, user))
+            now = datetime.now(UTC)
+            tokens.append(verification.issue_token(session, user, now))
 
 
 def test_requests_at_once_never_pass_the_limit(
@@ -124,6 +126,24 @@ def test_requests_at_once_never_pass_the_limit(
             )
         ).all()
     assert len(live) == 1
+
+
+def test_old_sends_another_request_is_deleting_are_skipped(
+    client: TestClient, pg_engine: Engine, tokens: list[str]
+) -> None:
+    now = datetime.now(UTC)
+    with Session(pg_engine) as session, session.begin():
+        ago = now - timedelta(days=2)
+        session.add_all(EmailSend(address_hash=str(n), sent_at=ago) for n in range(2))
+
+    with Session(pg_engine) as other, Session(pg_engine) as session:
+        other.execute(delete(EmailSend).where(EmailSend.address_hash == "0"))
+        session.execute(text("SET LOCAL lock_timeout = '2s'"))
+        verification.forget_old_sends(session, now)
+        session.commit()
+        other.rollback()
+
+        assert session.scalars(select(EmailSend.address_hash)).all() == ["0"]
 
 
 def test_no_connection_is_held_while_the_mail_goes_out(

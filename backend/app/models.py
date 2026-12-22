@@ -102,10 +102,9 @@ class PasswordResetRequest(Base):
 
 
 class EmailVerificationToken(Base):
-    """A verification link sent to an account (app/verification.py): only the
-    token's SHA-256. At most one per account is still valid; confirming
-    deletes them all. The others stay to count the links of the last hour,
-    and are deleted at the account's next request after it."""
+    """The last verification link sent to an account (app/verification.py):
+    only the token's SHA-256. A newer link replaces it and confirming deletes
+    it. How many were sent is counted in EmailSend."""
 
     __tablename__ = "email_verification_tokens"
     __table_args__ = (
@@ -165,6 +164,24 @@ class Consent(Base):
     )
 
 
+class EmailSend(Base):
+    """One verification link sent to an address, to limit how many it gets
+    (app/verification.py). Tied to the address and not to the account, or
+    deleting the account and signing up again would start the count over.
+
+    The address is stored only as an HMAC-SHA256 under the server's key, so
+    the table alone is no list of addresses. Still personal data, and it
+    outlives the account: rows over a day old are deleted whenever a link is
+    sent to anybody. Not in the export: only the hash says whose a row is."""
+
+    __tablename__ = "email_sends"
+    __table_args__ = (Index("ix_email_sends_address_hash", "address_hash"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    address_hash: Mapped[str] = mapped_column(String(64))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Erasure(Base):
     """What a restore from an older dump must erase again (app/erasures.py):
     a deleted account, or health data deleted when its consent was
@@ -214,10 +231,10 @@ class OffProduct(Base):
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
-# Tables that hold no user's data: left out of the export and of the
-# deletion (Erasure names users, but must outlive them; OffProduct names
-# no one)
-SYSTEM_TABLES = {"erasures", "off_products"}
+# Tables that belong to no account: left out of the export and of the
+# deletion (Erasure names users and EmailSend holds hashes of addresses, but
+# both must outlive the account; OffProduct names no one)
+SYSTEM_TABLES = {"email_sends", "erasures", "off_products"}
 
 
 class BodyWeight(Base):
