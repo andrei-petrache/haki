@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
 from app.foods import commit_or_conflict, language_for
+from app.locks import lock_account
 from app.models import (
     CatalogExercise,
     Exercise,
@@ -127,10 +128,11 @@ def rename_exercise(
     session: SessionDep,
 ) -> Exercise:
     """Rename one of the current user's exercises; past workouts follow."""
+    lock_account(session, current_user)
     exercise = get_own_exercise(session, current_user, exercise_id)
     exercise.name = data.name
+    # No refresh after it: the row may be deleted as soon as it is committed
     commit_or_conflict(session, ErrorCode.EXERCISE_NAME_TAKEN)
-    session.refresh(exercise)
     return exercise
 
 
@@ -139,6 +141,8 @@ def delete_exercise(
     exercise_id: IdPath, current_user: CurrentUser, session: SessionDep
 ) -> Response:
     """Delete one of the user's exercises, unless a workout or a program uses it."""
+    # As for a food: whatever is using it now commits first, or finds it gone
+    lock_account(session, current_user)
     exercise = get_own_exercise(session, current_user, exercise_id)
     session.delete(exercise)
     # workout_exercises.exercise_id and program_exercises.exercise_id are

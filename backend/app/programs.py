@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
 from app.foods import commit_or_conflict
+from app.locks import lock_account
 from app.models import (
     Exercise,
     Program,
@@ -57,12 +58,14 @@ def get_own_program(
     The days, their exercises and the exercise names come in a fixed number
     of queries, however many there are (no query per day or exercise).
 
-    With `lock`, the program's row stays locked until the commit: "update"
-    for an edit (FOR UPDATE: one edit at a time), "share" to read a plan
-    that must not change meanwhile (FOR SHARE: waits for an edit, not for
-    other readers). The days are read after the lock is held, so they are
-    current.
+    With `lock`, the account is locked first (app/locks.py), then the
+    program's row, until the commit: "update" for an edit (FOR UPDATE: one
+    edit at a time), "share" to read a plan that must not change meanwhile
+    (FOR SHARE: waits for an edit, not for other readers). The days are read
+    after the lock is held, so they are current.
     """
+    if lock is not None:
+        lock_account(session, user)
     query = (
         select(Program)
         .options(
@@ -86,8 +89,10 @@ def own_exercises(session: Session, user: User, data: ProgramIn) -> dict[int, Ex
     """Every exercise the program plans, by id, checked to be the user's.
 
     All are loaded in one query; any that is missing or another user's
-    makes the whole request a 404, as in a workout.
+    makes the whole request a 404, as in a workout. Checked under the
+    account's lock, so none of them is deleted before the commit.
     """
+    lock_account(session, user)
     ids = {item.exercise_id for day in data.days for item in day.exercises}
     query = select(Exercise).where(Exercise.id.in_(ids), Exercise.user_id == user.id)
     own = {exercise.id: exercise for exercise in session.scalars(query)}
@@ -300,6 +305,7 @@ def delete_program(
     program_id: IdPath, current_user: CurrentUser, session: SessionDep
 ) -> Response:
     """Delete one of the current user's programs; the exercises stay in the catalog."""
+    lock_account(session, current_user)
     # Nothing in it needs loading: the database deletes it (ON DELETE CASCADE)
     program = check_own(session.get(Program, program_id), current_user)
     session.delete(program)
