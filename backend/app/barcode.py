@@ -31,7 +31,8 @@ at most 512 KB read; the path holds only digits.
 
 Calls are capped per pod (OFF_REQUESTS_PER_MINUTE, 2: Open Food Facts allows
 15 a minute per IP address, which every pod of prod and staging shares;
-app/config.py has the count), and lookups per user and pod (30 a minute).
+app/config.py has the count), and lookups per user and pod (30 a minute;
+saving a food with a new barcode is one too, app.foods.gtin_to_keep).
 Both caps live in memory: with N pods they allow N times as much, still a
 fixed bound. At most 8 calls run at once per
 pod, so a slow Open Food Facts cannot take the threads every other request
@@ -456,8 +457,8 @@ class BarcodeResponse(BaseModel):
     complete: bool
     out_of_range: list[str]
     # Open Food Facts could not be reached: this is the copy we had
+    # (not since when: that would hint at when somebody scanned it)
     stale: bool
-    fetched_at: datetime
     source: SourceCredit
     # The user's own food made from this product (the newest, if several), to
     # offer instead of a duplicate
@@ -494,7 +495,6 @@ def to_response(row: OffProduct, stale: bool) -> BarcodeResponse:
         complete=all(value is not None for value in values.values()),
         out_of_range=out,
         stale=stale,
-        fetched_at=row.fetched_at,
         source=credit(row.gtin),
     )
 
@@ -543,16 +543,18 @@ def look_up(
     food the user already made from it, if any."""
     gtin = normalize(code)
     user_id = current_user.id
-    if not per_user.take(user_id):
-        raise ApiError(ErrorCode.BARCODE_RATE_LIMITED)
-    answer = find_product(session, gtin)
+    answer = find_product(session, user_id, gtin)
     # Read last: no connection is held while Open Food Facts answers
     answer.own_food = own_food(session, user_id, gtin)
     return answer
 
 
-def find_product(session: Session, gtin: str) -> BarcodeResponse:
-    """The product from the cache or from Open Food Facts, or an ApiError."""
+def find_product(session: Session, user_id: int, gtin: str) -> BarcodeResponse:
+    """The product from the cache or from Open Food Facts, or an ApiError.
+
+    May end the session's transaction: call it before changing anything."""
+    if not per_user.take(user_id):
+        raise ApiError(ErrorCode.BARCODE_RATE_LIMITED)
     now = datetime.now(UTC)
     row = session.get(OffProduct, gtin)
     if row is not None and age(row, now) < FRESH:

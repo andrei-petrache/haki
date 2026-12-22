@@ -197,8 +197,9 @@ class FoodIn(BaseModel):
     carbs_per_100g: float = Field(ge=0, le=100)
     fat_per_100g: float = Field(ge=0, le=100)
     # The scanned product this food is made from, as GET /barcode answered it.
-    # Left out or null on an update, the food keeps the one it has: a client
-    # that does not know the field must not lose the credit
+    # On an update, null removes it ("this is not that product"); left out,
+    # the food keeps the one it has: a client that does not know the field
+    # must not lose the credit (app.foods.gtin_to_keep)
     barcode: str | None = None
 
 
