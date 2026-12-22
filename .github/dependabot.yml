@@ -70,6 +70,10 @@ updates:
       timezone: Europe/Bucharest
     cooldown:
       default-days: 7
+      # The cooldown counts from a tag's last push, and upstream pushes the
+      # current nginx tags again every Monday: they would never be 7 days old,
+      # so no new version would ever be proposed
+      exclude: [nginx/nginx-unprivileged]
     groups:
       docker-patch:
         patterns: ["*"]
@@ -87,7 +91,7 @@ updates:
         update-types: [version-update:semver-major]
       # Odd nginx minors are the mainline branch; we stay on stable (even).
       # Docker versions use Bundler syntax: "~> 1.31.0" means >= 1.31.0, < 1.32
-      - dependency-name: nginxinc/nginx-unprivileged
+      - dependency-name: nginx/nginx-unprivileged
         versions: ["~> 1.29.0", "~> 1.31.0", "~> 1.33.0", "~> 1.35.0"]
     commit-message:
       prefix: deps(docker)
