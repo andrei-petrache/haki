@@ -398,6 +398,9 @@ export default function WorkoutEditor({
     // A set done: the rest between sets starts, as long as last time
     if (now) restStore.startLast()
     if (now) setTicks((old) => withTick(old, new Date()))
+    // The last tick taken back: the time starts again from the next one
+    else if (done.every((sets, b) => (sets ?? []).every((ticked, i) => !ticked || (b === block && i === setIndex))))
+      setTicks(null)
     setDone((old) => {
       const next = old.map((row) => [...row])
       while (next.length <= block) next.push([])
