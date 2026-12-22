@@ -804,6 +804,184 @@ button.workout-card::after {
   padding: 1.1rem;
 }
 
+/* ---------- Progress ---------- */
+
+.progress-page,
+.progress-top {
+  display: grid;
+  gap: 1rem;
+}
+
+.progress-title h2 {
+  margin: 0;
+  font-size: var(--size-title);
+}
+
+button.progress-open {
+  display: flex;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+button.progress-open::after {
+  content: '›';
+  color: var(--accent-text);
+}
+
+.progress-stats {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.progress-stats dt {
+  color: var(--muted);
+}
+
+.progress-stats dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.progress-stats strong,
+.progress-read strong {
+  font-family: var(--font-num);
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.progress-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  margin: 0;
+}
+
+/* Columns 2 px apart, each as wide as its share: the whole box is the target */
+.progress-columns {
+  display: flex;
+  gap: 2px;
+  height: 7.5rem;
+  border-bottom: 1px solid var(--edge);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.progress-columns > span {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.progress-columns > span > span {
+  width: 100%;
+  border-radius: var(--radius-cell) var(--radius-cell) 0 0;
+  background: var(--steel);
+}
+
+.progress-columns > .chosen > span {
+  background: var(--accent-fill);
+}
+
+.progress-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.progress-exercises {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-exercises .card {
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.progress-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.progress-name h4 {
+  margin: 0;
+  font-family: var(--font-num);
+  font-size: 1.2rem;
+}
+
+.progress-gain {
+  flex: none;
+  font-family: var(--font-num);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.progress-gain.up {
+  color: var(--silver);
+}
+
+.progress-best {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4rem;
+  margin: 0;
+}
+
+.progress-line {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.progress-line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.progress-line polyline {
+  fill: none;
+  stroke: var(--silver);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.progress-line circle {
+  fill: var(--silver);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.progress-line .chosen {
+  fill: var(--accent-text);
+}
+
+.progress-line .cross {
+  stroke: var(--edge);
+}
+
+@media (min-width: 48rem) {
+  .progress-top,
+  .progress-exercises {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .progress-top .card {
+    margin: 0;
+  }
+}
+
 /* ---------- A workout being logged ---------- */
 
 /* No card around the cards: each exercise is a plate of its own */

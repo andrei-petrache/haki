@@ -1012,3 +1012,33 @@ export type Week = {
 export function fetchWeek(token: string, day: string): Promise<Week> {
   return request<Week>(`/dashboard/week?${new URLSearchParams({ start: day })}`, {}, token)
 }
+
+// Training over time (backend's GET /progress)
+
+export type TrainingTotals = { workouts: number; sets: number; volume_kg: number }
+export type WeekTraining = TrainingTotals & { week_start: string }
+export type MonthTraining = TrainingTotals & { month_start: string }
+export type TopSet = { performed_on: string; reps: number; weight_kg: number }
+
+export type ExerciseProgress = {
+  exercise_id: number
+  name: string
+  // Days with it in these weeks
+  sessions: number
+  // The best set ever, up to today
+  best: TopSet
+  // The best set of each day, oldest first
+  points: TopSet[]
+}
+
+export type Progress = {
+  // Twelve, oldest first, the current one last
+  weeks: WeekTraining[]
+  month: MonthTraining
+  previous_month: MonthTraining
+  exercises: ExerciseProgress[]
+}
+
+export function fetchProgress(token: string, today: string): Promise<Progress> {
+  return request<Progress>(`/progress?${new URLSearchParams({ today })}`, {}, token)
+}
