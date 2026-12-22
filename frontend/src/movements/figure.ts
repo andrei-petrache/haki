@@ -26,7 +26,17 @@ type Pose = {
 }
 
 type Movement = {
-  load: 'bar' | 'dumbbell' | 'fixed' | 'none'
+  // disc: a dumbbell seen from its end; goblet: one held upright at the chest
+  load: 'bar' | 'dumbbell' | 'disc' | 'goblet' | 'cable' | 'fixed' | 'none'
+  // What the body lies on, leans on or hangs from
+  support?: 'bench' | 'block' | 'pullupBar' | 'dipBars'
+  // The plates' size, 19 unless said
+  plate?: number
+  feet?: 'toes' | 'hanging'
+  // Bent over, the head looks a little ahead, not at the floor
+  looksAhead?: boolean
+  // On the hands and toes: the front of the body is the side below
+  facesDown?: boolean
   // Where the foot stays; without it the hip's place comes from the pose
   foot?: Point
   // Which way the elbow bends
@@ -41,10 +51,16 @@ type Movement = {
 const STAND = { thigh: -90, shin: -90, torso: 88 }
 const FEET: Point = [0, 7]
 const BAR_HANGS: Point = [2, 208]
+const DIP_BARS: Point = [6, 100]
+// The bar on the front of the shoulders, the elbows high in front of it
+const RACK = { fromShoulder: [8, 11] as Point, armScale: 1.1 }
+const PULLEY: Point = [44, 226]
+const LYING = { hip: [22, 56] as Point, thigh: 8, shin: -97, torso: 180 }
 
 export const MOVEMENTS: Record<MovementId, Movement> = {
   squat: {
     load: 'bar',
+    looksAhead: true,
     foot: FEET,
     elbow: 1,
     lowersFirst: true,
@@ -58,6 +74,8 @@ export const MOVEMENTS: Record<MovementId, Movement> = {
   },
   deadlift: {
     load: 'bar',
+    plate: 22,
+    looksAhead: true,
     foot: FEET,
     elbow: -1,
     primary: ['glute', 'ham'],
@@ -70,17 +88,19 @@ export const MOVEMENTS: Record<MovementId, Movement> = {
   },
   bench: {
     load: 'bar',
+    support: 'bench',
     elbow: -1,
     lowersFirst: true,
     primary: ['chest'],
     secondary: ['tri', 'delt'],
     keys: [
-      [0, { hip: [22, 56], thigh: 8, shin: -97, torso: 180, hand: [-34, 126] }],
-      [1, { hip: [22, 56], thigh: 8, shin: -97, torso: 180, hand: [-16, 74], armScale: 0.8 }],
+      [0, { ...LYING, hand: [-34, 126] }],
+      [1, { ...LYING, hand: [-16, 74], armScale: 0.8 }],
     ],
   },
   row: {
     load: 'bar',
+    looksAhead: true,
     foot: FEET,
     elbow: -1,
     primary: ['lat'],
@@ -104,6 +124,8 @@ export const MOVEMENTS: Record<MovementId, Movement> = {
   },
   pullup: {
     load: 'fixed',
+    support: 'pullupBar',
+    feet: 'hanging',
     elbow: -1,
     primary: ['lat'],
     secondary: ['bi'],
@@ -114,6 +136,8 @@ export const MOVEMENTS: Record<MovementId, Movement> = {
   },
   pushup: {
     load: 'none',
+    feet: 'toes',
+    facesDown: true,
     foot: [84, 12],
     elbow: 1,
     lowersFirst: true,
@@ -135,18 +159,181 @@ export const MOVEMENTS: Record<MovementId, Movement> = {
       [1, { ...STAND, upperArm: -84, forearm: 58 }],
     ],
   },
+  barbellCurl: {
+    load: 'bar',
+    plate: 13,
+    foot: FEET,
+    elbow: -1,
+    primary: ['bi'],
+    secondary: ['fore'],
+    keys: [
+      [0, { ...STAND, upperArm: -91, forearm: -80 }],
+      [1, { ...STAND, upperArm: -84, forearm: 58 }],
+    ],
+  },
+  frontSquat: {
+    load: 'bar',
+    looksAhead: true,
+    foot: FEET,
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['quad', 'glute'],
+    secondary: ['erector'],
+    keys: [
+      [0, { ...STAND, ...RACK }],
+      [0.5, { thigh: -42, shin: -102, torso: 74, ...RACK }],
+      [1, { thigh: 4, shin: -115, torso: 68, ...RACK }],
+    ],
+  },
+  gobletSquat: {
+    load: 'goblet',
+    looksAhead: true,
+    foot: FEET,
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['quad', 'glute'],
+    secondary: ['ham'],
+    keys: [
+      [0, { ...STAND, fromShoulder: [20, -15] }],
+      [0.5, { thigh: -42, shin: -102, torso: 72, fromShoulder: [22, -13] }],
+      [1, { thigh: 4, shin: -115, torso: 66, fromShoulder: [23, -11] }],
+    ],
+  },
+  airSquat: {
+    load: 'none',
+    looksAhead: true,
+    foot: FEET,
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['quad', 'glute'],
+    secondary: ['ham'],
+    keys: [
+      [0, { ...STAND, upperArm: -88, forearm: -80 }],
+      [0.5, { thigh: -44, shin: -100, torso: 66, upperArm: -36, forearm: -26 }],
+      [1, { thigh: 2, shin: -112, torso: 58, upperArm: 0, forearm: 6 }],
+    ],
+  },
+  romanian: {
+    load: 'bar',
+    looksAhead: true,
+    foot: FEET,
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['ham', 'glute'],
+    secondary: ['erector'],
+    keys: [
+      [0, { ...STAND, torso: 90, hand: [9, 87] }],
+      [0.5, { thigh: -80, shin: -89, torso: 58, hand: [12, 74] }],
+      [1, { thigh: -70, shin: -88, torso: 22, hand: [13, 53] }],
+    ],
+  },
+  goodMorning: {
+    load: 'bar',
+    looksAhead: true,
+    foot: FEET,
+    elbow: 1,
+    lowersFirst: true,
+    primary: ['ham', 'glute'],
+    secondary: ['erector'],
+    keys: [
+      [0, { ...STAND, fromShoulder: [-10, 2] }],
+      [1, { thigh: -70, shin: -88, torso: 26, fromShoulder: [-5, 11] }],
+    ],
+  },
+  hipThrust: {
+    load: 'bar',
+    support: 'block',
+    foot: [52, 7],
+    elbow: 1,
+    primary: ['glute'],
+    secondary: ['ham'],
+    keys: [
+      [0, { thigh: 35.5, shin: -70.5, torso: 152, hand: [4, 42] }],
+      [1, { thigh: 0, shin: -90, torso: 182, hand: [6, 71] }],
+    ],
+  },
+  dumbbellBench: {
+    load: 'disc',
+    support: 'bench',
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['chest'],
+    secondary: ['tri', 'delt'],
+    keys: [
+      [0, { ...LYING, hand: [-34, 126] }],
+      [1, { ...LYING, hand: [-20, 76], armScale: 0.8 }],
+    ],
+  },
+  dumbbellPress: {
+    load: 'disc',
+    foot: FEET,
+    elbow: -1,
+    primary: ['delt'],
+    secondary: ['tri'],
+    keys: [
+      [0, { ...STAND, torso: 91, hand: [13, 168] }],
+      [1, { ...STAND, torso: 89, hand: [4, 227] }],
+    ],
+  },
+  dips: {
+    load: 'fixed',
+    support: 'dipBars',
+    feet: 'hanging',
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['tri'],
+    secondary: ['chest', 'delt'],
+    keys: [
+      [0, { hip: [-4, 114], thigh: -80, shin: -150, torso: 84, hand: DIP_BARS }],
+      [1, { hip: [-3, 81], thigh: -76, shin: -164, torso: 72, hand: DIP_BARS }],
+    ],
+  },
+  frontRaise: {
+    load: 'disc',
+    foot: FEET,
+    elbow: -1,
+    primary: ['delt'],
+    secondary: [],
+    keys: [
+      [0, { ...STAND, torso: 90, upperArm: -86, forearm: -80 }],
+      [1, { ...STAND, torso: 90, upperArm: -2, forearm: 4 }],
+    ],
+  },
+  pushdown: {
+    load: 'cable',
+    foot: FEET,
+    elbow: -1,
+    primary: ['tri'],
+    secondary: ['fore'],
+    keys: [
+      [0, { ...STAND, torso: 83, upperArm: -88, forearm: 38 }],
+      [1, { ...STAND, torso: 83, upperArm: -90, forearm: -80 }],
+    ],
+  },
 }
 
 /** The part of the drawing each movement needs: x, y, width, height. */
 export const VIEW: Record<MovementId, string> = {
-  squat: '-120 -205 240 215',
-  deadlift: '-120 -205 240 215',
+  squat: '-125 -218 250 228',
+  deadlift: '-125 -218 250 228',
   bench: '-130 -165 260 175',
   row: '-120 -190 240 200',
   press: '-130 -262 260 272',
-  pullup: '-130 -245 260 255',
+  pullup: '-130 -262 260 272',
   pushup: '-130 -130 260 140',
-  curl: '-120 -205 240 215',
+  curl: '-125 -218 250 228',
+  barbellCurl: '-125 -218 250 228',
+  frontSquat: '-125 -218 250 228',
+  gobletSquat: '-125 -218 250 228',
+  airSquat: '-125 -218 250 228',
+  romanian: '-125 -218 250 228',
+  goodMorning: '-125 -218 250 228',
+  hipThrust: '-130 -145 260 155',
+  dumbbellBench: '-130 -165 260 175',
+  dumbbellPress: '-130 -262 260 272',
+  dips: '-125 -225 250 235',
+  frontRaise: '-110 -218 250 228',
+  pushdown: '-110 -245 250 255',
 }
 
 const LENGTH = { shin: 47, thigh: 47, torso: 56, upperArm: 36, forearm: 35, head: 25 }
@@ -165,7 +352,7 @@ export type Joints = Record<'hip' | 'knee' | 'ankle' | 'shoulder' | 'elbow' | 'h
 
 /** The joints of a movement at t: 0 its start, 1 its end. */
 export function pose(id: MovementId, t: number): Joints {
-  const { keys, foot, elbow: bend } = MOVEMENTS[id]
+  const { keys, foot, elbow: bend, looksAhead, support } = MOVEMENTS[id]
   let i = 0
   while (i < keys.length - 2 && t > keys[i + 1][0]) i++
   const [t0, a] = keys[i]
@@ -208,36 +395,37 @@ export function pose(id: MovementId, t: number): Joints {
     hand = from(shoulder, toHand, reach)
     elbow = from(shoulder, toHand + bend * open, upper)
   }
-  // Bent over, the head looks a little ahead, not at the floor
-  const lift = id === 'squat' || id === 'row' || id === 'deadlift' ? (88 - torso) * 0.35 : 0
-  const head = from(shoulder, torso + lift - (id === 'bench' ? 0 : 4), LENGTH.head)
+  const lift = looksAhead ? (88 - torso) * 0.35 : 0
+  const head = from(shoulder, torso + lift - (support === 'bench' ? 0 : 4), LENGTH.head)
   return { hip, knee, ankle, shoulder, elbow, hand, head }
 }
 
 /* ---------- Painting ---------- */
 
 const INK = {
-  skin: '#e9bd9f',
-  skinFar: '#8d6660',
+  line: '#0b0b0f',
+  skin: '#f0c4a4',
+  skinFar: '#8a625c',
   cloth: '#343945',
   clothFar: '#20232b',
-  shirt: '#d5d9e0',
+  shirt: '#dfe3ea',
   shoe: '#f2f0ee',
   shoeFar: '#9ba1ad',
-  hair: '#17181d',
+  hair: '#1b1d24',
+  shine: '#6f7787',
   steel: '#7b8290',
   iron: '#343945',
   ironEdge: '#8a919f',
   band: '#c8102e',
   hot: '#e5162f',
-  hotCore: '#ff9a8f',
+  hotCore: '#ffb3a6',
   warm: '#d9785f',
 }
 
 const n = (value: number) => value.toFixed(1)
 const at = (p: Point) => `${n(p[0])} ${n(-p[1])}`
 
-/** A limb that tapers from ra to rb, fuller in the middle. */
+/** A limb that tapers from ra to rb, fuller in the middle, inked. */
 function limb(a: Point, b: Point, ra: number, rb: number, belly: number, fill: string): string {
   const angle = angleOf(a, b)
   const middle = from(a, angle, lengthOf(a, b) * 0.38)
@@ -245,11 +433,19 @@ function limb(a: Point, b: Point, ra: number, rb: number, belly: number, fill: s
   const side = (p: Point, k: 1 | -1, r: number) => at(from(p, angle + k * 90, r))
   return (
     `<path d="M${side(a, 1, ra)}Q${side(middle, 1, wide)} ${side(b, 1, rb)}A${rb} ${rb} 0 0 1 ${side(b, -1, rb)}` +
-    `Q${side(middle, -1, wide)} ${side(a, -1, ra)}A${ra} ${ra} 0 0 1 ${side(a, 1, ra)}Z" fill="${fill}"/>`
+    `Q${side(middle, -1, wide)} ${side(a, -1, ra)}A${ra} ${ra} 0 0 1 ${side(a, 1, ra)}Z" fill="${fill}" stroke="${INK.line}" stroke-width="1.5"/>`
   )
 }
 
-/** A working muscle: a lens along one side of a limb. */
+/** The flat shadow of a drawn cel, along one side of a limb. */
+function shade(a: Point, b: Point, side: 1 | -1, r: number): string {
+  const angle = angleOf(a, b)
+  const edge = (p: Point, k: number) => at(from(p, angle + side * 90, r * k))
+  const middle = between(a, b, 0.4)
+  return `<path d="M${edge(a, 0.9)}Q${edge(middle, 1.35)} ${edge(b, 0.7)}L${edge(b, 0.1)}Q${edge(middle, 0.35)} ${edge(a, 0.25)}Z" fill="#1a0d18" opacity=".3"/>`
+}
+
+/** A working muscle: a lens along one side of a limb, lit from inside. */
 function muscle(
   a: Point,
   b: Point,
@@ -269,63 +465,177 @@ function muscle(
   const base = `<path d="${lens(p, q, width, width)}" fill="${primary ? INK.hot : INK.warm}" opacity="${n(glow)}"/>`
   if (!primary) return base
   const core = lens(between(p, m, 0.35), between(q, m, 0.35), width * 0.45, width * 0.15)
-  return `${base}<path d="${core}" fill="${INK.hotCore}" opacity="${n(glow * 0.85)}"/>`
+  return (
+    `<path d="${lens(p, q, width, width)}" fill="none" stroke="${INK.hot}" stroke-width="5" opacity="${(glow * 0.3).toFixed(2)}"/>` +
+    `${base}<path d="${core}" fill="${INK.hotCore}" opacity="${n(glow * 0.9)}"/>`
+  )
 }
 
 type MuscleShape = [side: 1 | -1, offset: number, width: number, start: number, end: number]
 
-function foot(ankle: Point, id: MovementId, fill: string): string {
-  const flat: Point[] = [[-8, 3], [4, 5], [20, -3], [21, -7], [-9, -7]]
-  const toes: Point[] = [[-3, 6], [5, 5], [3, -9], [-5, -11], [-8, -5]]
-  const hanging: Point[] = [[-5, 4], [4, 5], [13, -10], [8, -14], [-4, -6]]
-  const shape = id === 'pushup' ? toes : id === 'pullup' ? hanging : flat
-  const path = shape.map(([x, y]) => at([ankle[0] + x, ankle[1] + y])).join('L')
+const SHOES: Record<'flat' | 'toes' | 'hanging', Point[]> = {
+  flat: [[-8, 3], [4, 5], [20, -3], [21, -7], [-9, -7]],
+  toes: [[-3, 6], [5, 5], [3, -9], [-5, -11], [-8, -5]],
+  hanging: [[-5, 4], [4, 5], [13, -10], [8, -14], [-4, -6]],
+}
+
+function shoe(ankle: Point, feet: 'flat' | 'toes' | 'hanging', fill: string): string {
+  const path = SHOES[feet].map(([x, y]) => at([ankle[0] + x, ankle[1] + y])).join('L')
   return `<path d="M${path}Z" fill="${fill}" stroke="${fill}" stroke-width="2.5" stroke-linejoin="round"/>`
 }
 
-/**
- * The figure at t, as the inside of an <svg>. sway, -1 to 1, is how fast it
- * moves: the headband's tails follow. Only numbers and constants go in.
- */
-export function draw(id: MovementId, t: number, sway = 0): string {
+/** The will made visible: a red light around the body, its flames rising. */
+function aura(j: Joints, power: number, time: number): string {
+  const body = `M${[j.head, j.shoulder, j.hip, j.knee, j.ankle].map(at).join('L')}M${[j.shoulder, j.elbow, j.hand].map(at).join('L')}`
+  const light = (width: number, opacity: number) =>
+    `<path d="${body}" fill="none" stroke="${INK.hot}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity="${(opacity * power).toFixed(3)}"/>`
+  let s = [70, 62, 54, 47, 40, 34].map((width, i) => light(width, 0.05 + i * 0.018)).join('')
+  const spine: [Point, Point][] = [[j.knee, j.hip], [j.hip, j.shoulder], [j.shoulder, j.head]]
+  for (let i = 0; i < 12; i++) {
+    // Each flame has its own place and beat; no randomness, so no flicker
+    const life = (time * 0.9 + i * 0.381) % 1
+    const [a, b] = spine[i % 3]
+    const root = between(a, b, (i * 0.27) % 1)
+    const x = root[0] + ((i * 37) % 36) - 18 + Math.sin((life + i) * 5) * 3
+    const y = root[1] + 2 + life * 34
+    const h = (26 + (i % 4) * 7) * (1 - life * 0.4)
+    const w = 8 * (1 - life * 0.8)
+    s +=
+      `<path d="M${at([x - 3, y + h])}Q${at([x + w * 1.5, y + h * 0.35])} ${at([x, y])}Q${at([x - w * 1.5, y + h * 0.3])} ${at([x - 3, y + h])}Z" ` +
+      `fill="${INK.hot}" opacity="${(power * 0.7 * Math.sin(life * Math.PI)).toFixed(2)}"/>`
+  }
+  return s
+}
+
+/** Lines behind what moves, on the side it comes from. */
+function speedLines(id: MovementId, t: number, sway: number): string {
+  const speed = Math.abs(sway)
+  // In from nothing, so that a slower moment fades them, not cuts them
+  const seen = Math.min(1, Math.max(0, (speed - 0.2) / 0.4))
+  if (seen === 0) return ''
+  const now = pose(id, t)
+  const then = pose(id, Math.min(1, Math.max(0, t + Math.sign(sway) * 0.08)))
+  // On a fixed bar the hands stay and the body moves
+  const joint = lengthOf(now.hand, then.hand) > 0.5 ? 'hand' : 'shoulder'
+  const angle = angleOf(now[joint], then[joint])
+  if (lengthOf(now[joint], then[joint]) < 0.5) return ''
+  let s = ''
+  for (let i = -2; i <= 2; i++) {
+    const start = from(from(now[joint], angle + 90, i * 8), angle, 22 - Math.abs(i) * 4)
+    const end = from(start, angle, (34 - Math.abs(i) * 7) * seen)
+    s += `<path d="M${at(start)}L${at(end)}" stroke="#eef0f4" stroke-width="${i % 2 === 0 ? 1.8 : 1.1}" stroke-linecap="round" opacity="${(seen * 0.5).toFixed(2)}"/>`
+  }
+  return s
+}
+
+/** The head in profile: spiked hair, a hard look, teeth set when it is heavy. */
+function headOf(shoulder: Point, head: Point, sway: number, strain: number, mirrored: boolean): string {
+  const tail = (dy: number, k: number, fill: string) =>
+    `<path d="M-11 ${n(-6 + dy)}Q-23 ${n(-6 + dy - sway * 9 * k)} -36 ${n(dy - sway * 18 * k)}L-31 ${n(4 + dy - sway * 15 * k)}Q-21 ${n(-1 + dy - sway * 6)} -11 ${n(-3 + dy)}Z" fill="${fill}"/>`
+  return (
+    `<g transform="translate(${at(head)}) rotate(${n(90 - angleOf(shoulder, head))}) scale(${mirrored ? -1.12 : 1.12} 1.12)">` +
+    tail(3, 0.8, '#8e0c22') +
+    tail(0, 1, INK.band) +
+    `<path d="M-9 -4C-10 5 -5 9 1 14L6.5 15L9.5 12L10 8.5L9.6 6.4L13.2 3.6L11 -1L11 -7C9 -14 -8 -14 -9 -4Z" fill="${INK.skin}" stroke="${INK.line}" stroke-width="1.2" stroke-linejoin="round"/>` +
+    `<path d="M-6 5C-4 9 -1 11 2 14L6.5 15L9 12.6C4 12 -1 8 -2 3Z" fill="#1a0d18" opacity=".28"/>` +
+    `<path d="M4 1.2L11.2 -.6L10.7 3.6L6.4 3.8Z" fill="#fff"/><circle cx="8.9" cy="1.7" r="1.9" fill="${INK.band}"/><circle cx="9.2" cy="1.5" r=".8" fill="${INK.line}"/>` +
+    `<path d="M3.4 1.4L11.6 -1" stroke="${INK.line}" stroke-width="1.7" stroke-linecap="round"/>` +
+    `<path d="M3.6 -3.4L11.4 -2.4" stroke="${INK.hair}" stroke-width="1.9" stroke-linecap="round"/>` +
+    (strain > 0.75
+      ? `<path d="M6.4 8.6L10 8L9.8 10.6L7 10.8Z" fill="#fff" stroke="${INK.line}" stroke-width=".8"/>`
+      : `<path d="M7 9.6L9.9 9.2" stroke="${INK.line}" stroke-width="1" stroke-linecap="round"/>`) +
+    `<path d="M-10 -9L11.6 -8.4L11.4 -4.8L-10 -4.6Z" fill="${INK.band}"/>` +
+    // Swept back, the longest spikes at the crown; a few fall over the band
+    `<path d="M-5 6L-13 9L-11.5 4L-20 5L-15 -.5L-27 -3L-16.5 -6.5L-28 -14L-15 -13L-23 -24L-9.5 -17.5L-12 -29L-2 -19.5L2 -27L5.5 -18L12 -20L11.4 -13.5L15 -11L12 -9.6L12.6 -3.6L8.8 -8.8L7.2 -2.4L3.6 -8.6L.4 0L-2.4 -5.5L-3.6 3Z" fill="${INK.hair}" stroke="${INK.line}" stroke-width="1.2" stroke-linejoin="round"/>` +
+    `<path d="M-16.5 -6.5L-28 -14L-17 -11.5ZM-15 -13L-23 -24L-11.5 -15.5ZM-9.5 -17.5L-12 -29L-4.5 -17.5ZM-2 -19.5L2 -27L3 -17Z" fill="${INK.shine}" opacity=".8"/>` +
+    `<path d="M-13 -9Q-4 -15 8 -13.5Q-3 -12.5 -11 -6.5Z" fill="${INK.shine}" opacity=".45"/></g>`
+  )
+}
+
+/** What the body lies on, leans on or hangs from. */
+function supportOf(support: Movement['support']): string {
+  switch (support) {
+    case 'bench':
+      return `<path d="M-60 -34V0M20 -34V0" stroke="${INK.cloth}" stroke-width="7"/><rect x="-76" y="-43" width="112" height="9" rx="2" fill="${INK.steel}"/>`
+    case 'block':
+      return `<path d="M-86 -30V0M-52 -30V0" stroke="${INK.cloth}" stroke-width="7"/><rect x="-96" y="-39" width="54" height="10" rx="2" fill="${INK.steel}"/>`
+    case 'pullupBar':
+      return `<path d="M-88 -208H92" stroke="${INK.steel}" stroke-width="5" stroke-linecap="round"/>`
+    case 'dipBars':
+      return `<path d="M-54 -96V0M58 -96V0" stroke="${INK.cloth}" stroke-width="6"/><path d="M-66 -97H70" stroke="${INK.steel}" stroke-width="5" stroke-linecap="round"/>`
+    default:
+      return ''
+  }
+}
+
+const handPaths = new Map<MovementId, string>()
+
+/** The way the hand goes; the same at every moment, so worked out once. */
+function handPath(id: MovementId): string {
+  let path = handPaths.get(id)
+  if (path === undefined) {
+    path = Array.from({ length: 25 }, (_, i) => at(pose(id, i / 24).hand)).join('L')
+    handPaths.set(id, path)
+  }
+  return path
+}
+
+/** The moment being drawn, beyond the pose itself. */
+export type Moment = {
+  // -1 to 1, how fast it moves: the headband's tails and the speed lines
+  sway?: number
+  // 0 to 1, how near the last repetition: the aura
+  power?: number
+  // Seconds, for the flames
+  time?: number
+}
+
+/** The figure at t, as the inside of an <svg>. Only numbers and constants go in. */
+export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 0 }: Moment = {}): string {
   const move = MOVEMENTS[id]
-  const { hip, knee, ankle, shoulder, elbow, hand, head } = pose(id, t)
+  const joints = pose(id, t)
+  const { hip, knee, ankle, shoulder, elbow, hand, head } = joints
   const far = (p: Point): Point => [p[0] + 5, p[1] + 2]
   const effort = 0.55 + 0.45 * (move.lowersFirst ? t : id === 'deadlift' ? 1 - Math.abs(t - 0.4) : t)
-  const lying = id === 'bench'
+  const feet = move.feet ?? 'flat'
+  const long = move.support === 'bench' || move.support === 'block' || feet === 'toes'
+  const spot = `cx="${n(hand[0])}" cy="${n(-hand[1])}"`
   let s = ''
 
-  // Floor, shadow, and what the body lies on or hangs from
+  // Floor, shadow, the light around the body, and what holds it
   s += `<path d="M-400 0H400V60H-400Z" fill="#0a0a0c"/><path d="M-400 0H400" stroke="${INK.band}" stroke-width="1.6"/>`
-  s += `<ellipse cx="${n((ankle[0] + hip[0]) / 2 + 4)}" cy="3" rx="${lying || id === 'pushup' ? 92 : 40}" ry="5" fill="#000" opacity=".5"/>`
-  if (lying) {
-    s += `<path d="M-60 -34V0M20 -34V0" stroke="${INK.cloth}" stroke-width="7"/><rect x="-76" y="-43" width="112" height="9" rx="2" fill="${INK.steel}"/>`
+  s += `<ellipse cx="${n((ankle[0] + hip[0]) / 2 + 4)}" cy="3" rx="${long ? 92 : 40}" ry="5" fill="#000" opacity=".5"/>`
+  s += aura(joints, power * (0.55 + 0.45 * effort), time) + speedLines(id, t, sway) + supportOf(move.support)
+  if (move.load !== 'fixed' && move.load !== 'none') {
+    s += `<path d="M${handPath(id)}" fill="none" stroke="#c5cad3" stroke-width="2.2" stroke-dasharray="1 6" stroke-linecap="round"/>`
   }
-  if (move.load === 'fixed') s += `<path d="M-88 -208H92" stroke="${INK.steel}" stroke-width="5" stroke-linecap="round"/>`
-  if (move.load === 'bar' || move.load === 'dumbbell') {
-    const path = Array.from({ length: 25 }, (_, i) => at(pose(id, i / 24).hand)).join('L')
-    s += `<path d="M${path}" fill="none" stroke="#c5cad3" stroke-width="2.2" stroke-dasharray="1 6" stroke-linecap="round"/>`
+  if (move.load === 'cable') {
+    s += `<path d="M66 -240V0M36 -238H69" stroke="${INK.cloth}" stroke-width="7"/><path d="M${at(PULLEY)}L${at(hand)}" stroke="${INK.ironEdge}" stroke-width="1.6"/>`
+    s += `<circle cx="${PULLEY[0]}" cy="${-PULLEY[1]}" r="7" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2"/>`
   }
 
   // The far arm and leg, darker
   s += limb(far(shoulder), far(elbow), 7, 5.5, 1.5, INK.skinFar) + limb(far(elbow), far(hand), 5.5, 4, 1.5, INK.skinFar)
-  s += limb(far(knee), far(ankle), 7, 4.5, 2.5, INK.skinFar) + foot(far(ankle), id, INK.shoeFar)
+  s += limb(far(knee), far(ankle), 7, 4.5, 2.5, INK.skinFar) + shoe(far(ankle), feet, INK.shoeFar)
   s += limb(far(hip), far(knee), 11, 7.5, 2, INK.clothFar)
   if (move.load === 'bar') {
-    const centre = `cx="${n(hand[0])}" cy="${n(-hand[1])}"`
-    s += `<circle ${centre} r="${id === 'deadlift' ? 22 : 19}" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2.5"/>`
-    s += `<circle ${centre} r="11" fill="none" stroke="${INK.steel}" stroke-width="2"/>`
+    const plate = move.plate ?? 19
+    s += `<circle ${spot} r="${plate}" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2.5"/>`
+    s += `<circle ${spot} r="${n(plate * 0.58)}" fill="none" stroke="${INK.steel}" stroke-width="2"/>`
   }
 
   // The near leg and the trunk
   const waist = from(hip, angleOf(hip, shoulder), 9)
-  s += limb(knee, ankle, 7.6, 4.8, 3, INK.skin) + foot(ankle, id, INK.shoe) + limb(hip, knee, 12.5, 8, 2.5, INK.cloth)
+  s += limb(knee, ankle, 7.6, 4.8, 3, INK.skin) + shade(knee, ankle, -1, 7.6) + shoe(ankle, feet, INK.shoe)
+  s += limb(hip, knee, 12.5, 8, 2.5, INK.cloth) + shade(hip, knee, -1, 11)
   s += limb(shoulder, between(shoulder, head, 0.6), 6.5, 5.5, 0, INK.skin)
-  s += limb(hip, shoulder, 12, 14, 2, INK.shirt) + limb(hip, waist, 12.5, 12.5, 0, INK.cloth)
+  s += limb(hip, shoulder, 12, 14, 2, INK.shirt) + shade(hip, shoulder, move.facesDown ? -1 : 1, 12) + limb(hip, waist, 12.5, 12.5, 0, INK.cloth)
 
   const lit = (which: Muscle, a: Point, b: Point, shape: MuscleShape) => {
     const primary = move.primary.includes(which)
-    if (primary || move.secondary.includes(which)) s += muscle(a, b, shape, effort, primary)
+    const [side, ...rest] = shape
+    const turned: MuscleShape = [move.facesDown ? (-side as 1 | -1) : side, ...rest]
+    if (primary || move.secondary.includes(which)) s += muscle(a, b, turned, effort, primary)
   }
   lit('quad', hip, knee, [1, 4.5, 8, 0.12, 0.95])
   lit('ham', hip, knee, [-1, 5.5, 7, 0.15, 0.95])
@@ -334,17 +644,16 @@ export function draw(id: MovementId, t: number, sway = 0): string {
   lit('lat', hip, shoulder, [1, 5.5, 12, 0.25, 0.98])
   lit('chest', hip, shoulder, [-1, 8, 9, 0.52, 1.02])
 
-  // The head: hair, and a headband whose tails trail the movement
-  s +=
-    `<g transform="translate(${at(head)}) rotate(${n(90 - angleOf(shoulder, head))})">` +
-    `<path d="M-10 -5C-11 7 -4 13 4 13C10 13 11 6 11 1L13 -1L11 -5C10 -13 -8 -14 -10 -5Z" fill="${INK.skin}"/>` +
-    `<path d="M-12 5C-17 -3 -15 -12 -10 -14L-13 -19L-4 -17L0 -22L4 -16L12 -17L10 -11L14 -8L7 -7L3 -4L-3 -6L-5 1L-8 0Z" fill="${INK.hair}" stroke="${INK.steel}" stroke-width=".8"/>` +
-    `<path d="M-13 -5L13 -6V-2.5L-13 -1Z" fill="${INK.band}"/>` +
-    `<path d="M-12 -3Q-22 ${n(-2 - sway * 9)} -31 ${n(3 - sway * 16)}L-28 ${n(7 - sway * 14)}Q-20 2 -12 0Z" fill="${INK.band}"/>` +
-    `<path d="M6.5 1.5H9.5" stroke="${INK.hair}" stroke-width="2.4" stroke-linecap="round"/></g>`
+  s += headOf(shoulder, head, sway, effort * (0.5 + power / 2), move.facesDown === true)
 
   // The near arm, over everything
-  s += limb(shoulder, elbow, 8.5, 6, 2, INK.skin) + limb(elbow, hand, 6.2, 4.4, 2, INK.skin)
+  if (move.load === 'goblet') {
+    s +=
+      `<g transform="translate(${at(hand)})"><rect x="-3" y="-12" width="6" height="26" fill="${INK.ironEdge}"/>` +
+      `<rect x="-10" y="-15" width="20" height="9" rx="2" fill="${INK.steel}"/><rect x="-10" y="9" width="20" height="9" rx="2" fill="${INK.steel}"/></g>`
+  }
+  s += limb(shoulder, elbow, 8.5, 6, 2, INK.skin) + shade(shoulder, elbow, -1, 7.5)
+  s += limb(elbow, hand, 6.2, 4.4, 2, INK.skin) + shade(elbow, hand, -1, 5.5)
   s += `<circle cx="${n(shoulder[0])}" cy="${n(-shoulder[1])}" r="9.5" fill="${INK.shirt}"/>`
   const capped = from(shoulder, angleOf(shoulder, elbow), -8)
   lit('delt', capped, elbow, [1, 0, 9, 0, 0.6])
@@ -357,9 +666,10 @@ export function draw(id: MovementId, t: number, sway = 0): string {
       `<g transform="translate(${at(hand)}) rotate(${n(90 - angleOf(elbow, hand))})"><rect x="-14" y="-3" width="28" height="6" rx="1" fill="${INK.ironEdge}"/>` +
       `<rect x="-17" y="-9" width="8" height="18" rx="1" fill="${INK.steel}"/><rect x="9" y="-9" width="8" height="18" rx="1" fill="${INK.steel}"/></g>`
   }
-  s += `<circle cx="${n(hand[0])}" cy="${n(-hand[1])}" r="6" fill="${INK.skin}"/>`
-  if (move.load === 'bar' || move.load === 'fixed') {
-    s += `<circle cx="${n(hand[0])}" cy="${n(-hand[1])}" r="3.6" fill="${INK.shirt}"/>`
+  if (move.load === 'disc') s += `<circle ${spot} r="10.5" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2.5"/>`
+  s += `<circle ${spot} r="6" fill="${INK.skin}" stroke="${INK.line}" stroke-width="1.2"/>`
+  if (move.load === 'bar' || move.load === 'fixed' || move.load === 'cable') {
+    s += `<circle ${spot} r="3.6" fill="${INK.shirt}"/>`
   }
   return s
 }

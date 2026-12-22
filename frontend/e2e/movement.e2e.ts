@@ -13,7 +13,7 @@ test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await signUp(page)
   const ids: number[] = []
-  for (const name of ['Barbell Squat', 'Front Barbell Squat']) {
+  for (const name of ['Barbell Squat', 'Wide-Grip Barbell Curl']) {
     const { status, body } = await api(page, 'POST', '/exercises', { name })
     expect(status).toBe(201)
     ids.push((body as { id: number }).id)
@@ -41,7 +41,7 @@ async function openWorkout() {
 
 test('opens in place, moves, and stops', async () => {
   await openWorkout()
-  // The front squat has no drawing of its own, so it offers none
+  // A near variant has no drawing of its own, so it offers none
   await expect(page.getByRole('button', { name: /^See the movement/ })).toHaveCount(1)
   await page.getByRole('button', { name: 'See the movement: Barbell Squat' }).click()
   await expect(figure()).toBeVisible()

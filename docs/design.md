@@ -30,8 +30,9 @@ technical and calm: the effort is the user's, the screen does not shout.
 - **Silver and steel** are for structure: edges, icons, ticks, past values.
 - **Light is scarce.** One crimson glow per screen, behind what leads it.
 - **Only true numbers.** No streak, rank or badge that the data does not hold.
-- **Anime in the drawing, not in the decoration**: speed lines and an aura
-  when something was achieved, hand-drawn pictures. Original work only.
+- **Anime in the drawing, not in the decoration**: speed lines and an aura on
+  the drawn athlete (stronger with each repetition) and
+  when something was achieved. Original work only.
 
 ## Tokens
 
