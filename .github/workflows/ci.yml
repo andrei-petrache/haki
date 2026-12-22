@@ -10,7 +10,10 @@ permissions:
   contents: read
 
 # On a pull request, a new push cancels the run still going for the old commit.
-# Runs on main are never cancelled, so every commit on main gets a result.
+# A run going on main is never cancelled, but only the newest waiting one is
+# kept: quick merges replace the runs in between, which then have no result
+# and no images of their own. bump-staging makes up for that by comparing with
+# what staging runs, so the newest main reaches staging without a queue.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
