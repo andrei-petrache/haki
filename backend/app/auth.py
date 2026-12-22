@@ -241,8 +241,8 @@ def update_settings(
 ) -> User:
     """Set the current user's account settings: today only the language
     ("en", "ro", or null to follow the browser)."""
-    current_user.language = data.language
-    session.commit()
+    if not save_account(session, current_user, language=data.language):
+        raise unauthorized(ErrorCode.INVALID_TOKEN)
     return current_user
 
 
@@ -272,8 +272,9 @@ def set_calorie_target(
     data: CalorieTargetIn, current_user: CurrentUser, session: SessionDep
 ) -> User:
     """Set the current user's daily calorie target, or clear it with null."""
-    current_user.daily_calorie_target = data.daily_calorie_target
-    session.commit()
+    target = data.daily_calorie_target
+    if not save_account(session, current_user, daily_calorie_target=target):
+        raise unauthorized(ErrorCode.INVALID_TOKEN)
     return current_user
 
 
@@ -291,10 +292,14 @@ def delete_account(
     ending empty, including meal_entries' RESTRICT on foods and the
     exercises' deferred references, is checked on PostgreSQL by
     tests/integration/test_delete_account_pg.py. Every token of the account
-    is refused afterwards: its user is gone.
+    is refused afterwards: its user is gone. So is a second deletion sent
+    at once, or one whose password was changed in the meantime (401).
     """
     if not verify_password(data.password, current_user.password_hash):
         raise wrong_password()
+    query = delete(User).where(as_loaded(current_user)).returning(User.id)
+    if session.scalar(query) is None:
+        raise unauthorized(ErrorCode.INVALID_TOKEN)
     # In the same transaction: a restore from an older dump deletes the
     # account again (app/erasures.py); id and created_at, nothing personal
     session.add(
@@ -305,6 +310,5 @@ def delete_account(
             erased_at=datetime.now(UTC),
         )
     )
-    session.execute(delete(User).where(User.id == current_user.id))
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

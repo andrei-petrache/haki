@@ -11,6 +11,7 @@ provider exists); off, both endpoints answer 404.
 """
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import Connection, Engine, delete, func, select
