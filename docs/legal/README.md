@@ -24,20 +24,20 @@ version. Line numbers move: check them again before relying on them.
 All in `backend/app/models.py`. Everything except `erasures` is deleted with
 the account.
 
-| Table | Lines | What it holds |
+| Table | Class | What it holds |
 | --- | --- | --- |
-| `users` | 32-68 | e-mail (46), password hash (47), last password change (50), calorie target (53), language (55), target mode (59), goal in kg a week (63), created (66) |
-| `password_reset_requests` | 71-86 | who asked and when; never the token. Rows over an hour old go at the account's next request (`password_reset.py`:76) |
-| `consents` | 89-112 | purpose, version, language, hash of the text, given, withdrawn |
-| `erasures` | 115-135 | account id, account creation time, kind, purpose, when. Outlives the account, no time limit; not in the export (140) |
-| `body_weights` | 143-168 | day, weight |
-| `tdee_estimates` | 171-215 | weekly energy estimate, slope, trend weight, goal, reasons |
-| `foods` | 363-413 | name, values per 100 g, catalog link, favourite, barcode of the scanned product it was made from (`off_gtin`) |
-| `meal_entries`, `quick_entries` | 429-499 | what, how much, which day and meal |
-| `exercises`, `workouts`, `workout_exercises`, `workout_sets` | 502-640 | training log; `workouts.note` (550) is free text, up to 500 characters |
-| `programs`, `program_days`, `program_exercises` | 643-736 | training plans |
+| `users` | `User` | e-mail, password hash, last password change, calorie target, language, target mode, goal in kg a week, created |
+| `password_reset_requests` | `PasswordResetRequest` | who asked and when; never the token. Rows over an hour old go at the account's next request (`password_reset.py`:76) |
+| `consents` | `Consent` | purpose, version, language, hash of the text, given, withdrawn |
+| `erasures` | `Erasure` | account id, account creation time, kind, purpose, when. Outlives the account, no time limit; not in the export (`SYSTEM_TABLES`) |
+| `body_weights` | `BodyWeight` | day, weight |
+| `tdee_estimates` | `TdeeEstimate` | weekly energy estimate, slope, trend weight, goal, reasons |
+| `foods` | `Food` | name, values per 100 g, catalog link, favourite, barcode of the scanned product it was made from (`off_gtin`) |
+| `meal_entries`, `quick_entries` | `MealEntry`, `QuickEntry` | what, how much, which day and meal |
+| `exercises`, `workouts`, `workout_exercises`, `workout_sets` | `Exercise`, `Workout`, `WorkoutExercise`, `WorkoutSet` | training log; `workouts.note` is free text, up to 500 characters |
+| `programs`, `program_days`, `program_exercises` | `Program`, `ProgramDay`, `ProgramExercise` | training plans |
 
-The `catalog_*` tables (218-334) are shared and hold no user data.
+The `catalog_*` tables are shared and hold no user data.
 
 ### Consent, export, deletion
 
@@ -139,7 +139,7 @@ and a table of hashed links.
 | 5 | People can write health details in workout notes and food names | GDPR 9 | One line of help under the note field | Later |
 | 6 | Logs keep IP addresses next to search words, and errors can carry what people typed, with no time limit | GDPR 5(1)(c), 5(1)(e) | Merge `fix/log-privacy`, once it is ready, and check that it also covers Envoy's access log. Then set a number of days | Before the beta |
 | 7 | No nightly backup had been seen to work in prod on 22 December 2026; manual dumps have no end date | GDPR 5(1)(e), 32 | See one good run (`kubectl -n haki get cronjob haki-backup`). Andrei deletes dumps over 30 days old, or sets a limit | Before the beta |
-| 8 | `erasures` has no time limit, and `models.py`:118 says "no personal data". An account id with a creation time is probably still personal data, as a pseudonym, while a backup can link it | GDPR 4(5), 5(1)(e) | Delete rows older than the oldest dump that exists, plus a margin (60 days once Gap 7 is closed); correct the comment | Later |
+| 8 | `erasures` has no time limit, and `models.py` (class `Erasure`) says "no personal data". An account id with a creation time is probably still personal data, as a pseudonym, while a backup can link it | GDPR 4(5), 5(1)(e) | Delete rows older than the oldest dump that exists, plus a margin (60 days once Gap 7 is closed); correct the comment | Later |
 | 9 | The export leaves out the password change date, the erasure log and the server logs | GDPR 15 | None in code: the policy says so, and Andrei answers by hand | Done by the text |
 | 10 | The e-mail address cannot be changed and is never checked | GDPR 16, 5(1)(d) | By hand on request; in the app with e-mail verification (phase 7) | Later |
 | 11 | Unsent meals and unsaved workouts stay on the device after logging out | GDPR 32 | The policy says so. In code: ask at logout whether to discard them | Later |
@@ -147,7 +147,7 @@ and a table of hashed links.
 | 13 | No way to tell every user something, to suspend an account, or to end unused accounts | GDPR 12, 34, 5(1)(e) | By hand from the contact address; write the steps down. An inactivity limit is Andrei's decision | Before the beta |
 | 14 | No record of processing, no written impact assessment decision, no plan for a data breach | GDPR 30, 35, 33 | Three short internal notes. The "under 250 employees" exception does not cover health data (30(5)). A breach must reach the ANSPDCP within 72 hours, unless a risk is unlikely | Before the beta |
 | 15 | No HTTPS: passwords and health data would travel in the clear | GDPR 32 | Open nothing to others before HTTPS works | Before the beta |
-| 16 | A food saved from an Open Food Facts lookup must keep the credit. **Closed in the API:** the food keeps the product's barcode (`foods.off_gtin`), also after an edit, and foods, search results and meal entries answer with the credit and the link (`backend/app/foods.py`, `credit_for`). **Still open:** the app does not show it yet | ODbL 4.3 | Send the barcode when a scanned food is saved, and show the credit wherever the food shows | Before barcodes go on in prod |
+| 16 | A food saved from an Open Food Facts lookup must keep the credit. **Closed in the API:** the food keeps the product's barcode (`foods.off_gtin`) through every edit, until the user says it is not that product, and foods, search results and meal entries answer with the credit and the link (`backend/app/foods.py`, `credit_for`). **Still open:** the app does not show it yet | ODbL 4.3 | Send the barcode when a scanned food is saved, and show the credit wherever the food shows | Before barcodes go on in prod |
 | 17 | An AI assistant's session that reads prod logs or data sends them to Anthropic, which the policy does not name | GDPR 13(1)(e)-(f), 28, 44 | No session reads prod logs or data: a rule in `CLAUDE.md` and no cluster access for sessions. Otherwise name Anthropic in section 5 of the policy, with a processing agreement | Before the beta |
 | 18 | Backup files are not encrypted and sit next to the database. Erasures since the last nightly copy are lost if the database is | GDPR 32, 17 | Encrypted copies off the PC (PR #321). The policy states the limit on erasures; if that is too weak, export the erasure log every hour | Before the beta |
 
