@@ -1,4 +1,5 @@
 import { hasMessage, tActive } from './i18n/i18n'
+import { TOKEN_KEY, tokenSubject } from './session'
 
 const API_BASE = '/api'
 
@@ -202,11 +203,43 @@ export function setUnauthorizedHandler(handler: ((rejected: string) => void) | n
   onUnauthorized = handler
 }
 
+/** The token in storage; null without one, or without storage (tests). */
+function storedToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+let onTakenUp: ((token: string) => void) | null = null
+
+/**
+ * Register what to do when a request went through on the stored token
+ * after this tab's own was refused: from then on, use that one.
+ */
+export function setTakenUpHandler(handler: ((token: string) => void) | null): void {
+  onTakenUp = handler
+}
+
+/**
+ * The token to send again with after `rejected` got a 401: the stored one,
+ * when it is newer and the same account's (another tab renewed it; this
+ * tab, open for days, still has the old one). Null otherwise.
+ */
+function storedInstead(rejected: string): string | null {
+  const stored = storedToken()
+  if (!stored || stored === rejected) return null
+  const account = tokenSubject(rejected)
+  return account !== null && tokenSubject(stored) === account ? stored : null
+}
+
 /** request(), but with the status too: for calls where 200 and 201 mean different things. */
 async function send<T>(
   path: string,
   options: RequestInit = {},
   token?: string,
+  again = true,
 ): Promise<{ status: number; body: T }> {
   const headers = new Headers(options.headers)
   headers.set('Content-Type', 'application/json')
@@ -217,7 +250,23 @@ async function send<T>(
 
   if (!response.ok) {
     // Only for authenticated calls: a 401 from /auth/login means wrong password
-    if (response.status === 401 && token) onUnauthorized?.(token)
+    if (response.status === 401 && token) {
+      // Once, with the stored token of the same account: a 401 says the
+      // request was refused before anything was saved, so it is safe to
+      // send again, and a meal logged in a tab open for days is not lost
+      // Not a renewal: it renews the stored token itself. Nor a request
+      // already given up (its time ran out)
+      const instead = again && path !== '/auth/renew' && !options.signal?.aborted ? storedInstead(token) : null
+      if (instead) {
+        const result = await send<T>(path, options, instead, false)
+        // Taken up only if still stored: another tab may have logged out
+        // meanwhile, and this tab must not log back in
+        if (storedToken() === instead) onTakenUp?.(instead)
+        else onUnauthorized?.(token)
+        return result
+      }
+      onUnauthorized?.(token)
+    }
     // Our own text for both: they come from Nginx too, as HTML, not our JSON.
     // 429: this client sent too many login/signup attempts (Nginx rate limit)
     if (response.status === 429) {
@@ -255,6 +304,15 @@ export function login(email: string, password: string): Promise<TokenResponse> {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   })
+}
+
+/**
+ * A fresh token for the same session, given one that still works: like a
+ * login, without the password. See renewal.ts for when.
+ */
+export function renewToken(token: string): Promise<TokenResponse> {
+  // Never hangs: the offline queue waits for it
+  return request<TokenResponse>('/auth/renew', { method: 'POST', signal: AbortSignal.timeout(10_000) }, token)
 }
 
 export function fetchMe(token: string): Promise<User> {

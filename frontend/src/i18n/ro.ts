@@ -27,6 +27,7 @@ export const ro: Dictionary = {
   'auth.wait': 'O clipă…',
   'auth.signUp': 'Creează contul',
   'auth.logIn': 'Intră',
+  'auth.sessionEnded': 'Sesiunea ta a ajuns la capăt. Intră din nou în cont ca să continui.',
   'auth.toLogIn': 'Ai deja cont? Intră',
   'auth.toSignUp': 'Ești nou? Fă-ți un cont',
   'auth.created': 'Contul e creat; intră ca să începi.',

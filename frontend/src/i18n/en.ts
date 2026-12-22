@@ -27,6 +27,7 @@ export const en = {
   'auth.wait': 'Please wait…',
   'auth.signUp': 'Sign up',
   'auth.logIn': 'Log in',
+  'auth.sessionEnded': 'Your session has reached its end. Log in again to carry on.',
   'auth.toLogIn': 'Already have an account? Log in',
   'auth.toSignUp': 'New here? Create an account',
   'auth.created': 'Your account is created; log in to start.',

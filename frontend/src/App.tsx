@@ -12,6 +12,7 @@ import {
   fetchMe,
   setAccountLanguage,
   login,
+  setTakenUpHandler,
   setUnauthorizedHandler,
   signup,
 } from './api'
@@ -39,7 +40,8 @@ import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
 import Onboarding from './Onboarding'
 import { RestBar } from './RestTimer'
-import { TOKEN_KEY, afterRejected, changeEndsSession, endedElsewhere } from './session'
+import { renewWhenDue } from './renewal'
+import { TOKEN_KEY, afterRejected, changeEndsSession, endedElsewhere, endsSoon } from './session'
 import TodayPage from './TodayPage'
 import { loadWeightUnit, parseWeightUnit, saveWeightUnit } from './units'
 import type { WeightUnit } from './units'
@@ -383,6 +385,8 @@ function App({ resetToken }: { resetToken?: string | null }) {
   const [user, setUser] = useState<User | null>(null)
   // Shown on the login screen right after the account was deleted
   const [farewell, setFarewell] = useState(false)
+  // Shown on the login screen when the session reached its longest
+  const [sessionEnded, setSessionEnded] = useState(false)
   // The header's slot element, for Today's day picker
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
   const [tab, setTab] = useState<Tab>('today')
@@ -461,6 +465,14 @@ function App({ resetToken }: { resetToken?: string | null }) {
     }
   }, [token, logOutHere])
 
+  // A request went through on the stored token after this tab's own was
+  // refused (another tab renewed it): carry on with it, same account, so
+  // nothing is read again
+  useEffect(() => {
+    setTakenUpHandler((stored) => setToken(stored))
+    return () => setTakenUpHandler(null)
+  }, [])
+
   // A 401 on an authenticated call: the token expired or was signed out. If
   // another tab stored a newer one of the same account meanwhile (a
   // password change there), carry on with it; another account's ends this
@@ -485,6 +497,36 @@ function App({ resetToken }: { resetToken?: string | null }) {
     })
     return () => setUnauthorizedHandler(null)
   }, [handleLogout, logOutHere])
+
+  // On start: renew the token if it is a day old. A session that ends
+  // within a day all the same (renewing no longer moves it) asks for the
+  // password now, not in the middle of a workout. The offline queue stays
+  useEffect(() => {
+    let cancelled = false
+    void renewWhenDue(true).then((renewal) => {
+      if (cancelled || renewal.outcome !== 'renewed' || !endsSoon(renewal.sent, renewal.fresh)) return
+      handleLogout()
+      setSessionEnded(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [handleLogout])
+
+  // And when the page shows again or the connection comes back
+  const loggedIn = token !== null
+  useEffect(() => {
+    if (!loggedIn) return
+    const renew = () => {
+      if (document.visibilityState === 'visible') void renewWhenDue()
+    }
+    document.addEventListener('visibilitychange', renew)
+    window.addEventListener('online', renew)
+    return () => {
+      document.removeEventListener('visibilitychange', renew)
+      window.removeEventListener('online', renew)
+    }
+  }, [loggedIn])
 
   // Whenever we have a token, load the profile. A rejected token (401) already
   // logs out via the handler above; other errors (server or database down) are
@@ -546,9 +588,11 @@ function App({ resetToken }: { resetToken?: string | null }) {
           <h1>Haki</h1>
           <p className="tagline">{t('app.tagline')}</p>
           {farewell && <p role="status">{t('account.deleted')}</p>}
+          {sessionEnded && <p role="status">{t('auth.sessionEnded')}</p>}
           <AuthForm
             onLoggedIn={(newToken, isNew) => {
               setFarewell(false)
+              setSessionEnded(false)
               handleLoggedIn(newToken)
               // A new account starts with the one-minute setup (Onboarding)
               if (isNew) {
