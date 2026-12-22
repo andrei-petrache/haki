@@ -497,3 +497,36 @@ button.workout-card::after {
     transition: none;
   }
 }
+
+/* The summary after a new workout: each total a tile, each exercise a
+   tile against last time; up in the action red, down muted */
+.summary-stats > div {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-field);
+  background: var(--raised);
+}
+
+.summary-stats dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.summary-stats dd {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+.summary-lines li {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-field);
+  background: var(--raised);
+}
+
+.summary-lines li:has(.record) {
+  background: color-mix(in srgb, var(--accent-fill) 24%, var(--raised));
+}
+
+.trend.down {
+  color: var(--muted);
+}
