@@ -488,12 +488,19 @@ export default function WorkoutEditor({
     )
   }
 
+  /** What is left has no tick: the time starts again from the next one. */
+  function keepTicks(left: boolean[][]) {
+    if (!left.some((row) => (row ?? []).some(Boolean))) setTicks(null)
+  }
+
   function removeSet(index: number, setIndex: number) {
     const item = fields?.exercises[index]
     if (!item) return
     // Rows move up, and each keeps its own tick
     tickFilled.current.clear()
-    setDone((old) => old.map((row, i) => (i === index ? row.filter((_, n) => n !== setIndex) : row)))
+    const left = done.map((row, i) => (i === index ? row.filter((_, n) => n !== setIndex) : row))
+    setDone(left)
+    keepTicks(left)
     setExercise(index, { ...item, sets: item.sets.filter((_, n) => n !== setIndex) })
   }
 
@@ -502,7 +509,9 @@ export default function WorkoutEditor({
     tickFilled.current.clear()
     setBlockKeys((old) => old.filter((_, i) => i !== index))
     setErrors((old) => clearRemovedExercise(old, index))
-    setDone((old) => old.filter((_, i) => i !== index))
+    const left = done.filter((_, i) => i !== index)
+    setDone(left)
+    keepTicks(left)
     setFields(
       (current) =>
         current && {
