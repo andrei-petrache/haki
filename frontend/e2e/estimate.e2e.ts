@@ -111,7 +111,9 @@ test('in Romanian too', async () => {
   await page.reload()
   const logger = page.locator('section.logger')
   await expect(logger).toBeVisible()
-  await logger.getByPlaceholder(/Caută/).fill('ciorba de burta')
-  await expect(logger.locator('li.result', { hasText: 'Ciorbă de burtă' })).toContainText('Estimare Haki')
+  // Another staple: the soup is theirs by now (copied above), and the
+  // catalog no longer lists one of theirs
+  await logger.getByPlaceholder(/Caută/).fill('sarmale')
+  await expect(logger.locator('li.result', { hasText: 'Sarmale în foi de varză' })).toContainText('Estimare Haki')
   await expect(logger.locator('.estimate-note')).toContainText('nu măsurate')
 })
