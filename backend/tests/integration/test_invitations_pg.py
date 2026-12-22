@@ -53,7 +53,9 @@ def client(pg_engine: Engine) -> Iterator[TestClient]:
 @pytest.fixture
 def inviter(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     headers = register_and_login(client, INVITER)
+    me = client.get("/auth/me", headers=headers).json()["id"]
     monkeypatch.setattr(settings, "invitations_enabled", True)
+    monkeypatch.setattr(settings, "invitation_user_ids", frozenset({me}))
     return headers
 
 

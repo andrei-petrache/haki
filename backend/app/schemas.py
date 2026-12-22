@@ -9,6 +9,7 @@ from pydantic import (
     EmailStr,
     Field,
     StringConstraints,
+    computed_field,
     field_serializer,
     field_validator,
     model_validator,
@@ -135,6 +136,16 @@ class UserResponse(BaseModel):
     target_mode: str = "manual"
     goal_kg_per_week: float | None = None
     created_at: datetime
+
+    @computed_field
+    @property
+    def can_invite(self) -> bool:
+        """Whether the app shows this account the invitations."""
+        # Not at the top: the catalog import reads this module without the
+        # JWT secret that the settings require
+        from app.config import settings
+
+        return settings.invitations_enabled and self.id in settings.invitation_user_ids
 
 
 # The app's languages; null means "follow the browser"

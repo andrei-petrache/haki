@@ -31,6 +31,7 @@ class ErrorCode(StrEnum):
     INVITATION_REQUIRED = "invitation_required"
     INVALID_INVITATION = "invalid_invitation"
     INVITATION_LIMIT = "invitation_limit"
+    INVITATION_NOT_ALLOWED = "invitation_not_allowed"
     INVITATION_NOT_FOUND = "invitation_not_found"
     FOOD_NOT_FOUND = "food_not_found"
     FOOD_NAME_TAKEN = "food_name_taken"
@@ -112,6 +113,10 @@ ERRORS: dict[ErrorCode, tuple[HTTPStatus, str]] = {
         "This invitation is invalid or has expired",
     ),
     ErrorCode.INVITATION_LIMIT: (HTTPStatus.CONFLICT, "Too many open invitations"),
+    ErrorCode.INVITATION_NOT_ALLOWED: (
+        HTTPStatus.FORBIDDEN,
+        "This account cannot invite",
+    ),
     ErrorCode.INVITATION_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Invitation not found"),
     ErrorCode.FOOD_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Food not found"),
     ErrorCode.FOOD_NAME_TAKEN: (
