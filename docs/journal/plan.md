@@ -81,8 +81,8 @@ off or not yet promoted in prod.
 | --- | --- |
 | Installable app that opens offline | Prod (#227) |
 | Meals logged offline, sent once when back online | Prod (#231, #235, #242) |
-| Workouts saved offline | Missing: only the unsaved draft stays on the device (#293) |
-| Barcode lookup through Open Food Facts | Partly: Nginx's budget (#248) and the staging switch (#253) are merged; the lookup itself is still in review (#244) |
+| Workouts saved offline | Partly: the backend accepts a workout sent twice (#330, not in prod yet); the app keeps only the unsaved draft (#293) |
+| Barcode lookup through Open Food Facts | The backend is merged and on in staging, off in prod (#244, #344); the scan screen is missing |
 
 ### 6. Dashboard: done in prod
 
@@ -103,20 +103,18 @@ order:
 
 | # | Step | What is there now | What is missing |
 | --- | --- | --- | --- |
-| 1 | **Backups that work every night, and a copy off the PC** | The CronJob, deployed in prod on 22 December 2026, first run due that night at 02:30; a restore tested that day | A first good run; a promotion that brings #313 to prod; an encrypted copy off the PC, in the EU (in review: #321; the account is Andrei's) |
-| 2 | **Public access through a tunnel, with HTTPS and correct client IPs** | Envoy drops `X-Forwarded-For`, because nothing stands in front of it; the limits count an IPv6 client by its /64 (#324, not in prod yet) | The tunnel, with the real client IP passed on to Nginx: without it, all users share one login limit (in review: #320). HTTPS, before anyone else gets in. The account and the domain are Andrei's, and so is switching it on |
+| 1 | **Backups that work every night, and a copy off the PC** | The CronJob, deployed in prod on 22 December 2026, first good run that night; a restore tested that day | an encrypted copy off the PC, in the EU (scripts and guide: #321; the account is Andrei's) |
+| 2 | **Public access through a tunnel, with HTTPS and correct client IPs** | Envoy drops `X-Forwarded-For`, because nothing stands in front of it; the limits count an IPv6 client by its /64 (#324) | The tunnel, with the real client IP passed on to Nginx: without it, all users share one login limit (prepared and switched off: #320). HTTPS, before anyone else gets in. The account and the domain are Andrei's, and so is switching it on |
 | 3 | **Privacy policy and terms** | Drafts in English and Romanian, not in force, with the list of gaps to close ([`docs/legal`](../legal/README.md), #315) | The gaps marked "before the beta", Andrei's answers and approval, and showing both in the app |
-| 4 | **Alerts that reach a person, and an uptime check from outside** | Eight alert rules for staging and the monitoring, seen only in Prometheus and Grafana | Alerts for prod and a channel to send them (in review: #325; the account is Andrei's), and a check that also notices when the PC is off |
+| 4 | **Alerts that reach a person, and an uptime check from outside** | Alertmanager and alerts for prod, its backup and the node (#325, #342, #358) | The Telegram account (Andrei's), and a check that also notices when the PC is off |
 | 5 | **Real e-mail, for password reset** | The reset works with any SMTP server; prod refuses to start with reset on and the log-only mail | A provider (it may cost money: Andrei), then the switch in prod |
-| 6 | **E-mail verification** | Nothing on `main` | The whole flow (backend in review: #316); it needs step 5 |
-| 7 | **Session length** | In prod, a login lasts 30 minutes. On `main`, the backend can renew it: 7 days without use, 30 at most, and a password change still ends it (#326) | The app does not renew yet; then a promotion, on the condition below |
-| 8 | **Closed signup** | Anyone who reaches the app can sign up | Open product decision (Andrei): whether and how, for example an invite code |
-| 9 | **Barcode go-live** | See phase 5 | The lookup (in review: #244), Andrei's answer on the ODbL (below), then the switch in prod |
+| 6 | **E-mail verification** | The backend, behind a flag that is off (#316) | The screens; it needs step 5 |
+| 7 | **Session length** | Done in prod: a login renews itself, 7 days without use, 30 at most, and a password change ends it (#326, #368) | Nothing |
+| 8 | **Closed signup** | Anyone who reaches the app can sign up. The backend for invitation links is on `main`, behind a flag that is off (#348) | Andrei's decision whether the beta is closed, and who may invite; then the screens |
+| 9 | **Barcode go-live** | See phase 5 | The scan screen, Andrei's answer on the ODbL (below), then the switch in prod |
 
-**Condition for the next promotion:** nothing with #326 goes to prod before the
-app logs out every open tab when the token is removed. Today a logout ends
-only its own tab, and the token another tab still holds now lasts 7 days, not
-30 minutes.
+The condition for longer logins is met: a logout in one tab ends the session
+in every tab (#360), in prod with them.
 
 GDPR: calorie intake against a weight goal is health data (Article 9), so real
 users need explicit consent, a privacy policy, data export, account deletion

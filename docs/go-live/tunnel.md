@@ -308,7 +308,7 @@ from inside the cluster. **With it they hold every visitor's real address:**
 
 | Log | Visitor's address |
 |---|---|
-| Envoy | yes, next to the time, path and browser, as long as its access log is on. #337 turns it off: then nothing |
+| Envoy | no, its access log is off (#337) |
 | Nginx | yes, next to the time, path and browser, and so which addresses hit the login limit |
 | Backend | no (it sees Nginx's) |
 | `cloudflared`, on the PC | not expected: tunnel events and errors at level `info`. `debug` writes requests with their headers, and the checks refuse it |
