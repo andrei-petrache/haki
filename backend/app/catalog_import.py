@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog_search import search_text, separated_search_text
 from app.db_config import DatabaseSettings
+from app.logs import keep_values_out_of_crashes
 from app.models import CatalogExercise, CatalogFood, CatalogSource
 from app.schemas import MAX_CALORIES_PER_100G
 
@@ -506,6 +507,7 @@ def main() -> int:
         logger.error("Catalog data files are invalid, nothing written: %s", error)
         return EXIT_BAD_DATA
     engine = create_engine(DatabaseSettings().db_url, pool_pre_ping=True)
+    keep_values_out_of_crashes()
     try:
         with Session(engine) as session:
             counts = import_catalog(session, DATA_DIR)

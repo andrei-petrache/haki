@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool, text
 
 from app.db_config import DatabaseSettings
+from app.logs import keep_values_out_of_crashes
 from app.models import Base
 
 config = context.config
@@ -16,6 +17,8 @@ config = context.config
 # config.set_main_option: Alembic's config treats % as interpolation, which
 # breaks percent-encoded passwords.
 db_url = DatabaseSettings().db_url
+# A migration that fails on users' rows must not quote them in the Job's log
+keep_values_out_of_crashes()
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

@@ -33,6 +33,7 @@ from sqlalchemy import create_engine, delete, exists, select, update
 from sqlalchemy.orm import Session
 
 from app.db_config import DatabaseSettings
+from app.logs import keep_values_out_of_crashes
 from app.models import BodyWeight, Consent, Erasure, TdeeEstimate, User
 
 logger = logging.getLogger("app.erasures")
@@ -159,6 +160,7 @@ def main(argv: list[str]) -> int:
         return 2
     command, path = argv[0], Path(argv[1])
     engine = create_engine(DatabaseSettings().db_url, pool_pre_ping=True)
+    keep_values_out_of_crashes()
     try:
         with Session(engine) as session:
             if command == "export":
