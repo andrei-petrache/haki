@@ -8,6 +8,7 @@ import {
 } from './api'
 import type { Workout, WorkoutSummary } from './api'
 import { formatSet, formatShortDay, shorten } from './format'
+import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import { recordPositions, useExerciseHistory } from './history'
 import SessionSummary from './SessionSummary'
@@ -207,6 +208,7 @@ function WorkoutDetail({
             // The same exercise may appear twice in a workout: the index is the key
             <div key={index} className="workout-exercise">
               <h3>{item.exercise_name}</h3>
+              <Movement exercise={item.exercise_name} />
               {/* The role: without list markers Safari would not call it a list */}
               <ol className="sets" role="list">
                 {item.sets.map((set, setIndex) => (
