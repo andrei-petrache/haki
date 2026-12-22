@@ -53,6 +53,10 @@ to undo it.
 ### 1. Account and domain (costs money)
 
 1. Open <https://dash.cloudflare.com/sign-up>, sign up, confirm the e-mail.
+   **Signing up also accepts the data processing agreement:** Cloudflare makes
+   it part of its self-serve agreement, with nothing separate to sign. Read
+   [it](https://www.cloudflare.com/cloudflare-customer-dpa/) first, and keep a
+   PDF of it with the date you signed up.
 2. In your profile, under **Authentication**, turn on two-factor
    authentication. Whoever gets into this account can read and redirect the
    app's traffic.
@@ -161,8 +165,12 @@ once: browsers remember it for the month.
 
 Every box, on the same day, before the route:
 
-- [ ] **Privacy policy** approved by you, shown in the app, and naming
-      Cloudflare (`docs/legal/README.md`).
+- [ ] **Data processing agreement with Cloudflare** accepted (step 1), and the
+      dated copy kept.
+- [ ] **Privacy policy** approved by you and shown in the app. It names
+      Cloudflare and says that data then leaves the European Union, with the
+      safeguards; the sentence "Today no user data leaves the European Union"
+      is gone (`docs/legal/README.md`).
 - [ ] **Health-data consent, version 2,** in prod. Version 1 says Haki "shows
       it to no one else", which is no longer true once traffic passes through
       Cloudflare.
@@ -170,7 +178,7 @@ Every box, on the same day, before the route:
       over plain `http://`.
 - [ ] **Sign-up closed:** you decided how, it is in prod, and you tried it:
       someone without an invitation cannot create an account.
-- [ ] **No search words in the logs** (`fix/log-privacy`), in prod.
+- [ ] **No search words in the logs** (#337), in prod.
 - [ ] **Logging out logs out every tab,** in prod. Since #326 a login lasts
       days, not 30 minutes, so a tab left open matters more.
 - [ ] **The nightly backup works:** this prints last night's date:
@@ -252,8 +260,8 @@ A rollback to a commit that already has the tunnel needs none of this.
 In this order, for the same reason:
 
 1. Delete the route, and scale to 0 as above.
-2. Ask Claude for the pull request that takes the component out of prod, and
-   promote it.
+2. Ask Claude for the pull request that reverts **all three edits** of step 4
+   (with only the first one taken back, CI refuses it), and promote it.
 3. Prod never deletes on its own, so delete what is left by hand:
    `kubectl --context kind-haki -n haki delete deployment/haki-cloudflared networkpolicy/haki-cloudflared secret/haki-tunnel`
 4. Delete the tunnel in the dashboard and turn off the domain's renewal.
@@ -290,8 +298,8 @@ What its documents say:
 
 **For the privacy policy:** name Cloudflare as a processor through which all
 traffic passes decrypted, and the transfer outside the EU (the drafts in
-`docs/legal/` have the row ready, marked "not live yet"). Both come before the
-opening, on the checklist of step 6.
+`docs/legal/` have the row ready, marked "not live yet"). Both are on the
+checklist of step 6.
 
 ## IP addresses in our logs
 
@@ -300,24 +308,28 @@ from inside the cluster. **With it they hold every visitor's real address:**
 
 | Log | Visitor's address |
 |---|---|
-| Envoy (its default log) | yes, next to the time, path and browser |
-| Nginx | yes, the same, and which addresses hit the login limit |
+| Envoy | yes, next to the time, path and browser, as long as its access log is on. #337 turns it off: then nothing |
+| Nginx | yes, next to the time, path and browser, and so which addresses hit the login limit |
 | Backend | no (it sees Nginx's) |
 | `cloudflared`, on the PC | not expected: tunnel events and errors at level `info`. `debug` writes requests with their headers, and the checks refuse it |
 | `cloudflared`'s live stream, in Cloudflare's dashboard | **yes, with the headers of every request, sign-in tokens included,** while someone watches it |
 | Database, Prometheus | no |
 
 **The live stream** has its own level, `debug` unless the viewer picks another,
-whatever ours is. Only someone who may edit the tunnel in your Cloudflare
-account can open it; read-only roles cannot. `cloudflared` has no documented
+whatever ours is. In your Cloudflare account it opens for whoever may edit the
+tunnel and, since 22 October 2026, also for a role that cannot change
+anything: **Granular Tunnel Read And Monitor** ("Cloudflare Tunnel - Granular
+Connector cloudflared Read And Monitor"). **Do not give anyone that role, nor
+any other role on the tunnel:** whoever watches the stream can take a user's
+sign-in token and use their account. `cloudflared` has no documented
 setting that turns it off (ours, `TUNNEL_MANAGEMENT_DIAGNOSTICS`, covers only
-profiles and metrics). So keep two-factor authentication on, invite nobody into
-the account, and do not open the stream to look around: it shows other people's
-sign-in tokens. We store nothing from it.
+profiles and metrics). So keep two-factor authentication on, stay the only
+member of the account, and do not open the stream to look around. We store
+nothing from it.
 
-On 22 December 2026 the path in Envoy's and Nginx's logs also includes what was typed in the
-food and exercise search, next to the address. A separate change (branch
-`fix/log-privacy`) takes that out; it is on the checklist of step 6.
+**Search words.** Until #337 (`fix/log-privacy`) is in prod, the path in these
+logs includes what was typed in the food and exercise search, next to the
+address. With it, Nginx leaves that out. It is on the checklist of step 6.
 Passwords and sign-in tokens are not in the logs on the PC, and reset links keep
 their token after `#`, which browsers never send.
 
@@ -390,7 +402,8 @@ Read on 22 December 2026.
 - Tunnel: [create](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/),
   [token](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/),
   [ports](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-with-firewall/),
-  [live log stream](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/monitor-tunnels/logs/)
+  [live log stream](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/monitor-tunnels/logs/),
+  [the role that reads it](https://developers.cloudflare.com/changelog/post/2026-10-22-granular-read-and-monitor-ga/)
   and [what `debug` writes](https://github.com/cloudflare/cloudflared/blob/2026.12.2/proxy/logger.go),
   [free plan](https://www.cloudflare.com/plans/zero-trust-services/),
   [quick tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
@@ -403,7 +416,8 @@ Read on 22 December 2026.
 - Terms: [agreement](https://www.cloudflare.com/terms/) and
   [its version of 15 January 2027](https://www.cloudflare.com/terms-update/),
   [CDN terms](https://www.cloudflare.com/service-specific-terms-application-services/),
-  [data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/),
+  [data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/)
+  and [how it applies](https://www.cloudflare.com/trust-hub/gdpr/),
   [privacy policy](https://www.cloudflare.com/privacypolicy/)
 - Domains: [registering](https://developers.cloudflare.com/registrar/get-started/register-domain/),
   [renewal and refunds](https://developers.cloudflare.com/registrar/faq/),
