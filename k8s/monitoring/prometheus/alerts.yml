@@ -66,10 +66,14 @@ groups:
 
       # The nightly backup's last success, from the CronJob's own status, is
       # more than 26 hours old. Before the first success, the CronJob's age
-      # counts. A CronJob that is gone altogether fires too. After a night
-      # with the PC off, the backup is overdue when the PC starts and runs
-      # then (startingDeadlineSeconds): 30 minutes leave that run its 15
-      # (activeDeadlineSeconds) before this speaks
+      # counts. A CronJob that is gone altogether fires too; a run that fails
+      # has its own alert below, at once.
+      # The 5 hours are for a late run. After a night with the PC off it
+      # starts with the PC, if startingDeadlineSeconds still allows it (23
+      # hours; with the 1 hour that prod has until its next promotion, the
+      # night is skipped and this fires, rightly). After a night asleep it
+      # starts later: WSL's timers stop with the PC, so a PC that fell asleep
+      # at 22:00 backs up 4.5 hours after it wakes
       - alert: HakiProdBackupOld
         expr: |
           time() - (
@@ -83,7 +87,7 @@ groups:
             and on ()
             up{job="kube-state-metrics"} == 1
           )
-        for: 30m
+        for: 5h
         labels:
           severity: critical
         annotations:
@@ -93,12 +97,12 @@ groups:
       # The newest backup copied off the PC, from the Lease that the copy
       # renews with that backup's own time. No Lease, no alert: the copy is
       # switched on by hand, and deleting the Lease ends this with it. The
-      # copy runs hourly, so after a night with the PC off the late backup
-      # may leave the PC an hour after it was made: hence 2 hours
+      # copy runs hourly, so a late backup may leave the PC an hour after it
+      # was made: the 5 hours of HakiProdBackupOld and one more
       - alert: HakiProdBackupCopyOld
         expr: |
           time() - kube_lease_renew_time{namespace="monitoring", lease="haki-offsite-copy"} > 26 * 3600
-        for: 2h
+        for: 6h
         labels:
           severity: critical
           environment: prod

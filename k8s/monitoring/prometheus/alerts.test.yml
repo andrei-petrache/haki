@@ -573,16 +573,16 @@ tests:
         exp_alerts: []
 
   # Time starts at 0 here, so a timestamp in a metric is seconds since then
-  - name: a backup every night stays quiet, a missed night fires after 26 hours
+  - name: a backup every night stays quiet, a missed night fires after 26 hours and 5 more
     interval: 4m
     input_series:
       - series: 'kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"}'
-        values: "0x800"
+        values: "0x900"
       # Succeeds at 24 h, then never again
       - series: 'kube_cronjob_status_last_successful_time{environment="prod", namespace="haki", cronjob="haki-backup"}'
-        values: "_x360 86400x439"
+        values: "_x360 86400x539"
       - series: 'up{job="kube-state-metrics"}'
-        values: "1x800"
+        values: "1x900"
     alert_rule_test:
       - eval_time: 25h50m
         alertname: HakiProdBackupOld
@@ -590,10 +590,10 @@ tests:
       - eval_time: 49h50m
         alertname: HakiProdBackupOld
         exp_alerts: []
-      - eval_time: 50h20m
+      - eval_time: 54h50m
         alertname: HakiProdBackupOld
         exp_alerts: []
-      - eval_time: 50h40m
+      - eval_time: 55h10m
         alertname: HakiProdBackupOld
         exp_alerts:
           - exp_labels:
@@ -605,36 +605,37 @@ tests:
               summary: Prod has had no successful backup for more than 26 hours
               description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
 
-  - name: a night with the PC off, made up for 12 minutes after it starts, stays quiet
+  - name: a night with the PC asleep since 22:00, made up for 4.5 hours after it wakes, stays quiet
     interval: 4m
     input_series:
-      # Off from 44 h to 55 h, over the second night; then the late run
+      # Asleep from 44 h to 55 h, over the second night; the late run comes at
+      # 59 h 40 m
       - series: 'kube_cronjob_status_last_successful_time{environment="prod", namespace="haki", cronjob="haki-backup"}'
-        values: "_x360 86400x299 _x165 86400x2 198720x100"
+        values: "_x360 86400x299 _x165 86400x67 214800x100"
       - series: 'kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"}'
-        values: "0x659 _x165 0x103"
+        values: "0x659 _x165 0x168"
       - series: 'up{job="kube-state-metrics"}'
-        values: "1x659 _x165 1x103"
+        values: "1x659 _x165 1x168"
     alert_rule_test:
-      - eval_time: 55h10m
+      - eval_time: 59h30m
         alertname: HakiProdBackupOld
         exp_alerts: []
-      - eval_time: 55h40m
+      - eval_time: 60h30m
         alertname: HakiProdBackupOld
         exp_alerts: []
 
-  - name: a new CronJob that has never succeeded fires 26 hours after it was created
+  - name: a new CronJob that has never succeeded fires 26 hours and 5 more after it was created
     interval: 4m
     input_series:
       - series: 'kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"}'
-        values: "0x400"
+        values: "0x500"
       - series: 'up{job="kube-state-metrics"}'
-        values: "1x400"
+        values: "1x500"
     alert_rule_test:
-      - eval_time: 25h50m
+      - eval_time: 30h50m
         alertname: HakiProdBackupOld
         exp_alerts: []
-      - eval_time: 26h40m
+      - eval_time: 31h10m
         alertname: HakiProdBackupOld
         exp_alerts:
           - exp_labels:
@@ -647,15 +648,18 @@ tests:
               description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
 
   - name: no backup CronJob at all fires, unless nothing can be known about it
-    interval: 30s
+    interval: 4m
     input_series:
       - series: 'up{job="kube-state-metrics"}'
-        values: "0x20 1x80"
+        values: "0x20 1x100"
     alert_rule_test:
-      - eval_time: 9m
+      - eval_time: 1h20m
         alertname: HakiProdBackupOld
         exp_alerts: []
-      - eval_time: 45m
+      - eval_time: 6h10m
+        alertname: HakiProdBackupOld
+        exp_alerts: []
+      - eval_time: 6h40m
         alertname: HakiProdBackupOld
         exp_alerts:
           - exp_labels:
@@ -667,16 +671,16 @@ tests:
               summary: Prod has had no successful backup for more than 26 hours
               description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
 
-  - name: the copy off the PC fires 2 hours after its newest backup is 26 hours old
+  - name: the copy off the PC fires 6 hours after its newest backup is 26 hours old
     interval: 4m
     input_series:
       - series: 'kube_lease_renew_time{namespace="monitoring", lease="haki-offsite-copy"}'
         values: "0x500"
     alert_rule_test:
-      - eval_time: 27h50m
+      - eval_time: 31h50m
         alertname: HakiProdBackupCopyOld
         exp_alerts: []
-      - eval_time: 28h10m
+      - eval_time: 32h10m
         alertname: HakiProdBackupCopyOld
         exp_alerts:
           - exp_labels:
@@ -696,7 +700,7 @@ tests:
       - series: 'kube_lease_renew_time{namespace="monitoring", lease="another"}'
         values: "0x500"
     alert_rule_test:
-      - eval_time: 30h
+      - eval_time: 33h
         alertname: HakiProdBackupCopyOld
         exp_alerts: []
 
