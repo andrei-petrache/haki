@@ -283,7 +283,11 @@ for (const lang of ['en', 'ro'] as const) {
     // The day's meals loaded: each one either folded to a line or open
     await expect(page.locator('button.meal-line, section.meal').first()).toBeVisible()
     await check(page, '92-phone-today', lang)
-    if ((await page.locator('section.meal').count()) === 0) await page.locator('button.meal-line').first().click()
+    // The meal open by itself depends on the hour, and in the evening it is
+    // Snacks, whose only entry is a quick one: open one with a food to edit
+    if ((await page.locator('section.meal button.entry-open').count()) === 0) {
+      await page.locator('button.meal-line').first().click()
+    }
     await page.locator('section.meal button.entry-open').first().click()
     await expect(page.locator('section.meal form')).toBeVisible()
     await check(page, '92-phone-today-edit', lang)

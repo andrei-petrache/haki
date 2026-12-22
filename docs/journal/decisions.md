@@ -203,6 +203,9 @@ can be verified, even when it is slower.
 | At first only Andrei's account may invite (Andrei, 22 December 2026): `INVITATION_USER_IDS`, a list of account ids, empty by default | He knows who comes in. A list, so that others can be added without new code; ids, because an e-mail address does not belong in a public repo |
 | Argo Rollouts comes after the beta starts (Andrei, 22 December 2026, confirming the plan) | It needs a new controller with new rights in the cluster. A version that never becomes ready already does not replace the old one |
 | End-to-end tests run on every pull request (#306), not yet as a required check | They catch what unit tests cannot; making them required is a ruleset change, so Andrei's |
+| One identity for the whole interface (`docs/design.md`): charcoal, steel, one crimson, condensed capitals; a side rail on a computer, a bottom bar on a phone | Andrei asked for a full redesign: the app looked like any dashboard, and a computer showed one narrow column. Tokens and one appearance layer, so no page has a style of its own |
+| Saira Condensed replaces Space Grotesk | One display face for titles, actions and numbers; condensed, so Romanian names fit on a phone. Bundled, OFL |
+| The weight consent is folded on Today; "I agree" shows only with the full text | A page of text hid the day; the wording and the act of agreeing stay the same |
 
 ## Bugs caught before they shipped
 

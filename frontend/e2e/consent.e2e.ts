@@ -34,6 +34,9 @@ test.afterAll(async () => {
 
 test('without consent: the text where the weight goes, the API refuses weights', async () => {
   const card = page.locator('section.consent-card')
+  // Short first: the whole text, with "I agree", one tap away
+  await expect(card.getByRole('button', { name: 'I agree' })).toHaveCount(0)
+  await card.getByRole('button', { name: 'Read the consent ›' }).click()
   await expect(card.getByRole('heading', { name: 'Your body weight and the adaptive calorie target' })).toBeVisible()
   await expect(card).toContainText('I am 16 or older')
   await expect(card).toContainText('I can withdraw this consent at any time in Profile.')

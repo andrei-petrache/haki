@@ -64,11 +64,20 @@ export function WeekSummary({
   const { t } = useI18n()
   const loaded = useWeek(token, mondayOf(localDateString()), version)
   if (loaded.kind !== 'ok') return null
-  const { totals } = loaded.week
+  const { totals, days } = loaded.week
+  const top = Math.max(1, ...days.map((day) => day.kcal))
   return (
     <button type="button" className="card week-summary" onClick={onOpen}>
       <span className="grow">
-        <span className="muted small">{t('week.thisWeek')}</span>
+        <span className="overline">{t('week.thisWeek')}</span>
+        {/* The shape of the week; its numbers are in the line and behind the tap */}
+        {totals.avg_kcal !== null && (
+          <span className="week-spark" aria-hidden="true">
+            {days.map((day) => (
+              <span key={day.date}>{day.logged && <span style={{ height: `${(day.kcal / top) * 100}%` }} />}</span>
+            ))}
+          </span>
+        )}
         <span>
           {totals.avg_kcal === null
             ? t('week.nothingYet')

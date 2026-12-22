@@ -83,9 +83,9 @@ test('dark down to native controls, with a visible keyboard focus', async () => 
     return { scheme: style.colorScheme, color: style.color, background: style.backgroundColor }
   })
   expect(look.scheme).toContain('dark')
-  expect(look.background).toBe('rgb(37, 35, 41)')
-  expect(look.color).toBe('rgb(243, 240, 234)')
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(14, 14, 15)')
+  expect(look.background).toBe('rgb(14, 15, 18)')
+  expect(look.color).toBe('rgb(242, 240, 238)')
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(10, 10, 12)')
 
   // Keyboard focus shows an outline in the focus colour
   await day.focus()
@@ -96,7 +96,7 @@ test('dark down to native controls, with a visible keyboard focus', async () => 
     return { tag: el.tagName, outline: style.outlineStyle, color: style.outlineColor }
   })
   expect(focused.outline).toBe('solid')
-  expect(focused.color).toBe('rgb(255, 115, 102)')
+  expect(focused.color).toBe('rgb(255, 77, 87)')
   await page.screenshot({ path: `${SHOTS}/29-dark-today-phone.png`, fullPage: true })
 })
 

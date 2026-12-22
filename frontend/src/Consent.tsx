@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, describeError, fetchConsentText, giveConsent, withdrawConsent } from './api'
 import type { ConsentStatus, ConsentText } from './api'
@@ -51,13 +51,19 @@ export function ConsentCard({
   status,
   onGiven,
   onLater,
+  startOpen = false,
 }: {
   token: string
   status: ConsentStatus
   onGiven: () => void
   onLater: () => void
+  // Asked for already ("Read the consent" on the folded line): open at once
+  startOpen?: boolean
 }) {
   const { t, locale } = useI18n()
+  // Short until asked: agreeing happens only with the whole text in view
+  const [reading, setReading] = useState(startOpen)
+  const textRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState<ConsentText | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -76,6 +82,11 @@ export function ConsentCard({
       cancelled = true
     }
   }, [token, locale, reload])
+
+  // Opened: to the text, so a screen reader goes on from its start
+  useEffect(() => {
+    if (reading) textRef.current?.focus()
+  }, [reading])
 
   async function agree(shown: ConsentText) {
     setError(null)
@@ -101,13 +112,35 @@ export function ConsentCard({
       <h2 id="consent-title">{t('weight.title')}</h2>
       {/* Given before, for an older text: the data waits, it is not gone */}
       {stillGiven(status) && !status.valid && <p className="notice">{t('consent.renew')}</p>}
-      {!text && !error && <p className="muted">{t('app.loading')}</p>}
-      {text && <ConsentBody text={text.text} />}
+      {!reading ? (
+        <p className="consent-teaser">{t('consent.teaser')}</p>
+      ) : (
+        <div ref={textRef} tabIndex={-1} className="consent-full">
+          {!text && !error && <p className="muted">{t('app.loading')}</p>}
+          {text && <ConsentBody text={text.text} />}
+        </div>
+      )}
       {error && <p className="error">{error}</p>}
       <div className="actions">
-        <button type="button" disabled={!text || busy} onClick={() => text && void agree(text)}>
-          {busy ? t('common.saving') : t('consent.agree')}
-        </button>
+        {reading ? (
+          <button type="button" disabled={!text || busy} onClick={() => text && void agree(text)}>
+            {busy ? t('common.saving') : t('consent.agree')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setReading(true)
+              // The text did not load the first time: ask again
+              if (!text && error) {
+                setError(null)
+                setReload((n) => n + 1)
+              }
+            }}
+          >
+            {t('consent.show')}
+          </button>
+        )}
         <button type="button" className="link" onClick={onLater}>
           {t('consent.later')}
         </button>

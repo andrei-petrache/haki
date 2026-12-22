@@ -259,5 +259,5 @@ Other material keeps its own terms:
 
 - catalog data in `backend/app/catalog_data/`: the source and license are
   named inside each file (CC0-1.0 or the Unlicense);
-- the bundled fonts, Inter and Space Grotesk: SIL Open Font License 1.1;
+- the bundled fonts, Inter and Saira Condensed: SIL Open Font License 1.1;
 - the libraries: their own licenses.
