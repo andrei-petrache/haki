@@ -229,7 +229,10 @@ class OffProduct(Base):
     fat_per_100g: Mapped[float | None] = mapped_column(default=None)
     # Open Food Facts' own last change, a Unix time
     off_last_modified: Mapped[int | None] = mapped_column(BigInteger, default=None)
+    # When it was asked for, or when the export it came from was made
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # From Open Food Facts' data export (app/off_import.py), not from a lookup
+    from_export: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 # Tables that belong to no account: left out of the export and of the

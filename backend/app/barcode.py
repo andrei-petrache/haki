@@ -10,7 +10,9 @@ with our catalog or users' foods. Only products found are stored; a code
 Open Food Facts lacks is remembered for a day in memory, so made-up codes
 cannot grow the table.
 
-The table is not a plain copy: app/off_products.py lists every change.
+The table is not a plain copy: app/off_products.py lists every change. It can
+also be filled in bulk from Open Food Facts' own export (app/off_import.py),
+which leaves the live calls to the products missing there.
 
 The call to Open Food Facts goes to one fixed host, with no redirects, 5 s
 for the whole answer to arrive (fetch_off says what that does not bound) and
