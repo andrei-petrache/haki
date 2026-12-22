@@ -4,7 +4,7 @@ import { formatKcal, formatPlanned, formatSet, formatShortDay } from './format'
 import { useExerciseHistory } from './history'
 import { useI18n } from './i18n/context'
 import { exerciseLines, groupSets, sessionMinutes, sessionTotals } from './sessionSummary'
-import type { SessionTimes, Trend } from './sessionSummary'
+import type { SessionTiming, Trend } from './sessionSummary'
 import { kgToUnit } from './units'
 import type { WeightUnit } from './units'
 
@@ -21,15 +21,15 @@ const TREND_KEYS = { up: 'summary.up', same: 'summary.same', down: 'summary.down
 export default function SessionSummary({
   token,
   workout,
-  ticks,
+  timing,
   weightUnit,
   onDone,
 }: {
   token: string
   /** The workout as just saved */
   workout: Workout
-  /** When its first and last sets were ticked done, if they were */
-  ticks: SessionTimes | null
+  /** When its first and last sets were ticked done, and how many are */
+  timing: SessionTiming
   weightUnit: WeightUnit
   onDone: () => void
 }) {
@@ -50,7 +50,7 @@ export default function SessionSummary({
   const lines = exerciseLines(workout, histories)
   const records = allLoaded ? lines.filter((line) => line.record).length : 0
   const totals = sessionTotals(workout)
-  const minutes = sessionMinutes(ticks, workout.performed_on)
+  const minutes = sessionMinutes(timing, workout.performed_on)
   const volume = `${formatKcal(Math.round(kgToUnit(totals.volumeKg, weightUnit)))} ${weightUnit}`
 
   const setsText = (sets: WorkoutSet[]) =>
@@ -94,13 +94,7 @@ export default function SessionSummary({
           </div>
         )}
       </dl>
-      {(totals.volumeKg > 0 || minutes !== null) && (
-        <p className="muted small">
-          {[totals.volumeKg > 0 && t('summary.volumeNote'), minutes !== null && t('summary.timeNote')]
-            .filter(Boolean)
-            .join(' ')}
-        </p>
-      )}
+      {totals.volumeKg > 0 && <p className="muted small">{t('summary.volumeNote')}</p>}
 
       {lines.length > 0 && (
         <>

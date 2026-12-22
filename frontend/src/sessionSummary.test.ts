@@ -151,23 +151,27 @@ describe('sessionMinutes', () => {
   // Local times, as the editor stamps them
   const at = (hours: number, minutes: number, day = 22) => new Date(2026, 11, day, hours, minutes).toISOString()
 
+  const ticked = (first: string, last: string, count = 3) => ({ ticks: { first, last }, ticked: count })
+
   it('is the whole minutes from the first tick to the last', () => {
-    expect(sessionMinutes({ first: at(18, 5), last: at(18, 57) }, '2026-12-22')).toBe(52)
-    expect(sessionMinutes({ first: at(18, 0), last: at(19, 30) }, '2026-12-22')).toBe(90)
+    expect(sessionMinutes(ticked(at(18, 5), at(18, 57)), '2026-12-22')).toBe(52)
+    expect(sessionMinutes(ticked(at(18, 0), at(19, 30), 2), '2026-12-22')).toBe(90)
   })
 
-  it('is unknown without two ticks a minute apart', () => {
-    expect(sessionMinutes(null, '2026-12-22')).toBeNull()
-    expect(sessionMinutes({ first: at(18, 5), last: at(18, 5) }, '2026-12-22')).toBeNull()
+  it('is unknown below two sets ticked, or ticks a minute apart', () => {
+    expect(sessionMinutes({ ticks: null, ticked: 0 }, '2026-12-22')).toBeNull()
+    // One set ticked, another ticked and unticked later: still one set
+    expect(sessionMinutes(ticked(at(18, 5), at(18, 40), 1), '2026-12-22')).toBeNull()
+    expect(sessionMinutes(ticked(at(18, 5), at(18, 5)), '2026-12-22')).toBeNull()
   })
 
   it('is unknown for ticks on another day than the workout', () => {
-    expect(sessionMinutes({ first: at(18, 5), last: at(18, 50) }, '2026-12-21')).toBeNull()
-    expect(sessionMinutes({ first: at(23, 30, 21), last: at(0, 20) }, '2026-12-22')).toBeNull()
+    expect(sessionMinutes(ticked(at(18, 5), at(18, 50)), '2026-12-21')).toBeNull()
+    expect(sessionMinutes(ticked(at(23, 30, 21), at(0, 20)), '2026-12-22')).toBeNull()
   })
 
   it('is unknown for unreadable times', () => {
-    expect(sessionMinutes({ first: 'soon', last: at(18, 5) }, '2026-12-22')).toBeNull()
+    expect(sessionMinutes(ticked('soon', at(18, 5)), '2026-12-22')).toBeNull()
   })
 })
 

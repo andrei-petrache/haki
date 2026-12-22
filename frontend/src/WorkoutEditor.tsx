@@ -20,7 +20,7 @@ import ExerciseChoice from './ExerciseChoice'
 import { RestStart } from './RestTimer'
 import { restStore } from './restTimer'
 import { withTick } from './sessionSummary'
-import type { SessionTimes } from './sessionSummary'
+import type { SessionTimes, SessionTiming } from './sessionSummary'
 import {
   filledSet,
   firstOpenRow,
@@ -253,8 +253,11 @@ export default function WorkoutEditor({
 }: {
   token: string
   initial: Workout | null
-  /** Saved: the workout as the server has it, and (new workouts only) when its sets were ticked */
-  onSaved: (saved: Workout, ticks: SessionTimes | null) => void
+  /**
+   * Saved: the workout as the server has it, and the timing for its
+   * summary, or null when this save gets none (an edit)
+   */
+  onSaved: (saved: Workout, summary: SessionTiming | null) => void
   onCancel: () => void
   weightUnit: WeightUnit
   /** The account whose draft this editor keeps on the device */
@@ -503,7 +506,8 @@ export default function WorkoutEditor({
         ? await updateWorkout(token, initial.id, input)
         : await createWorkout(token, input)
       clearDraft(localStorage, owner, workoutId)
-      onSaved(saved, initial ? null : ticks)
+      const ticked = done.flat().filter(Boolean).length
+      onSaved(saved, initial ? null : { ticks, ticked })
     } catch (err) {
       setSaveError(describeError(err))
     } finally {

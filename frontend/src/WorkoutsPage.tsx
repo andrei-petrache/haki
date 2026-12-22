@@ -11,7 +11,7 @@ import { formatSet, formatShortDay, shorten } from './format'
 import { useI18n } from './i18n/context'
 import { recordPositions, useExerciseHistory } from './history'
 import SessionSummary from './SessionSummary'
-import type { SessionTimes } from './sessionSummary'
+import type { SessionTiming } from './sessionSummary'
 import WorkoutEditor from './WorkoutEditor'
 import { clearDraft, latestDraft, loadDraft } from './workoutDraft'
 import type { WorkoutDraft } from './workoutDraft'
@@ -23,7 +23,7 @@ type View =
   | { kind: 'list' }
   | { kind: 'detail'; id: number }
   // Right after a new workout is saved, once; Done goes on to its detail
-  | { kind: 'summary'; workout: Workout; ticks: SessionTimes | null }
+  | { kind: 'summary'; workout: Workout; timing: SessionTiming }
   | { kind: 'new'; draft: WorkoutDraft | null }
   | { kind: 'edit'; workout: Workout; draft: WorkoutDraft | null }
 
@@ -273,6 +273,9 @@ export default function WorkoutsPage({
   })
   const showList = () => setView({ kind: 'list' })
   const showDetail = (id: number) => setView({ kind: 'detail', id })
+  // A save with a summary shows it first; any other goes to the workout
+  const showSaved = (workout: Workout, timing: SessionTiming | null) =>
+    setView(timing ? { kind: 'summary', workout, timing } : { kind: 'detail', id: workout.id })
   const openNew = () => setView({ kind: 'new', draft: loadDraft(localStorage, owner, null) })
   const openEdit = (workout: Workout) =>
     setView({ kind: 'edit', workout, draft: loadDraft(localStorage, owner, workout.id) })
@@ -325,7 +328,7 @@ export default function WorkoutsPage({
         <SessionSummary
           token={token}
           workout={view.workout}
-          ticks={view.ticks}
+          timing={view.timing}
           weightUnit={weightUnit}
           onDone={() => showDetail(view.workout.id)}
         />
@@ -334,7 +337,7 @@ export default function WorkoutsPage({
         <WorkoutEditor
           token={token}
           initial={null}
-          onSaved={(workout, ticks) => setView({ kind: 'summary', workout, ticks })}
+          onSaved={showSaved}
           onCancel={showList}
           weightUnit={weightUnit}
           owner={owner}
@@ -345,7 +348,7 @@ export default function WorkoutsPage({
         <WorkoutEditor
           token={token}
           initial={view.workout}
-          onSaved={(workout) => showDetail(workout.id)}
+          onSaved={showSaved}
           onCancel={() => showDetail(view.workout.id)}
           weightUnit={weightUnit}
           owner={owner}
