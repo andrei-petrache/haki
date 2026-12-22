@@ -1358,8 +1358,19 @@ button.chip.session-step {
   box-sizing: border-box;
   margin-bottom: 0.25rem;
   border-color: var(--edge);
-  border-top: 2px solid var(--accent-fill);
+  border-top: 3px solid var(--line);
   background: var(--raised);
+}
+
+/* Over the top edge: full at the start of the rest, gone at its end */
+.rest-drain {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--accent-fill);
+  transform-origin: left;
 }
 
 .rest-clock {
@@ -1730,6 +1741,42 @@ body:has(.rest-bar) .session-head {
   .session-summary::before {
     animation: speed-lines-corner 1.2s ease-out both;
   }
+
+  /* A set ticked: one cut across its row */
+  .set-row.struck {
+    position: relative;
+  }
+
+  .set-row.struck::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 3px);
+    right: -0.5rem;
+    left: -0.5rem;
+    height: 6px;
+    background: linear-gradient(90deg, transparent, var(--accent-fill) 35%, var(--text) 80%);
+    clip-path: polygon(0 50%, 82% 0, 100% 50%, 82% 100%);
+    pointer-events: none;
+    transform-origin: left;
+    animation: strike 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .set-row.struck .tick {
+    animation: number-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .record-line.struck .record {
+    display: inline-block;
+    animation: stamp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+  }
+
+  .rest-drain {
+    transition: transform 0.9s linear;
+  }
+
+  .rest-bar.over .rest-clock {
+    animation: number-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1741,6 +1788,30 @@ body:has(.rest-bar) .session-head {
 @keyframes number-pop {
   from {
     transform: scale(1.12);
+  }
+}
+
+@keyframes strike {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
   }
 }
 
