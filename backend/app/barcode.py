@@ -2,7 +2,8 @@
 
 GET /barcode/{code} answers a product's name and nutrients per 100 g, from
 Open Food Facts, credited, under the ODbL. It creates no food: the client
-fills the usual "new food" form with it and the user saves their own food.
+fills the usual "new food" form with it and the user saves their own food,
+which keeps the barcode, and so the credit (app.foods.credit_for).
 
 Products are cached in `off_products`, a database of their own, never mixed
 with our catalog or users' foods. Only products found are stored; a code
@@ -61,15 +62,15 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import String, delete
+from sqlalchemy import String, delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, SessionDep
 from app.config import settings
 from app.errors import ApiError, ErrorCode
-from app.models import OffProduct
-from app.schemas import MAX_CALORIES_PER_100G
+from app.models import Food, OffProduct
+from app.schemas import MAX_CALORIES_PER_100G, SourceCredit
 from app.version import API_VERSION
 
 OFF_HOST = "https://world.openfoodfacts.org"
@@ -139,6 +140,11 @@ def off_code(gtin: str) -> str:
     if gtin.startswith("000000"):
         return gtin[6:]
     return gtin[1:] if gtin.startswith("0") else gtin
+
+
+def credit(gtin: str) -> SourceCredit:
+    """The credit the ODbL asks for, linking to the product's page."""
+    return SourceCredit(**SOURCE, url=f"{OFF_HOST}/product/{off_code(gtin)}")
 
 
 # Limits, in memory per pod
@@ -428,11 +434,9 @@ def to_row(gtin: str, product: dict[str, Any], now: datetime) -> OffProduct:
 # The answer
 
 
-class Source(BaseModel):
-    key: str
-    license: str
-    attribution: str
-    url: str
+class OwnFood(BaseModel):
+    id: int
+    name: str
 
 
 class BarcodeResponse(BaseModel):
@@ -454,7 +458,10 @@ class BarcodeResponse(BaseModel):
     # Open Food Facts could not be reached: this is the copy we had
     stale: bool
     fetched_at: datetime
-    source: Source
+    source: SourceCredit
+    # The user's own food made from this product (the newest, if several), to
+    # offer instead of a duplicate
+    own_food: OwnFood | None = None
 
 
 def to_response(row: OffProduct, stale: bool) -> BarcodeResponse:
@@ -477,9 +484,8 @@ def to_response(row: OffProduct, stale: bool) -> BarcodeResponse:
             out += [m for m in macros if m in given and m not in out]
     for field in out:
         values[field] = None
-    code = off_code(row.gtin)
     return BarcodeResponse(
-        barcode=code,
+        barcode=off_code(row.gtin),
         name=row.name,
         name_ro=row.name_ro,
         brand=row.brand,
@@ -489,7 +495,7 @@ def to_response(row: OffProduct, stale: bool) -> BarcodeResponse:
         out_of_range=out,
         stale=stale,
         fetched_at=row.fetched_at,
-        source=Source(**SOURCE, url=f"{OFF_HOST}/product/{code}"),
+        source=credit(row.gtin),
     )
 
 
@@ -518,14 +524,35 @@ def save(session: Session, row: OffProduct) -> OffProduct:
     return merged
 
 
+def own_food(session: Session, user_id: int, gtin: str) -> OwnFood | None:
+    """The user's newest food made from the product; never another user's."""
+    food = session.scalar(
+        select(Food)
+        .where(Food.user_id == user_id, Food.off_gtin == gtin)
+        .order_by(Food.id.desc())
+        .limit(1)
+    )
+    return None if food is None else OwnFood(id=food.id, name=food.name)
+
+
 @router.get("/{code}", response_model=BarcodeResponse)
 def look_up(
     code: str, current_user: CurrentUser, session: SessionDep
 ) -> BarcodeResponse:
-    """A product by its barcode (EAN-8, UPC-A, EAN-13 or GTIN-14)."""
+    """A product by its barcode (EAN-8, UPC-A, EAN-13 or GTIN-14), and the
+    food the user already made from it, if any."""
     gtin = normalize(code)
-    if not per_user.take(current_user.id):
+    user_id = current_user.id
+    if not per_user.take(user_id):
         raise ApiError(ErrorCode.BARCODE_RATE_LIMITED)
+    answer = find_product(session, gtin)
+    # Read last: no connection is held while Open Food Facts answers
+    answer.own_food = own_food(session, user_id, gtin)
+    return answer
+
+
+def find_product(session: Session, gtin: str) -> BarcodeResponse:
+    """The product from the cache or from Open Food Facts, or an ApiError."""
     now = datetime.now(UTC)
     row = session.get(OffProduct, gtin)
     if row is not None and age(row, now) < FRESH:

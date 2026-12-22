@@ -433,6 +433,13 @@ class Food(Base):
         DateTime(timezone=True), default=None
     )
 
+    # The barcode (GTIN-14) of the Open Food Facts product this food was made
+    # from, if any: the ODbL asks for a credit wherever its data shows
+    # (app.foods.credit_for). No foreign key: off_products is a cache, and
+    # the credit is still owed once a product leaves it. Nullable, so the
+    # previous version still inserts.
+    off_gtin: Mapped[str | None] = mapped_column(String(14), default=None)
+
     # Read-only: for the catalog's names next to the user's own one
     catalog_food: Mapped[CatalogFood | None] = relationship()
 
