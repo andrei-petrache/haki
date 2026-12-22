@@ -192,6 +192,9 @@ KINDS = (
     # flagged estimated, in the same table as USDA's foods
     CatalogKind("ro_staples.json", "foods", FoodData, CatalogFood),
     CatalogKind("exercises.json", "exercises", ExerciseData, CatalogExercise),
+    # Common exercises free-exercise-db lacks, written by hand: facts, not
+    # estimates, so not flagged
+    CatalogKind("own_exercises.json", "exercises", ExerciseData, CatalogExercise),
 )
 
 

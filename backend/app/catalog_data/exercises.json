@@ -2190,13 +2190,9 @@
       "name": "One-Arm Kettlebell Swings",
       "name_ro": "Balansări cu kettlebell, cu o mână",
       "synonyms": [
-        "kettlebell swing",
-        "kettlebell swings",
-        "swing",
-        "swings",
-        "swing cu kettlebell",
-        "balansări cu kettlebell",
-        "kb swing"
+        "one arm kettlebell swing",
+        "single arm kettlebell swing",
+        "one arm swing"
       ],
       "category": "strength",
       "equipment": "kettlebells",
@@ -4360,7 +4356,9 @@
       "name_ro": "Tracțiuni asistate cu bandă elastică",
       "synonyms": [
         "assisted pull up",
-        "tracțiuni asistate"
+        "tracțiuni asistate",
+        "banded pull up",
+        "band pull up"
       ],
       "category": "strength",
       "equipment": "bands",

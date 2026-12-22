@@ -1252,7 +1252,9 @@ SYNONYMS = {
         "traps; trapez"
     ),
     "Dumbbell_Shrug": "trapez cu gantere",
-    "Band_Assisted_Pull-Up": "assisted pull up; tracțiuni asistate",
+    "Band_Assisted_Pull-Up": (
+        "assisted pull up; tracțiuni asistate; banded pull up; band pull up"
+    ),
     "V-Bar_Pullup": "v bar pull up; hammer grip pull up",
     "Muscle_Up": "muscle up; bar muscle up",
     "Underhand_Cable_Pulldowns": "reverse grip lat pulldown; supinated lat pulldown",
@@ -1419,8 +1421,7 @@ SYNONYMS = {
     "Lying_Face_Up_Plate_Neck_Resistance": "neck curl; neck flexion; flexii gât",
     "Lying_Face_Down_Plate_Neck_Resistance": "neck extension; extensii gât",
     "One-Arm_Kettlebell_Swings": (
-        "kettlebell swing; kettlebell swings; swing; swings; swing cu kettlebell; "
-        "balansări cu kettlebell; kb swing"
+        "one arm kettlebell swing; single arm kettlebell swing; one arm swing"
     ),
     "Farmers_Walk": "farmer walk; farmers carry; farmer carry; plimbarea fermierului",
     "Front_Box_Jump": "box jump; box jumps; sărituri pe cutie",
