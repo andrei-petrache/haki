@@ -10,12 +10,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import mail, password_reset, verification
 from app.config import LOCAL_BASE_URL, Settings, settings
-from app.models import EmailVerificationToken, User
+from app.models import EmailSend, EmailVerificationToken, User
 from app.security import create_reset_token
 from app.verification import LinkSender
 from tests.conftest import register_and_login
@@ -206,13 +206,25 @@ def test_at_most_three_links_an_hour_with_the_one_from_signup(
 
     assert [a.status_code for a in answers] == [202, 202, 429]
     assert answers[2].json()["code"] == "verification_limit"
-    assert answers[2].headers["retry-after"] == "3600"
+    assert 3590 < int(answers[2].headers["retry-after"]) <= 3600
     assert len(sent) == 3
     # The refused request left the last link alone
     assert confirm(client, token_from(sent[2][1])).status_code == 204
 
 
-def test_the_limit_is_per_account_and_ends_after_an_hour(
+def age_sends(session: Session, by: timedelta) -> None:
+    for row in session.scalars(select(EmailSend)):
+        row.sent_at -= by
+    session.commit()
+
+
+def delete_account(client: TestClient, headers: dict[str, str]) -> None:
+    body = {"password": PASSWORD}
+    response = client.request("DELETE", "/auth/me", json=body, headers=headers)
+    assert response.status_code == 204
+
+
+def test_the_limit_is_per_address_and_ends_after_an_hour(
     client: TestClient, session: Session, sent: Outbox
 ) -> None:
     mine = register_and_login(client, EMAIL)
@@ -223,10 +235,67 @@ def test_the_limit_is_per_account_and_ends_after_an_hour(
     assert ask(client, mine).status_code == 429
     assert ask(client, theirs).status_code == 202
 
-    ago = datetime.now(UTC) - timedelta(minutes=61)
-    session.execute(update(EmailVerificationToken).values(created_at=ago))
-    session.commit()
+    age_sends(session, timedelta(minutes=61))
     assert ask(client, mine).status_code == 202
+
+
+def test_deleting_the_account_does_not_start_the_limit_over(
+    client: TestClient, sent: Outbox
+) -> None:
+    # Else anyone could flood a stranger's mailbox: sign up, delete, repeat
+    for _ in range(5):
+        headers = register_and_login(client, EMAIL)
+        ask(client, headers)
+        ask(client, headers)
+        delete_account(client, headers)
+
+    assert len(sent) == 3
+    # Signing up still works, without a link; asking for one says why
+    headers = register_and_login(client, EMAIL)
+    assert state(client, headers) == REMINDED
+    assert ask(client, headers).status_code == 429
+
+
+def test_at_most_six_links_a_day(
+    client: TestClient, session: Session, sent: Outbox
+) -> None:
+    headers = register_and_login(client, EMAIL)
+    ask(client, headers)
+    ask(client, headers)
+    age_sends(session, timedelta(hours=2))
+    for _ in range(3):
+        assert ask(client, headers).status_code == 202
+    age_sends(session, timedelta(hours=2))
+
+    refused = ask(client, headers)
+
+    assert refused.status_code == 429
+    # The first three are 4 hours old: 20 more until they no longer count
+    assert 71_900 < int(refused.headers["retry-after"]) <= 72_000
+    age_sends(session, timedelta(hours=20, seconds=1))
+    assert ask(client, headers).status_code == 202
+
+
+def test_only_a_keyed_hash_of_the_address_is_kept_for_a_day(
+    client: TestClient,
+    session: Session,
+    sent: Outbox,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    signup(client)
+    [row] = session.scalars(select(EmailSend))
+    stored = row.address_hash
+
+    # Without the key, guessing an address does not find it
+    assert stored == verification.address_hash(EMAIL)
+    monkeypatch.setattr(settings, "jwt_secret_key", "another-key-" * 4)
+    assert stored != verification.address_hash(EMAIL)
+
+    # A link to anybody clears what no longer counts
+    age_sends(session, timedelta(days=1, seconds=1))
+    signup(client, email=OTHER)
+    kept = session.scalars(select(EmailSend.address_hash)).all()
+    assert kept == [verification.address_hash(OTHER)]
 
 
 def test_nothing_is_sent_to_a_verified_address(

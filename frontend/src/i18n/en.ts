@@ -451,7 +451,7 @@ export const en = {
   'error.wrong_password': 'The password is wrong.',
   'error.invalid_reset_token': 'This link has expired or was already used.',
   'error.invalid_verification_token': 'This link has expired or was already used.',
-  'error.verification_limit': 'Too many links sent. Try again in an hour.',
+  'error.verification_limit': 'Too many links sent. Try again later.',
   'error.email_taken': 'An account with this email already exists.',
   'error.invitation_required': 'You need an invitation to make an account: ask someone who uses Haki.',
   'error.invalid_invitation': 'This invitation has expired or was already used: ask for a new one.',

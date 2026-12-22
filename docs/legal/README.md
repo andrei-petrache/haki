@@ -21,14 +21,15 @@ version. Line numbers move: check them again before relying on them.
 
 ### Database tables about a user
 
-All in `backend/app/models.py`. Everything except `erasures` is deleted with
-the account.
+All in `backend/app/models.py`. Everything except `erasures` and
+`email_sends` is deleted with the account.
 
 | Table | Class | What it holds |
 | --- | --- | --- |
 | `users` | `User` | e-mail, when it was verified, password hash, last password change, calorie target, language, target mode, goal in kg a week, created |
 | `password_reset_requests` | `PasswordResetRequest` | who asked and when; never the token. Rows over an hour old go at the account's next request (`password_reset.py`:76) |
-| `email_verification_tokens` | `EmailVerificationToken` | SHA-256 of a verification link's token (not in the export), sent, expires. Confirming deletes them all; rows over an hour old go when the account asks for another link. Empty while `EMAIL_VERIFICATION_ENABLED` is off |
+| `email_verification_tokens` | `EmailVerificationToken` | SHA-256 of the last verification link's token (not in the export), sent, expires. A newer link replaces it, confirming deletes it. Empty while `EMAIL_VERIFICATION_ENABLED` is off |
+| `email_sends` | `EmailSend` | keyed hash (HMAC-SHA256) of an address and when a verification link went to it. Outlives the account; rows over a day old go when a link is next sent to anybody; not in the export (`SYSTEM_TABLES`). Empty while `EMAIL_VERIFICATION_ENABLED` is off |
 | `invitations` | `Invitation` | who made an open invitation to sign up, the hash of its code, made, expires. Deleted when it is used, so who invited whom is not kept; expired ones go when the account next makes one (`invitations.py`). Empty while `INVITATIONS_ENABLED` is off |
 | `consents` | `Consent` | purpose, version, language, hash of the text, given, withdrawn |
 | `erasures` | `Erasure` | account id, account creation time, kind, purpose, when. Outlives the account, no time limit; not in the export (`SYSTEM_TABLES`) |
