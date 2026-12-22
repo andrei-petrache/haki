@@ -26,8 +26,9 @@ the account.
 
 | Table | Class | What it holds |
 | --- | --- | --- |
-| `users` | `User` | e-mail, password hash, last password change, calorie target, language, target mode, goal in kg a week, created |
+| `users` | `User` | e-mail, when it was verified, password hash, last password change, calorie target, language, target mode, goal in kg a week, created |
 | `password_reset_requests` | `PasswordResetRequest` | who asked and when; never the token. Rows over an hour old go at the account's next request (`password_reset.py`:76) |
+| `email_verification_tokens` | `EmailVerificationToken` | SHA-256 of a verification link's token (not in the export), sent, expires. Confirming deletes them all; rows over an hour old go when the account asks for another link. Empty while `EMAIL_VERIFICATION_ENABLED` is off |
 | `consents` | `Consent` | purpose, version, language, hash of the text, given, withdrawn |
 | `erasures` | `Erasure` | account id, account creation time, kind, purpose, when. Outlives the account, no time limit; not in the export (`SYSTEM_TABLES`) |
 | `body_weights` | `BodyWeight` | day, weight |
