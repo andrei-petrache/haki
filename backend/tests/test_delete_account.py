@@ -139,6 +139,13 @@ def fill_account(client: TestClient, headers: dict[str, str]) -> None:
         assert sent.status_code == 202, sent.text
     finally:
         settings.email_verification_enabled = enabled
+    # And an open invitation
+    enabled = settings.invitations_enabled
+    settings.invitations_enabled = True
+    try:
+        post("/auth/me/invitations", {})
+    finally:
+        settings.invitations_enabled = enabled
 
 
 def delete_account(

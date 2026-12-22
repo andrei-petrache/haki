@@ -24,6 +24,7 @@ from app.export import router as export_router
 from app.features import router as features_router
 from app.food_search import router as food_search_router
 from app.foods import router as foods_router
+from app.invitations import router as invitations_router
 from app.logs import keep_values_out_of_tracebacks
 from app.metrics import record_request, route_template, start_metrics_server
 from app.password_reset import router as password_reset_router
@@ -66,6 +67,7 @@ app.include_router(catalog_router)
 app.include_router(body_router)
 app.include_router(password_reset_router)
 app.include_router(email_verification_router)
+app.include_router(invitations_router)
 app.include_router(export_router)
 app.include_router(features_router)
 app.include_router(consent_router)

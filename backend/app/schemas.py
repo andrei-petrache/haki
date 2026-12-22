@@ -52,6 +52,25 @@ CurrentPassword = Annotated[str, Field(max_length=PASSWORD_MAX_LENGTH)]
 class SignupRequest(BaseModel):
     email: EmailStr
     password: NewPassword
+    # The code from an invitation link (43 characters); read only while
+    # INVITATIONS_ENABLED is on
+    invitation: PlainText | None = Field(default=None, max_length=200)
+
+
+class InvitationResponse(BaseModel):
+    """An open invitation. Never its link: only a hash of the code is kept."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+    expires_at: datetime
+
+
+class NewInvitationResponse(InvitationResponse):
+    """The only answer that holds the link."""
+
+    link: str
 
 
 class LoginRequest(BaseModel):

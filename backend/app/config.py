@@ -66,6 +66,14 @@ class Settings(DatabaseSettings):
     # to when the flag goes live. Accounts made between a moment too early and
     # the start get a reminder, and no password reset until they confirm.
     email_verification_since: AwareDatetime | None = None
+    # Signup by invitation only (app/invitations.py): off by default, and
+    # then anyone may sign up and its endpoints answer 404. On, an empty
+    # database has nobody who could invite: sign up first, then turn it on.
+    # The links are built from PUBLIC_BASE_URL (below).
+    invitations_enabled: bool = False
+    # Open invitations a user may have at once, and how long each is valid
+    invitations_max_open: int = Field(default=5, ge=1, le=50)
+    invitation_days: int = Field(default=7, ge=1, le=30)
     # "log" writes the links to the server log, "smtp" sends them through
     # SMTP_HOST (locally Mailpit, from compose). The log backend hands an
     # account to whoever can read the logs, so prod refuses it (below).
@@ -73,7 +81,7 @@ class Settings(DatabaseSettings):
     smtp_host: str = "localhost"
     smtp_port: int = Field(default=1025, ge=1, le=65535)
     mail_from: str = "Haki <no-reply@haki.invalid>"
-    # Links in e-mails are built from this, never from a request's Host
+    # Links in e-mails and invitations are built from this, never from a request's Host
     public_base_url: str = LOCAL_BASE_URL
     # "prod" turns on the checks that only prod needs
     environment: Literal["dev", "staging", "prod"] = "dev"
@@ -99,7 +107,10 @@ class Settings(DatabaseSettings):
         """With the local default, a link from prod would open the reader's own
         computer: fail at startup instead. A feature that makes links adds
         itself to `makers`."""
-        makers = {"EMAIL_VERIFICATION_ENABLED": self.email_verification_enabled}
+        makers = {
+            "EMAIL_VERIFICATION_ENABLED": self.email_verification_enabled,
+            "INVITATIONS_ENABLED": self.invitations_enabled,
+        }
         on = [name for name, enabled in makers.items() if enabled]
         if (
             self.environment == "prod"

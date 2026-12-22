@@ -28,6 +28,10 @@ class ErrorCode(StrEnum):
     INVALID_VERIFICATION_TOKEN = "invalid_verification_token"
     VERIFICATION_LIMIT = "verification_limit"
     EMAIL_TAKEN = "email_taken"
+    INVITATION_REQUIRED = "invitation_required"
+    INVALID_INVITATION = "invalid_invitation"
+    INVITATION_LIMIT = "invitation_limit"
+    INVITATION_NOT_FOUND = "invitation_not_found"
     FOOD_NOT_FOUND = "food_not_found"
     FOOD_NAME_TAKEN = "food_name_taken"
     FOOD_IN_USE = "food_in_use"
@@ -90,6 +94,17 @@ ERRORS: dict[ErrorCode, tuple[HTTPStatus, str]] = {
         "Too many confirmation links, try again in an hour",
     ),
     ErrorCode.EMAIL_TAKEN: (HTTPStatus.CONFLICT, "Email already registered"),
+    ErrorCode.INVITATION_REQUIRED: (
+        HTTPStatus.FORBIDDEN,
+        "Signing up needs an invitation",
+    ),
+    # Unknown, expired, withdrawn or used: which one is not said
+    ErrorCode.INVALID_INVITATION: (
+        HTTPStatus.BAD_REQUEST,
+        "This invitation is invalid or has expired",
+    ),
+    ErrorCode.INVITATION_LIMIT: (HTTPStatus.CONFLICT, "Too many open invitations"),
+    ErrorCode.INVITATION_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Invitation not found"),
     ErrorCode.FOOD_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Food not found"),
     ErrorCode.FOOD_NAME_TAKEN: (
         HTTPStatus.CONFLICT,

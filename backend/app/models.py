@@ -113,6 +113,25 @@ class EmailVerificationToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class Invitation(Base):
+    """An open invitation to sign up (app/invitations.py), of the user who
+    made it: only the SHA-256 of its code. The signup that uses it deletes
+    it, so who invited whom is never stored. Expired rows are deleted when
+    their user next makes an invitation."""
+
+    __tablename__ = "invitations"
+    __table_args__ = (
+        UniqueConstraint("code_hash", name="uq_invitations_code_hash"),
+        Index("ix_invitations_user_id", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Consent(Base):
     """A consent the user gave (GDPR Art. 7 and 9), kept as history: giving
     adds a row, withdrawing sets withdrawn_at. Valid while the latest row of

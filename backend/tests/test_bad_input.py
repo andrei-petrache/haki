@@ -22,8 +22,12 @@ def everything_on(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_no_operation_fails_on_bad_input(
-    auth_headers: dict[str, str], caplog: pytest.LogCaptureFixture
+    auth_headers: dict[str, str],
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Now: with it on, the account above would have needed an invitation
+    monkeypatch.setattr(settings, "invitations_enabled", True)
     # On the database of auth_headers; a crash is a 500, as in production
     client = TestClient(app, raise_server_exceptions=False)
 
