@@ -81,6 +81,7 @@ export default function LogOutOthers({
         {t('others.password')}
         <input
           type="password"
+          autoFocus
           autoComplete="current-password"
           required
           maxLength={PASSWORD_MAX_LENGTH}
@@ -88,7 +89,11 @@ export default function LogOutOthers({
           onChange={(event) => setPassword(event.target.value)}
         />
       </label>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="actions">
         <button type="submit" disabled={busy}>
           {busy ? t('others.busy') : t('others.submit')}
