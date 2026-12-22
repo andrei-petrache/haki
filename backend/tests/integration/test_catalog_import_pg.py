@@ -8,15 +8,15 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.catalog_import import DATA_DIR, import_catalog, load_files
+from app.catalog_import import import_catalog
 from app.models import CatalogExercise, CatalogFood, CatalogSource
-from tests.test_catalog_import import all_foods
+from tests.test_catalog_import import all_exercises, all_foods
 
 pytestmark = pytest.mark.integration
 
 
 def test_import_twice_on_postgresql(db: Session) -> None:
-    exercises = load_files(DATA_DIR)[1].exercises
+    exercises = all_exercises()
     foods = all_foods()
 
     first = import_catalog(db)
@@ -38,6 +38,7 @@ def test_our_estimates_are_flagged_on_postgresql(db: Session) -> None:
         "usda-fdc-sr-legacy": False,
         "haki-ro-staples": True,
         "free-exercise-db": False,
+        "haki-exercises": False,
     }
     sarmale = db.scalars(
         select(CatalogFood).where(CatalogFood.source_ref == "sarmale-varza")

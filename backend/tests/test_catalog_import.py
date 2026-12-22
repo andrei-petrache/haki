@@ -17,6 +17,8 @@ from app.catalog_import import (
     EXIT_OK,
     NAME_MAX,
     BadData,
+    ExerciseData,
+    ExerciseFile,
     FoodData,
     FoodFile,
     check_files,
@@ -51,10 +53,22 @@ def all_foods(directory: Path = DATA_DIR) -> list[FoodData]:
     return [*foods.foods, *staples.foods]
 
 
+def all_exercises() -> list[ExerciseData]:
+    """Every catalog exercise: free-exercise-db's and our own."""
+    _, exercises = load_files(DATA_DIR)
+    own = ExerciseFile.model_validate(read_json(DATA_DIR / "own_exercises.json"))
+    return [*exercises.exercises, *own.exercises]
+
+
 @pytest.fixture
 def data_dir(tmp_path: Path) -> Path:
     """A copy of the shipped data files, safe to edit."""
-    for name in ("foods.json", "ro_staples.json", "exercises.json"):
+    for name in (
+        "foods.json",
+        "ro_staples.json",
+        "exercises.json",
+        "own_exercises.json",
+    ):
         shutil.copy(DATA_DIR / name, tmp_path / name)
     return tmp_path
 
@@ -95,34 +109,34 @@ def test_the_shipped_files_are_valid() -> None:
 
 
 def test_every_shipped_item_has_a_romanian_name() -> None:
-    foods, exercises = load_files(DATA_DIR)
+    foods, _ = load_files(DATA_DIR)
 
-    missing = [i.ref for i in [*foods.foods, *exercises.exercises] if not i.name_ro]
+    missing = [i.ref for i in [*foods.foods, *all_exercises()] if not i.name_ro]
 
     assert missing == []
 
 
 def test_romanian_names_use_the_comma_below_letters() -> None:
     # ş and ţ (cedilla) are the legacy forms; Romanian writes ș and ț
-    foods, exercises = load_files(DATA_DIR)
+    foods, _ = load_files(DATA_DIR)
 
-    names = [i.name_ro or "" for i in [*foods.foods, *exercises.exercises]]
+    names = [i.name_ro or "" for i in [*foods.foods, *all_exercises()]]
 
     assert [n for n in names if "ş" in n or "ţ" in n or "Ş" in n or "Ţ" in n] == []
 
 
 def test_names_are_unique_per_language() -> None:
     # Two catalog items with one name could not both be copied by a user
-    foods, exercises = load_files(DATA_DIR)
+    foods, _ = load_files(DATA_DIR)
 
-    for items in (foods.foods, exercises.exercises):
+    for items in (foods.foods, all_exercises()):
         for names in ([i.name for i in items], [i.name_ro for i in items]):
             assert len(names) == len(set(names))
 
 
 def test_no_two_exercises_share_a_name_or_a_synonym() -> None:
     # A shared one would find whichever comes first in the alphabet
-    exercises = load_files(DATA_DIR)[1].exercises
+    exercises = all_exercises()
     owners: dict[str, set[str]] = {}
     for item in exercises:
         for name in (item.name, item.name_ro or "", *item.synonyms):
@@ -154,7 +168,7 @@ DASHBOARD_MUSCLES = {
 
 
 def test_every_exercise_has_equipment_and_muscles_of_the_dashboard() -> None:
-    for item in load_files(DATA_DIR)[1].exercises:
+    for item in all_exercises():
         primary, secondary = set(item.primary_muscles), set(item.secondary_muscles)
         assert primary and item.equipment, item.ref
         assert primary | secondary <= DASHBOARD_MUSCLES, item.ref
@@ -264,15 +278,13 @@ def test_the_most_logged_exercises_count_under_the_right_muscle() -> None:
 
 
 def test_first_import_inserts_everything(session: Session) -> None:
-    foods, exercises = load_files(DATA_DIR)
-
     counts = import_catalog(session)
 
-    assert counts["catalog_sources"].inserted == 3
+    assert counts["catalog_sources"].inserted == 4
     assert counts["catalog_foods"].inserted == len(all_foods())
-    assert counts["catalog_exercises"].inserted == len(exercises.exercises)
+    assert counts["catalog_exercises"].inserted == len(all_exercises())
     assert count(session, CatalogFood) == len(all_foods())
-    assert count(session, CatalogExercise) == len(exercises.exercises)
+    assert count(session, CatalogExercise) == len(all_exercises())
 
 
 def test_second_import_changes_nothing(session: Session) -> None:
@@ -282,7 +294,7 @@ def test_second_import_changes_nothing(session: Session) -> None:
     counts = import_catalog(session)
 
     assert all(c.inserted == c.updated == 0 for c in counts.values())
-    assert counts["catalog_sources"].unchanged == 3
+    assert counts["catalog_sources"].unchanged == 4
     assert set(session.scalars(select(CatalogFood.id))) == ids
 
 
@@ -442,12 +454,10 @@ def test_a_bad_file_writes_nothing(
 
 
 def test_small_batches_import_the_same_as_one_batch(session: Session) -> None:
-    foods, exercises = load_files(DATA_DIR)
-
     counts = import_catalog(session, batch_size=7)
 
     assert counts["catalog_foods"].inserted == len(all_foods())
-    assert counts["catalog_exercises"].inserted == len(exercises.exercises)
+    assert counts["catalog_exercises"].inserted == len(all_exercises())
     names = set(session.scalars(select(CatalogFood.name)))
     assert names == {food.name for food in all_foods()}
 
@@ -555,6 +565,7 @@ def test_check_files_counts_the_items() -> None:
         "foods.json": len(foods.foods),
         "ro_staples.json": len(all_foods()) - len(foods.foods),
         "exercises.json": len(exercises.exercises),
+        "own_exercises.json": len(all_exercises()) - len(exercises.exercises),
     }
 
 

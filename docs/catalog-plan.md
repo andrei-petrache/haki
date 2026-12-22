@@ -19,6 +19,7 @@ scheduled yet.
 | Open Food Facts, Romania | Packaged products sold in Romania | 50,663, of which 15,009 with complete nutrition facts | ODbL + DbCL, images CC-BY-SA 3.0 | proposed: by barcode, phase 5 |
 | Open Food Facts, world | All products | over 4 million | as above | never in bulk |
 | free-exercise-db | Exercises | about 870 | Unlicense | 333 imported, text only |
+| haki-exercises | Common gym exercises free-exercise-db lacks, written by hand | 5 | CC0-1.0 | imported |
 | wger | Exercises, with translations | 966 exercises, 3,959 translations | per entry: CC-BY-SA 3.0/4.0, CC-BY 4.0, CC0, ODbL | proposed, needs schema |
 
 The Open Food Facts and wger counts come from their public APIs on

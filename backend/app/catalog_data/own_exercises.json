@@ -1,0 +1,145 @@
+{
+  "source": {
+    "key": "haki-exercises",
+    "name": "Haki: common gym exercises",
+    "url": "https://github.com/andrei-petrache/haki/blob/main/backend/app/catalog_data/own_exercises.json",
+    "license": "CC0-1.0",
+    "attribution": "Written by Haki, for common gym exercises that Free Exercise DB does not have.",
+    "attribution_required": false,
+    "share_alike": false,
+    "version": "2026-12-22"
+  },
+  "exercises": [
+    {
+      "ref": "machine-lateral-raise",
+      "name": "Machine Lateral Raise",
+      "name_ro": "Ridicări laterale la aparat",
+      "synonyms": [
+        "lateral raise machine",
+        "machine lateral raises",
+        "side raise machine"
+      ],
+      "category": "strength",
+      "equipment": "machine",
+      "level": "beginner",
+      "force": "push",
+      "mechanic": "isolation",
+      "primary_muscles": [
+        "shoulders"
+      ],
+      "secondary_muscles": [
+        "traps"
+      ],
+      "image_refs": []
+    },
+    {
+      "ref": "kettlebell-swing",
+      "name": "Kettlebell Swing",
+      "name_ro": "Balansări cu kettlebell",
+      "synonyms": [
+        "kettlebell swings",
+        "two hand kettlebell swing",
+        "russian kettlebell swing",
+        "swing",
+        "swings",
+        "kb swing",
+        "kb swings",
+        "swing cu kettlebell",
+        "balansări"
+      ],
+      "category": "strength",
+      "equipment": "kettlebells",
+      "level": "beginner",
+      "force": "pull",
+      "mechanic": "compound",
+      "primary_muscles": [
+        "hamstrings"
+      ],
+      "secondary_muscles": [
+        "calves",
+        "glutes",
+        "lower back",
+        "shoulders"
+      ],
+      "image_refs": []
+    },
+    {
+      "ref": "burpee",
+      "name": "Burpee",
+      "name_ro": "Burpee",
+      "synonyms": [
+        "burpees"
+      ],
+      "category": "plyometrics",
+      "equipment": "body only",
+      "level": "beginner",
+      "force": "push",
+      "mechanic": "compound",
+      "primary_muscles": [
+        "quadriceps"
+      ],
+      "secondary_muscles": [
+        "abdominals",
+        "calves",
+        "chest",
+        "glutes",
+        "hamstrings",
+        "shoulders",
+        "triceps"
+      ],
+      "image_refs": []
+    },
+    {
+      "ref": "air-bike",
+      "name": "Air Bike",
+      "name_ro": "Bicicletă cu aer (air bike)",
+      "synonyms": [
+        "assault bike",
+        "airbike",
+        "fan bike",
+        "echo bike"
+      ],
+      "category": "cardio",
+      "equipment": "machine",
+      "level": "beginner",
+      "force": null,
+      "mechanic": null,
+      "primary_muscles": [
+        "quadriceps"
+      ],
+      "secondary_muscles": [
+        "calves",
+        "glutes",
+        "hamstrings",
+        "shoulders",
+        "triceps"
+      ],
+      "image_refs": []
+    },
+    {
+      "ref": "ski-erg",
+      "name": "Ski Erg",
+      "name_ro": "Aparat de schi (ski erg)",
+      "synonyms": [
+        "skierg",
+        "ski machine",
+        "ski ergometer",
+        "schi la aparat"
+      ],
+      "category": "cardio",
+      "equipment": "machine",
+      "level": "beginner",
+      "force": null,
+      "mechanic": null,
+      "primary_muscles": [
+        "lats"
+      ],
+      "secondary_muscles": [
+        "abdominals",
+        "shoulders",
+        "triceps"
+      ],
+      "image_refs": []
+    }
+  ]
+}
