@@ -5,17 +5,21 @@ import {
   fetchCatalogSources,
   searchFoods,
 } from './api'
-import type { Food, FoodSearchResult, MealEntry, MealType, MealEntryInput } from './api'
+import type { EntryPortion, Food, FoodSearchResult, MealEntry, MealType, MealEntryInput, Portion } from './api'
 import { catalogLanguage, sourceLabel } from './catalog'
 import { foodPicks } from './foodPicks'
 import { formatDecimal, formatKcal } from './format'
 import { EstimateMark, EstimateNote, EstimateTag } from './Estimate'
 import { useI18n } from './i18n/context'
 import MealPicker from './MealPicker'
-import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, startGrams, stepGrams } from './logging'
+import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, stepGrams } from './logging'
+import { MAX_COUNT, entryPortion, gramsFor, portionLabel, portionName, startAmount, stepCount } from './portions'
 
 /** Chips on Today's one row: favourites first, then recent foods. */
 const MAX_CHIPS = 8
+
+/** Portions offered beside grams: the usual ones, the user's own first. */
+const MAX_UNITS = 3
 
 /** A food to log, from the user's own or from the catalog. */
 type Candidate =
@@ -27,8 +31,9 @@ function candidateKey(c: Candidate): string {
 }
 
 /**
- * The stepper and Add for one food: grams start as last time (else 100),
- * move by 10 g, and Add says how many kcal it logs.
+ * The stepper and Add for one food: in grams (by 10 g) or, for a food with
+ * portions, in whole portions ("2 eggs"), as last time, else one of the
+ * usual portion, else 100 g. Add says how many kcal it logs.
  */
 function LogRow({
   candidate,
@@ -37,48 +42,87 @@ function LogRow({
 }: {
   candidate: Candidate
   busy: boolean
-  onAdd: (grams: number) => void
+  onAdd: (grams: number, portion: EntryPortion | null) => void
 }) {
   const { t, locale } = useI18n()
   const last = candidate.origin === 'own' ? candidate.food.last_logged : null
-  const [grams, setGrams] = useState(() => startGrams(last))
+  const portions = (candidate.food.portions ?? []).slice(0, MAX_UNITS)
+  const [start] = useState(() => startAmount(portions, last))
+  const [portion, setPortion] = useState<Portion | null>(start.portion)
+  const [count, setCount] = useState(start.count)
+  const [typedGrams, setGrams] = useState(start.grams)
   const name = candidate.origin === 'own' ? displayName(candidate.food, locale) : candidate.food.name
-  const valid = Number.isFinite(grams) && grams > 0 && grams <= MAX_GRAMS
+  const grams = portion ? gramsFor(portion, count) : typedGrams
+  const valid =
+    Number.isFinite(grams) && grams > 0 && grams <= MAX_GRAMS && (!portion || (count > 0 && count <= MAX_COUNT))
+  const amount = portion ? count : typedGrams
+
+  function choose(next: Portion | null) {
+    if (next === portion) return
+    // To grams: what was counted; to a portion: one of it
+    if (!next) setGrams(valid ? grams : 100)
+    else setCount(1)
+    setPortion(next)
+  }
 
   return (
     <div className="log-row">
+      {portions.length > 0 && (
+        <div className="segmented" role="group" aria-label={t('log.unit', { name })}>
+          <button type="button" aria-pressed={portion === null} onClick={() => choose(null)}>
+            g
+          </button>
+          {portions.map((option, index) => (
+            <button
+              key={option.id ?? `catalog-${index}`}
+              type="button"
+              aria-pressed={option === portion}
+              onClick={() => choose(option)}
+            >
+              {portionName(option, 1, locale)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="stepper">
         <button
           type="button"
           className="icon"
           aria-label={t('log.less', { name })}
-          onClick={() => setGrams((g) => stepGrams(g, -1))}
+          onClick={() => (portion ? setCount((c) => stepCount(c, -1)) : setGrams((g) => stepGrams(g, -1)))}
         >
           −
         </button>
         <label>
-          <span className="visually-hidden">{t('log.grams', { name })}</span>
+          <span className="visually-hidden">
+            {portion ? t('log.count', { name, portion: portionName(portion, 2, locale) }) : t('log.grams', { name })}
+          </span>
           <input
             type="number"
             inputMode="decimal"
             min={0.1}
-            max={MAX_GRAMS}
+            max={portion ? MAX_COUNT : MAX_GRAMS}
             step="any"
-            value={Number.isFinite(grams) ? grams : ''}
-            onChange={(event) => setGrams(Number(event.target.value))}
+            value={Number.isFinite(amount) ? amount : ''}
+            onChange={(event) => (portion ? setCount : setGrams)(Number(event.target.value))}
           />
         </label>
-        <span className="muted">g</span>
+        <span className="muted">{portion ? portionName(portion, count, locale) : 'g'}</span>
         <button
           type="button"
           className="icon"
           aria-label={t('log.more', { name })}
-          onClick={() => setGrams((g) => stepGrams(g, 1))}
+          onClick={() => (portion ? setCount((c) => stepCount(c, 1)) : setGrams((g) => stepGrams(g, 1)))}
         >
           +
         </button>
       </div>
-      <button type="button" disabled={busy || !valid} onClick={() => onAdd(grams)}>
+      {portion && valid && <p className="muted small">{t('log.portionGrams', { grams: formatDecimal(grams) })}</p>}
+      <button
+        type="button"
+        disabled={busy || !valid}
+        onClick={() => onAdd(grams, portion ? entryPortion(portion, count) : null)}
+      >
         {t('log.add', { kcal: formatKcal(kcalFor(candidate.food.calories_per_100g, valid ? grams : 0)) })}
       </button>
     </div>
@@ -167,7 +211,7 @@ export default function FoodLogger({
     }
   }, [token])
 
-  async function log(candidate: Candidate, grams: number) {
+  async function log(candidate: Candidate, grams: number, portion: EntryPortion | null = null) {
     setError(null)
     setBusy(true)
     try {
@@ -176,7 +220,10 @@ export default function FoodLogger({
           ? candidate.food.id
           : (await copyCatalogFood(token, candidate.food.id, language)).item.id
       const name = candidate.origin === 'own' ? displayName(candidate.food, locale) : candidate.food.name
-      const result = await logEntry({ food_id: foodId, eaten_on: day, meal_type: meal, grams }, name)
+      const body: MealEntryInput = { food_id: foodId, eaten_on: day, meal_type: meal, grams }
+      // Counted in a portion: the entry remembers it ("2 eggs"), grams still decide
+      if (portion) body.portion = portion
+      const result = await logEntry(body, name)
       setOpen(null)
       // Done with this search: the field empties, the results close
       setQ('')
@@ -194,23 +241,29 @@ export default function FoodLogger({
   function chip(food: Food) {
     const name = displayName(food, locale)
     const last = food.last_logged
+    // As last time: "2 eggs" when counted so, else the grams
+    const amount = last
+      ? last.portion
+        ? portionLabel(last.portion, last.portion.count, locale)
+        : `${formatDecimal(last.grams)} g`
+      : null
     return (
       <button
         key={food.id}
         type="button"
         className="chip"
         aria-label={[
-          last ? t('log.chipLog', { name, grams: formatDecimal(last.grams) }) : name,
+          amount ? t('log.chipLog', { name, amount }) : name,
           ...(food.estimated ? [t('estimate.tag')] : []),
         ].join(', ')}
         disabled={busy}
         onClick={() =>
-          last ? void log({ origin: 'own', food }, last.grams) : setOpen({ origin: 'own', food })
+          last ? void log({ origin: 'own', food }, last.grams, last.portion ?? null) : setOpen({ origin: 'own', food })
         }
       >
         {name}
         {food.estimated && <EstimateMark />}
-        {last && <span className="chip-grams"> {formatDecimal(last.grams)} g</span>}
+        {amount && <span className="chip-grams"> {amount}</span>}
       </button>
     )
   }
@@ -245,7 +298,9 @@ export default function FoodLogger({
           <span className="muted">
             {last
               ? t('log.lastTime', {
-                  grams: formatDecimal(last.grams),
+                  amount: last.portion
+                    ? portionLabel(last.portion, last.portion.count, locale)
+                    : `${formatDecimal(last.grams)}\u00a0g`,
                   kcal: formatKcal(kcalFor(food.calories_per_100g, last.grams)),
                 })
               : t('foods.row', {
@@ -256,7 +311,9 @@ export default function FoodLogger({
                 })}
           </span>
         </button>
-        {isOpen && <LogRow candidate={candidate} busy={busy} onAdd={(grams) => void log(candidate, grams)} />}
+        {isOpen && (
+          <LogRow candidate={candidate} busy={busy} onAdd={(grams, portion) => void log(candidate, grams, portion)} />
+        )}
       </li>
     )
   }

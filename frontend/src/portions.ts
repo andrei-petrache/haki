@@ -1,0 +1,93 @@
+/**
+ * Portions without React: "2 eggs" instead of 100 g. A catalog portion has
+ * names for one and for several in both languages; a user's own has one
+ * name in their words, shown as "2 × slice". Entries store grams and a
+ * copy of the names, so a portion changed later never changes them.
+ */
+import type { EntryPortion, Portion } from './api'
+import { formatDecimal } from './format'
+import type { Locale } from './i18n/i18n'
+
+/** The most of one portion a single entry may count (the API's limit). */
+export const MAX_COUNT = 1000
+
+/**
+ * A portion's name for a count, in the UI language, without the count:
+ * "eggs", "de ouă" (Romanian adds "de" from 20 on: "20 de ouă", "120 de
+ * ouă", but "3 ouă" and "101 ouă"). A user's own: its one name.
+ */
+export function portionName(portion: Omit<EntryPortion, 'count'>, count: number, locale: Locale): string {
+  if (isOwn(portion)) return portion.name
+  const form = new Intl.PluralRules(locale).select(count)
+  if (locale === 'ro' && portion.name_ro) {
+    const plural = portion.name_plural_ro ?? portion.name_ro
+    if (form === 'one') return portion.name_ro
+    return form === 'few' ? plural : `de ${plural}`
+  }
+  return form === 'one' ? portion.name : (portion.name_plural ?? portion.name)
+}
+
+/** The same with the count: "2 eggs", "20 de ouă", "2 × slice". */
+export function portionLabel(portion: Omit<EntryPortion, 'count'>, count: number, locale: Locale): string {
+  const separator = isOwn(portion) ? ' × ' : ' '
+  return `${formatDecimal(count)}${separator}${portionName(portion, count, locale)}`
+}
+
+/** A user's own portion has only the one name, in their words. */
+function isOwn(portion: Omit<EntryPortion, 'count'>): boolean {
+  return !portion.name_plural && !portion.name_ro && !portion.name_plural_ro
+}
+
+/** Grams of a count of a portion, to one decimal as the API stores them. */
+export function gramsFor(portion: { grams: number }, count: number): number {
+  return Math.round(portion.grams * count * 10) / 10
+}
+
+/** What an entry remembers of a portion: its names and the count. */
+export function entryPortion(portion: Portion, count: number): EntryPortion {
+  return {
+    count,
+    name: portion.name,
+    name_plural: portion.name_plural,
+    name_ro: portion.name_ro,
+    name_plural_ro: portion.name_plural_ro,
+  }
+}
+
+/** The food's portion an entry was counted in, matched by its names. */
+export function findPortion(portions: Portion[], used: EntryPortion | null | undefined): Portion | null {
+  if (!used) return null
+  return (
+    portions.find(
+      (p) =>
+        p.name === used.name &&
+        (p.name_plural ?? null) === (used.name_plural ?? null) &&
+        (p.name_ro ?? null) === (used.name_ro ?? null),
+    ) ?? null
+  )
+}
+
+export type Amount = { portion: Portion | null; count: number; grams: number }
+
+/**
+ * Where a food's amount starts: as last time (in its portion when that
+ * portion is still there), else one of its usual portion, else 100 g.
+ */
+export function startAmount(
+  portions: Portion[],
+  last: { grams: number; portion?: EntryPortion | null } | null | undefined,
+): Amount {
+  if (last) {
+    const portion = findPortion(portions, last.portion)
+    if (portion && last.portion) return { portion, count: last.portion.count, grams: last.grams }
+    return { portion: null, count: 0, grams: last.grams }
+  }
+  if (portions.length > 0) return { portion: portions[0], count: 1, grams: gramsFor(portions[0], 1) }
+  return { portion: null, count: 0, grams: 100 }
+}
+
+/** The stepper for a count: whole portions up or down, never below one. */
+export function stepCount(count: number, direction: 1 | -1): number {
+  const next = direction > 0 ? Math.floor(count) + 1 : Math.ceil(count) - 1
+  return Math.min(MAX_COUNT, Math.max(1, next))
+}

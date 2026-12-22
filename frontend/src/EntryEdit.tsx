@@ -53,7 +53,8 @@ export default function EntryEdit({
     setError(null)
     setBusy(true)
     try {
-      await onSave({ grams, meal_type: meal })
+      // PUT replaces the portion: kept while the grams are, else the amount is in grams now
+      await onSave({ grams, meal_type: meal, portion: grams === entry.grams ? (entry.portion ?? null) : null })
     } catch (err) {
       setError(describeError(err))
       setBusy(false)

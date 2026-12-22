@@ -11,6 +11,7 @@ import {
 } from './api'
 import type { Food, FoodInput } from './api'
 import CatalogFoodPicker from './CatalogFoodPicker'
+import FoodPortions from './FoodPortions'
 import { formatDecimal } from './format'
 import { displayName, matchesFilter } from './logging'
 import { useI18n } from './i18n/context'
@@ -337,6 +338,8 @@ export default function FoodsPage({ token }: { token: string }) {
                     onDelete={() => handleDelete(food)}
                     inDiary={Boolean(food.last_logged)}
                   />
+                  {/* Named amounts, to log "2 slices" on Today */}
+                  <FoodPortions token={token} food={food} onChanged={reload} />
                 </li>
               ) : (
                 <li key={food.id}>
