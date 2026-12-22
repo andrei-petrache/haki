@@ -119,10 +119,11 @@ test('a set row on a phone: labelled, the weight before reps, thumb-sized button
     expect((await label.boundingBox())!.width, 'second row label hidden').toBeLessThanOrEqual(1)
   }
 
-  // The weight on the first line, reps under it: the order they are typed in
+  // The weight, then reps beside it: the order they are typed in, on one line
   const weight = (await first.getByLabel('Weight (kg)', { exact: true }).boundingBox())!
   const reps = (await first.getByLabel('Reps', { exact: true }).boundingBox())!
-  expect(weight.y + weight.height).toBeLessThanOrEqual(reps.y)
+  expect(weight.x + weight.width).toBeLessThanOrEqual(reps.x)
+  expect(Math.abs(weight.y - reps.y)).toBeLessThanOrEqual(1)
   expect(weight.width, 'room to type 102.5').toBeGreaterThanOrEqual(72)
 
   // Plate buttons, done and remove: all big enough for a thumb
@@ -139,7 +140,7 @@ test('a set row on a phone: labelled, the weight before reps, thumb-sized button
 
   // A small phone and a narrow window: the weight keeps its room, the plate
   // buttons sit beside the input (level with it), never over it
-  for (const width of [320, 560]) {
+  for (const width of [320, 360, 375, 560]) {
     await page.setViewportSize({ width, height: 844 })
     for (const row of [rows.nth(0), rows.nth(1)]) {
       const input = (await row.getByLabel('Weight (kg)', { exact: true }).boundingBox())!
