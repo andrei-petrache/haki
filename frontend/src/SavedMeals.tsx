@@ -344,7 +344,7 @@ export function SavedMealsCard({
                                 </>
                               )}
                             </span>
-                            <span>{formatKcal(item.calories)} kcal</span>
+                            <span>{formatDecimal(item.calories)} kcal</span>
                             {/* The last one stays: deleting the meal takes it */}
                             {meal.items.length > 1 && (
                               <button
