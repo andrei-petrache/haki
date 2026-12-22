@@ -395,4 +395,9 @@ def test_prod_refuses_the_log_backend_for_reset_links() -> None:
         )
     # Prod with the flag off, or with SMTP, starts
     Settings(environment="prod", password_reset_enabled=False, mail_backend="log")
-    Settings(environment="prod", password_reset_enabled=True, mail_backend="smtp")
+    Settings(
+        public_base_url="https://haki.example",
+        environment="prod",
+        password_reset_enabled=True,
+        mail_backend="smtp",
+    )
