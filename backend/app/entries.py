@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 from datetime import date
 from typing import Annotated
 
@@ -109,6 +110,23 @@ def quick_entries_for(
     return list(session.scalars(query.order_by(QuickEntry.created_at, QuickEntry.id)))
 
 
+def food_entries_for(
+    session: Session, user: User, day: date, meal: str
+) -> list[MealEntry]:
+    """The user's food entries for one meal of one day."""
+    query = (
+        select(MealEntry)
+        .options(joinedload(MealEntry.food).joinedload(Food.catalog_food))
+        .where(
+            MealEntry.user_id == user.id,
+            MealEntry.eaten_on == day,
+            MealEntry.meal_type == meal,
+        )
+        .order_by(MealEntry.created_at, MealEntry.id)
+    )
+    return list(session.scalars(query))
+
+
 def day_entries(session: Session, user: User, day: date) -> list[MealEntryResponse]:
     """Every entry of one day, food and quick ones together: by meal, then
     in the order they were added. What /entries lists and /summary adds."""
@@ -146,6 +164,55 @@ def check_room(session: Session, user: User, day: date, meal: str, adding: int) 
         )
     if count + adding > MAX_ENTRIES_PER_MEAL:
         raise ApiError(ErrorCode.MEAL_FULL, detail=MEAL_FULL)
+
+
+def add_to_meal(
+    session: Session,
+    user: User,
+    day: date,
+    meal: str,
+    foods: Sequence[MealEntry],
+    quick: Sequence[QuickEntry],
+) -> tuple[list[MealEntry], list[QuickEntry]]:
+    """Add copies of these foods and quick items, all of them the user's, to
+    one meal as new entries. The caller commits. The meal must have room for
+    all of them, or it is a 409 and nothing is added."""
+    entries = [
+        MealEntry(
+            user_id=user.id,
+            food=item.food,
+            eaten_on=day,
+            meal_type=meal,
+            grams=item.grams,
+            portion=item.portion,
+        )
+        for item in foods
+    ]
+    quick_entries = [
+        QuickEntry(
+            user_id=user.id,
+            eaten_on=day,
+            meal_type=meal,
+            name=item.name,
+            calories=item.calories,
+            protein=item.protein,
+            carbs=item.carbs,
+            fat=item.fat,
+        )
+        for item in quick
+    ]
+    check_room(session, user, day, meal, len(entries) + len(quick_entries))
+    session.add_all([*entries, *quick_entries])
+    return entries, quick_entries
+
+
+def to_responses(
+    entries: Sequence[MealEntry], quick_entries: Sequence[QuickEntry]
+) -> list[MealEntryResponse]:
+    """Entries added together, in the order the diary lists them."""
+    return [to_response(entry) for entry in entries] + [
+        quick_to_response(entry) for entry in quick_entries
+    ]
 
 
 def get_own_entry(session: Session, user: User, entry_id: int) -> MealEntry:
@@ -301,56 +368,16 @@ def copy_meal(
     logs the meal twice, as logging it again by hand would.
     """
     lock_account(session, current_user)
-    query = (
-        select(MealEntry)
-        .options(joinedload(MealEntry.food).joinedload(Food.catalog_food))
-        .where(
-            MealEntry.user_id == current_user.id,
-            MealEntry.eaten_on == data.from_day,
-            MealEntry.meal_type == data.from_meal,
-        )
-        .order_by(MealEntry.created_at, MealEntry.id)
-    )
-    copies = [
-        MealEntry(
-            user_id=current_user.id,
-            # The source entries are the user's, so their foods are too
-            food=entry.food,
-            eaten_on=data.to_day,
-            meal_type=data.to_meal,
-            grams=entry.grams,
-            portion=entry.portion,
-        )
-        for entry in session.scalars(query)
-    ]
-    quick_copies = [
-        QuickEntry(
-            user_id=current_user.id,
-            eaten_on=data.to_day,
-            meal_type=data.to_meal,
-            name=entry.name,
-            calories=entry.calories,
-            protein=entry.protein,
-            carbs=entry.carbs,
-            fat=entry.fat,
-        )
-        for entry in quick_entries_for(
-            session, current_user, data.from_day, data.from_meal
-        )
-    ]
-    # The target meal must have room for all of them, or nothing is copied
-    check_room(
+    foods, quick = add_to_meal(
         session,
         current_user,
         data.to_day,
         data.to_meal,
-        len(copies) + len(quick_copies),
+        food_entries_for(session, current_user, data.from_day, data.from_meal),
+        quick_entries_for(session, current_user, data.from_day, data.from_meal),
     )
-    session.add_all([*copies, *quick_copies])
     session.commit()
-    return [to_response(entry) for entry in copies] + [
-        quick_to_response(entry) for entry in quick_copies
-    ]
+    return to_responses(foods, quick)
 
 
 @router.delete("/quick/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
