@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#c0392b"/>
-  <text x="32" y="45" font-family="system-ui, sans-serif" font-size="40"
-        font-weight="700" fill="#ffffff" text-anchor="middle">H</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="72" fill="#0d0e11"/>
+  <!-- The mark of src/InkArt.tsx: two steel blades and one crimson cut -->
+  <g transform="translate(76 76) scale(15)">
+    <path d="M3 1.5 8.5 4v18.5L3 20z" fill="#c5cad3"/>
+    <path d="M21 1.5 15.5 4v18.5L21 20z" fill="#c5cad3"/>
+    <path d="M0 16.5 24 7v3.5L0 20z" fill="#c8102e"/>
+  </g>
 </svg>

@@ -9,20 +9,26 @@ import { dayAfter, programToFollow } from './nextDay'
 type Next =
   | { kind: 'next'; program: Program; day: ProgramDay }
   | { kind: 'today'; program: Program; day: ProgramDay; workoutId: number }
+  // Loaded, and no program to follow
+  | { kind: 'none' }
 
 /**
  * "Next in <program>: Day 2 · Pull, 5 exercises, Start workout": the day
  * after the one last done (nextDay.ts), started for today in one tap. Once
  * today's is started, "Today from <program>: Day 1 · Legs, Open workout",
- * so a second tap does not start another. Nothing while it loads, when
- * there is no program to follow, or when the lookup fails: a shortcut,
- * Programs still has every day.
+ * so a second tap does not start another. With no program to follow, the
+ * two ways to begin training. Nothing while it loads or when the lookup
+ * fails: a shortcut, Programs still has every day.
  */
 export default function NextProgramDay({
   token,
   onStarted,
+  onOpenWorkouts,
+  onOpenPrograms,
 }: {
   token: string
+  onOpenWorkouts: () => void
+  onOpenPrograms: () => void
   onStarted: (workoutId: number) => void
 }) {
   const { t } = useI18n()
@@ -40,14 +46,14 @@ export default function NextProgramDay({
     Promise.all([fetchWorkouts(token), fetchPrograms(token)])
       .then(async ([workouts, programs]): Promise<Next | null> => {
         const follow = programToFollow(workouts, programs, today)
-        if (!follow) return null
+        if (!follow) return { kind: 'none' }
         const program = await fetchProgram(token, follow.programId)
         const done = program.days.find((day) => day.id === follow.lastDayId)
         if (follow.todayWorkoutId !== null && done) {
           return { kind: 'today', program, day: done, workoutId: follow.todayWorkoutId }
         }
         const day = dayAfter(program, follow.lastDayId)
-        return day ? { kind: 'next', program, day } : null
+        return day ? { kind: 'next', program, day } : { kind: 'none' }
       })
       .then((found) => {
         if (!cancelled) setNext(found)
@@ -61,6 +67,24 @@ export default function NextProgramDay({
   }, [token, version])
 
   if (!next) return null
+  if (next.kind === 'none') {
+    return (
+      <section className="card next-day-none" aria-labelledby={titleId}>
+        <h3 id={titleId} className="overline">
+          {t('next.training')}
+        </h3>
+        <p>{t('next.noProgram')}</p>
+        <div className="actions">
+          <button type="button" onClick={onOpenPrograms}>
+            {t('next.choosePrograms')}
+          </button>
+          <button type="button" className="secondary" onClick={onOpenWorkouts}>
+            {t('next.openWorkouts')}
+          </button>
+        </div>
+      </section>
+    )
+  }
 
   async function start(program: Program, day: ProgramDay) {
     if (busy.current) return
@@ -82,7 +106,7 @@ export default function NextProgramDay({
   const { program, day } = next
   return (
     <section className="card next-day" aria-labelledby={titleId}>
-      <p className="muted small">
+      <p className="overline">
         {next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name })}
       </p>
       <h3 id={titleId}>{t('programs.dayTitle', { position: day.position, name: day.name })}</h3>

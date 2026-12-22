@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Full bleed: the launcher cuts its own shape; the H stays in the
-       central 80% safe zone -->
-  <rect width="512" height="512" fill="#c93a2e"/>
-  <rect x="176" y="160" width="52" height="192" rx="8" fill="#ffffff"/>
-  <rect x="284" y="160" width="52" height="192" rx="8" fill="#ffffff"/>
-  <rect x="176" y="232" width="160" height="48" rx="6" fill="#ffffff"/>
+  <rect width="512" height="512" rx="0" fill="#0d0e11"/>
+  <!-- The mark of src/InkArt.tsx: two steel blades and one crimson cut -->
+  <g transform="translate(124 124) scale(11)">
+    <path d="M3 1.5 8.5 4v18.5L3 20z" fill="#c5cad3"/>
+    <path d="M21 1.5 15.5 4v18.5L21 20z" fill="#c5cad3"/>
+    <path d="M0 16.5 24 7v3.5L0 20z" fill="#c8102e"/>
+  </g>
 </svg>

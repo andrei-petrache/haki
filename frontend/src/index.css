@@ -1,43 +1,56 @@
 /*
- * Design tokens, direction A ("Noapte"): dark, big numerals, the Haki red
- * on actions, progress, records and errors. Components use these variables and
- * nothing else, so a light theme is one more block of values here.
- * Text contrast is at least 4.5:1 on every surface (checked in
+ * Design tokens: charcoal and graphite, one crimson, a little silver.
+ * Components use these variables and nothing else; docs/design.md says what
+ * each is for. Text contrast is at least 4.5:1 on every surface (checked in
  * src/theme.test.ts).
  */
 :root {
   color-scheme: dark;
 
-  --ground: #0e0e0f;
-  --surface: #18171a;
-  --raised: #252329;
-  --line: #2e2e32;
-  --nav-bg: #141415;
+  /* Ground and plates, from the back to the front */
+  --ground: #0a0a0c;
+  --surface: #131418;
+  --raised: #1c1e24;
+  --selected: #2b2e37;
+  --field: #0e0f12;
+  --nav-bg: #0d0e11;
+  /* Metal: a plate's outline, its lit top edge, and marks on it */
+  --line: #292c34;
+  --edge: #454a56;
+  --steel: #626976;
+  --silver: #c5cad3;
+  --sheen: rgb(255 255 255 / 3%);
 
-  --text: #f3f0ea;
-  --muted: #a9a49c;
-  /* The red as text or icon, and as a fill under white text */
-  --accent-text: #ff7366;
-  --accent-fill: #c93a2e;
-  --accent-fill-hover: #b3332a;
+  --text: #f2f0ee;
+  --muted: #9ba1ad;
+  /* The crimson as text or icon, and as a fill under white text */
+  --accent-text: #ff4d57;
+  --accent-fill: #c8102e;
+  --accent-fill-hover: #da1b39;
   --on-accent: #ffffff;
-  --accent-gradient: linear-gradient(135deg, #d4402f, #b92f3a);
-  --focus: #ff7366;
-  --selected: #3a3740;
+  /* The same crimson as light, with an alpha: rgb(var(--crimson-rgb) / 20%) */
+  --crimson-rgb: 200 16 46;
+  --focus: #ff4d57;
 
-  /* Macros: a bar or an icon, never the only carrier of a meaning */
-  --protein: #6ea8ff;
-  --carbs: #f2b84b;
-  --fat: #c58cf0;
+  /* Macros, three metals: a bar or an icon, never the only carrier of a meaning */
+  --protein: #7fb0dd;
+  --carbs: #dba64a;
+  --fat: #86b8a2;
 
-  --radius-card: 20px;
-  --radius-field: 14px;
-  --radius-chip: 22px;
-  --radius-cell: 10px;
+  --radius-card: 6px;
+  --radius-field: 4px;
+  --radius-chip: 4px;
+  --radius-cell: 3px;
+  /* The cut corner of a main action */
+  --cut: 7px;
+  --shadow-plate: 0 8px 24px rgb(0 0 0 / 35%);
+
+  --size-title: 1.7rem;
+  --size-subtitle: 1.25rem;
 
   --font-text: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Numerals and the wordmark only: Latin-only text, see design/README.md */
-  --font-num: 'Space Grotesk', Inter, system-ui, sans-serif;
+  /* Titles, actions, numerals and the wordmark */
+  --font-num: 'Saira Condensed', 'Arial Narrow', Inter, system-ui, sans-serif;
 
   /* Older names, kept so every rule reads the same tokens */
   --accent: var(--accent-text);

@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import DeleteAccount from './DeleteAccount'
+import { BrandMark } from './InkArt'
 import ChangePassword from './ChangePassword'
 import LogOutOthers from './LogOutOthers'
 import TargetEditor from './TargetEditor'
@@ -353,7 +354,10 @@ function Header({
   return (
     // During the setup Profile is out of reach: Log out stays in the header
     <header className={showTabs ? 'app-header' : 'app-header app-header-setup'}>
-      <span className="brand">Haki</span>
+      <span className="brand">
+        <BrandMark />
+        Haki
+      </span>
       <div className="header-slot" ref={onSlot} />
       {/* No tabs during the first-run setup: they would lead nowhere yet */}
       {showTabs && <nav className="tabs">
@@ -670,6 +674,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
             setOpenWorkoutId(workoutId)
             setTab('workouts')
           }}
+          onOpenTab={setTab}
         />
       )}
       {user && tab === 'foods' && <FoodsPage token={token} />}

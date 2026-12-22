@@ -83,6 +83,8 @@ export function WeightCard(props: { token: string; day: string; unit: WeightUnit
   const [version, setVersion] = useState(0)
   const consent = useConsent(props.token, version)
   const [later, setLater] = useState(false)
+  // Unfolded from the one line: the text is what was asked for
+  const [asked, setAsked] = useState(false)
   if (consent.kind === 'off' || consent.kind === 'loading') return null
   if (consent.kind === 'error') return <p className="error">{consent.message}</p>
   if (!consent.status.valid) {
@@ -90,7 +92,14 @@ export function WeightCard(props: { token: string; day: string; unit: WeightUnit
       return (
         <section className="card weight-later">
           <span className="grow">{t('weight.title')}</span>
-          <button type="button" className="link" onClick={() => setLater(false)}>
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setLater(false)
+              setAsked(true)
+            }}
+          >
             {t('consent.show')}
           </button>
         </section>
@@ -102,6 +111,7 @@ export function WeightCard(props: { token: string; day: string; unit: WeightUnit
         status={consent.status}
         onGiven={() => setVersion((v) => v + 1)}
         onLater={() => setLater(true)}
+        startOpen={asked}
       />
     )
   }
