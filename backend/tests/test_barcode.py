@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import barcode
+from app import barcode, off_products
 from app.config import Settings, settings
 from app.db import get_session
 from app.main import app
@@ -233,7 +233,7 @@ BAD = dict(
 
 
 def test_a_product_is_cut_to_what_its_columns_hold() -> None:
-    row = barcode.to_row("0" + EAN13, BAD, datetime.now(UTC))
+    row = off_products.to_row("0" + EAN13, BAD, datetime.now(UTC))
 
     assert row.name == "Iaurt grecesc"
     assert row.name_ro is None  # nothing left once the NUL is gone
@@ -243,7 +243,7 @@ def test_a_product_is_cut_to_what_its_columns_hold() -> None:
 
 
 def test_every_text_column_has_a_known_length() -> None:
-    assert barcode.LENGTHS == {
+    assert off_products.LENGTHS == {
         "gtin": 14,
         "name": 200,
         "name_ro": 200,
@@ -254,11 +254,11 @@ def test_every_text_column_has_a_known_length() -> None:
 
 @pytest.mark.parametrize("value", [1e30, -1, float("inf"), "soon", True, None])
 def test_an_implausible_last_change_is_kept_as_none(value: Any) -> None:
-    assert barcode.unix_time(value) is None
+    assert off_products.unix_time(value) is None
 
 
 def test_a_plausible_last_change_is_kept() -> None:
-    assert barcode.unix_time("1700000000") == 1_700_000_000
+    assert off_products.unix_time("1700000000") == 1_700_000_000
 
 
 def test_a_product_with_odd_fields_is_answered(
@@ -289,7 +289,7 @@ def test_an_integer_too_big_for_a_float_is_left_out(
 
     assert response.status_code == 200
     body = response.json()
-    assert barcode.unix_time(huge) is None
+    assert off_products.unix_time(huge) is None
     assert body["protein_per_100g"] is None and body["calories_per_100g"] == 120
 
 
@@ -315,7 +315,7 @@ def test_past_the_cap_on_calls_open_food_facts_is_not_asked(
     other = "4006381333931"
     if cached:
         old = datetime.now(UTC) - timedelta(days=40)
-        session.add(barcode.to_row("0" + other, PRODUCT, old))
+        session.add(off_products.to_row("0" + other, PRODUCT, old))
         session.commit()
     monkeypatch.setattr(barcode, "toward_off", barcode.PerMinute(1))
     look_up(client, auth_headers, EAN13)  # spends the one call
@@ -340,7 +340,7 @@ def test_with_every_slot_taken_a_lookup_is_answered_without_a_call(
 ) -> None:
     if cached:
         old = datetime.now(UTC) - timedelta(days=40)
-        session.add(barcode.to_row("0" + EAN13, PRODUCT, old))
+        session.add(off_products.to_row("0" + EAN13, PRODUCT, old))
         session.commit()
     for _ in range(barcode.CALLS_AT_ONCE):  # as many calls under way
         assert barcode.off_slots.acquire(blocking=False)
@@ -416,7 +416,7 @@ def test_no_database_connection_is_held_while_open_food_facts_answers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     old = datetime.now(UTC) - timedelta(days=40)
-    session.add(barcode.to_row("0" + EAN13, PRODUCT, old))
+    session.add(off_products.to_row("0" + EAN13, PRODUCT, old))
     session.commit()
     during: list[bool] = []
 
@@ -441,7 +441,7 @@ def test_a_product_open_food_facts_dropped_leaves_the_cache(
 ) -> None:
     gone = "4006381333931"
     old = datetime.now(UTC) - timedelta(days=40)
-    session.add(barcode.to_row("0" + gone, PRODUCT, old))
+    session.add(off_products.to_row("0" + gone, PRODUCT, old))
     session.commit()
 
     response = look_up(client, auth_headers, gone)
@@ -475,7 +475,9 @@ def test_without_open_food_facts_an_old_copy_is_served_stale(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     session.add(
-        barcode.to_row("0" + EAN13, PRODUCT, datetime.now(UTC) - timedelta(days=40))
+        off_products.to_row(
+            "0" + EAN13, PRODUCT, datetime.now(UTC) - timedelta(days=40)
+        )
     )
     session.commit()
 
@@ -499,7 +501,7 @@ def test_without_open_food_facts_and_a_usable_copy_it_is_unavailable(
 ) -> None:
     if days_old is not None:
         fetched = datetime.now(UTC) - timedelta(days=days_old)
-        session.add(barcode.to_row("0" + EAN13, PRODUCT, fetched))
+        session.add(off_products.to_row("0" + EAN13, PRODUCT, fetched))
         session.commit()
 
     def down(code: str) -> None:
@@ -700,7 +702,7 @@ def test_a_broken_answer_serves_the_old_copy_or_503(
 ) -> None:
     if cached:
         old = datetime.now(UTC) - timedelta(days=40)
-        session.add(barcode.to_row("0" + EAN13, PRODUCT, old))
+        session.add(off_products.to_row("0" + EAN13, PRODUCT, old))
         session.commit()
     # The path the client asks for then names the way to break
     monkeypatch.setattr(barcode, "OFF_HOST", f"{local_off}/{path}")
@@ -800,7 +802,7 @@ def test_every_product_answer_carries_its_attribution(
 ) -> None:
     if stale:
         fetched = datetime.now(UTC) - timedelta(days=40)
-        session.add(barcode.to_row("0" + EAN13, PRODUCT, fetched))
+        session.add(off_products.to_row("0" + EAN13, PRODUCT, fetched))
         session.commit()
 
         def down(code: str) -> None:
