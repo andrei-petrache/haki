@@ -92,8 +92,13 @@ function ProgramList({
           {programs.map((program) => (
             <li key={program.id}>
               <button type="button" className="workout-card" onClick={() => onOpen(program.id)}>
-                <strong>{program.name}</strong>
-                <span className="muted">{t('count.days', { count: program.day_count })}</span>
+                <span className="card-tile" aria-hidden="true">
+                  {program.day_count}
+                </span>
+                <span className="grow">
+                  <strong>{program.name}</strong>
+                  <span className="muted">{t('count.days', { count: program.day_count })}</span>
+                </span>
               </button>
             </li>
           ))}

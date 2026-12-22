@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { EstimateTag } from './Estimate'
 import {
@@ -20,6 +20,7 @@ import EntryEdit from './EntryEdit'
 import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
 import NextProgramDay from './NextProgramDay'
+import { MealIcon } from './MealIcon'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour } from './logging'
 import DayChoice from './DayChoice'
 import { REFUSED_KEY, dismissRefused, flushOutbox, loadOutbox, loadRefused, logOrQueue, newKey } from './outbox'
@@ -78,46 +79,64 @@ function SummaryCard({ summary }: { summary: DailySummary }) {
   const label: MessageKey =
     head.kind === 'over' ? 'today.kcalOver' : head.kind === 'left' ? 'today.kcalLeft' : 'today.kcalEaten'
 
-  return (
-    <section className="card summary">
-      <p className={over ? 'calories over' : 'calories'}>
-        <span className="big">{formatKcal(head.kcal)}</span> {t(label)}
-      </p>
-      {target !== null && (
-        <p className="muted">
-          {t('today.eatenOf', { eaten: formatKcal(totals.calories), target: formatKcal(target) })}
-        </p>
-      )}
+  // Each macro's share of the day's energy: 4, 4 and 9 kcal per gram
+  const energy = totals.protein * 4 + totals.carbs * 4 + totals.fat * 9
+  const share = (kcal: number) => (energy > 0 ? Math.round((kcal / energy) * 100) : 0)
+  const macros: { id: string; label: MessageKey; grams: number; share: number }[] = [
+    { id: 'protein', label: 'today.protein', grams: totals.protein, share: share(totals.protein * 4) },
+    { id: 'carbs', label: 'today.carbs', grams: totals.carbs, share: share(totals.carbs * 4) },
+    { id: 'fat', label: 'today.fat', grams: totals.fat, share: share(totals.fat * 9) },
+  ]
+  const calories = (
+    <p className={over ? 'calories over' : 'calories'}>
+      <span className="big">{formatKcal(head.kcal)}</span> {t(label)}
+    </p>
+  )
 
-      {target !== null && (
-        <div
-          // Red only past the target; under it the bar is plain
-          className={over ? 'progress over' : 'progress'}
-          role="progressbar"
-          aria-label={t('today.caloriesEaten')}
-          aria-valuemin={0}
-          aria-valuemax={target}
-          aria-valuenow={Math.round(totals.calories)}
-        >
-          <div style={{ width: `${percent}%` }} />
-        </div>
+  return (
+    <section className="card summary hero">
+      {target === null ? (
+        calories
+      ) : (
+        <>
+          <div className={over ? 'ring over' : 'ring'}>
+            <div
+              role="progressbar"
+              aria-label={t('today.caloriesEaten')}
+              aria-valuemin={0}
+              aria-valuemax={target}
+              aria-valuenow={Math.round(totals.calories)}
+            >
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#ff9a5c" />
+                    <stop offset="1" stopColor="#e0432f" />
+                  </linearGradient>
+                </defs>
+                <circle cx="60" cy="60" r="53" />
+                {percent > 0 && (
+                  <circle className="ring-value" cx="60" cy="60" r="53" pathLength={100} strokeDasharray={`${percent} 100`} />
+                )}
+              </svg>
+            </div>
+            {/* Beside the bar, not in it: a progressbar's content is not read out */}
+            {calories}
+          </div>
+          <p className="muted">
+            {t('today.eatenOf', { eaten: formatKcal(totals.calories), target: formatKcal(target) })}
+          </p>
+        </>
       )}
 
       <dl className="macros">
-        <div>
-          <dt>{t('today.protein')}</dt>
-          <dd>{formatDecimal(totals.protein)} g</dd>
-        </div>
-        <div>
-          <dt>{t('today.carbs')}</dt>
-          <dd>{formatDecimal(totals.carbs)} g</dd>
-        </div>
-        <div>
-          <dt>{t('today.fat')}</dt>
-          <dd>{formatDecimal(totals.fat)} g</dd>
-        </div>
+        {macros.map(({ id, label: name, grams, share }) => (
+          <div key={id} className={`macro-${id}`} style={{ '--share': `${share}%` } as CSSProperties}>
+            <dt>{t(name)}</dt>
+            <dd>{formatDecimal(grams)} g</dd>
+          </div>
+        ))}
       </dl>
-
     </section>
   )
 }
@@ -425,7 +444,8 @@ function EntryList({
               aria-label={t('today.openMeal', { meal: t(MEAL_LABELS[meal]) })}
               onClick={() => onOpen(meal)}
             >
-              <span>
+              <MealIcon meal={meal} />
+              <span className="grow">
                 {t(MEAL_LABELS[meal])}{' '}
                 <span className="muted">· {t('today.items', { count: entries.length })}</span>
               </span>
@@ -436,7 +456,8 @@ function EntryList({
         return (
           <section key={meal} className="card meal">
             <h3>
-              {t(MEAL_LABELS[meal])}
+              <MealIcon meal={meal} />
+              <span className="grow">{t(MEAL_LABELS[meal])}</span>
               <span className="kcal">{kcal}</span>
             </h3>
             {copying === meal ? (

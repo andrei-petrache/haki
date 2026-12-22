@@ -1,6 +1,6 @@
 /*
  * Design tokens, direction A ("Noapte"): dark, big numerals, the Haki red
- * only on actions, records and errors. Components use these variables and
+ * on actions, progress, records and errors. Components use these variables and
  * nothing else, so a light theme is one more block of values here.
  * Text contrast is at least 4.5:1 on every surface (checked in
  * src/theme.test.ts).
@@ -9,8 +9,8 @@
   color-scheme: dark;
 
   --ground: #0e0e0f;
-  --surface: #19191b;
-  --raised: #232326;
+  --surface: #18171a;
+  --raised: #252329;
   --line: #2e2e32;
   --nav-bg: #141415;
 
@@ -21,7 +21,14 @@
   --accent-fill: #c93a2e;
   --accent-fill-hover: #b3332a;
   --on-accent: #ffffff;
+  --accent-gradient: linear-gradient(135deg, #d4402f, #b92f3a);
   --focus: #ff7366;
+  --selected: #3a3740;
+
+  /* Macros: a bar or an icon, never the only carrier of a meaning */
+  --protein: #6ea8ff;
+  --carbs: #f2b84b;
+  --fat: #c58cf0;
 
   --radius-card: 20px;
   --radius-field: 14px;

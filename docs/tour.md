@@ -3,7 +3,8 @@
 How Haki looks on a phone, in Romanian, with an invented user's data. The app
 is in English too.
 
-**Pictures of:** 22 December 2026, the version prod runs (`da1dbb8`).
+**Pictures of:** 22 December 2026, the redesigned screens; prod gets them with
+the next promotion.
 
 | Today | Food search |
 | --- | --- |
