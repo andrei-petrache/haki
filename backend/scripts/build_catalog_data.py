@@ -29,9 +29,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
+    from scripts.food_groups import usda_group
     from scripts.portions import portion, read_usda_portions
 except ModuleNotFoundError:  # run as a script from backend/
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from scripts.food_groups import usda_group
     from scripts.portions import portion, read_usda_portions
 
 # USDA nutrient ids in nutrient.csv (not the old SR numbers)
@@ -39,11 +41,14 @@ NUTRIENTS = {"1008": "kcal", "1003": "protein", "1005": "carbs", "1004": "fat"}
 
 
 def read_usda(directory: Path) -> dict[str, dict]:
-    """fdc_id -> description and the four nutrients, from the SR Legacy CSVs."""
+    """fdc_id -> description, category and four nutrients, from the SR Legacy CSVs."""
     foods: dict[str, dict] = {}
     with open(directory / "food.csv", newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            foods[row["fdc_id"]] = {"description": row["description"]}
+            foods[row["fdc_id"]] = {
+                "description": row["description"],
+                "category": row["food_category_id"],
+            }
     with open(directory / "food_nutrient.csv", newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             key = NUTRIENTS.get(row["nutrient_id"])
@@ -1540,6 +1545,7 @@ def main() -> None:
                 "ref": line.ref,
                 "name": line.name,
                 "name_ro": line.name_ro,
+                "food_group": usda_group(line.name, item["category"]),
                 "synonyms": list(line.synonyms),
                 "calories_per_100g": item["kcal"],
                 "protein_per_100g": item["protein"],

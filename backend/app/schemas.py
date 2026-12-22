@@ -33,6 +33,29 @@ ProgramName = Annotated[
 ]
 # Must match MEAL_TYPES in app/models.py
 MealType = Literal["breakfast", "lunch", "dinner", "snack"]
+# What a catalog food is on a plate, for the drawing beside its name
+FoodGroup = Literal[
+    "bread",
+    "dairy",
+    "drink",
+    "egg",
+    "fish",
+    "fruit",
+    "grain",
+    "legume",
+    "meal",
+    "meat",
+    "nut",
+    "oil",
+    "poultry",
+    "sauce",
+    "sausage",
+    "snack",
+    "soup",
+    "spice",
+    "sweet",
+    "vegetable",
+]
 
 # Ids are PostgreSQL "integer" columns. A larger number cannot be an id, and
 # sending it to the database raises an error (a 500) instead of "not found".
@@ -354,6 +377,8 @@ class FoodResponse(BaseModel):
     # by hand. If the user renamed the copy, `name` differs from both and wins.
     catalog_name: str | None = None
     catalog_name_ro: str | None = None
+    # That catalog food's group; null for a food typed in by hand
+    food_group: FoodGroup | None = None
     # The values are Haki's own estimates (app.foods.is_estimated)
     estimated: bool = False
     # The Open Food Facts product this food was made from, and the credit to
@@ -391,6 +416,7 @@ class OwnFoodResult(BaseModel):
     # by hand. If the user renamed the copy, `name` differs from both and wins.
     catalog_name: str | None = None
     catalog_name_ro: str | None = None
+    food_group: FoodGroup | None = None
     # As on FoodResponse
     estimated: bool = False
     source: SourceCredit | None = None
@@ -409,6 +435,7 @@ class CatalogFoodResult(BaseModel):
     protein_per_100g: float
     carbs_per_100g: float
     fat_per_100g: float
+    food_group: FoodGroup | None = None
     # The source's key, as GET /catalog/sources lists it, for the credit line
     source_key: str
     # The source's values are Haki's own estimates. Here too, so the tag never
@@ -464,6 +491,7 @@ class CatalogFoodResponse(BaseModel):
     id: int
     name: str
     name_ro: str | None
+    food_group: FoodGroup | None
     calories_per_100g: float
     protein_per_100g: float
     carbs_per_100g: float

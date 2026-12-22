@@ -420,6 +420,7 @@ def test_copy_a_catalog_food(
         "last_logged": None,
         "catalog_name": "Chicken breast, skinless, raw",
         "catalog_name_ro": "Piept de pui fără piele, crud",
+        "food_group": "poultry",
         "estimated": False,
         "barcode": None,
         "source": None,

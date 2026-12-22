@@ -95,6 +95,7 @@ def test_own_foods_come_first_then_the_catalog(
         "catalog_food_id": None,
         "catalog_name": None,
         "catalog_name_ro": None,
+        "food_group": None,
         "estimated": False,
         "source": None,
         "portions": [],

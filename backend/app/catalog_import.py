@@ -45,7 +45,12 @@ from app.catalog_search import search_text, separated_search_text
 from app.db_config import DatabaseSettings
 from app.logs import keep_values_out_of_crashes
 from app.models import CatalogExercise, CatalogFood, CatalogSource
-from app.schemas import MAX_CALORIES_PER_100G, MAX_ENTRY_GRAMS, PORTION_NAME_MAX
+from app.schemas import (
+    MAX_CALORIES_PER_100G,
+    MAX_ENTRY_GRAMS,
+    PORTION_NAME_MAX,
+    FoodGroup,
+)
 
 logger = logging.getLogger("app.catalog_import")
 
@@ -140,6 +145,7 @@ class FoodData(Named):
     """Nutrients per 100 g, within the bounds a user's own food has (FoodIn),
     so a copy of any catalog food is a valid food."""
 
+    food_group: FoodGroup
     calories_per_100g: float = Field(ge=0, le=MAX_CALORIES_PER_100G)
     protein_per_100g: float = Field(ge=0, le=100)
     carbs_per_100g: float = Field(ge=0, le=100)

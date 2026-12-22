@@ -38,6 +38,7 @@ from app.catalog_search import normalize, query_words, search_text, whole_name
 from app.foods import (
     catalog_portions,
     credit_for,
+    group_of,
     is_estimated,
     newest_entries,
     own_portions,
@@ -283,6 +284,7 @@ def own_matches(
             catalog_food_id=food.catalog_food_id,
             catalog_name=names[food.id][0],
             catalog_name_ro=names[food.id][1],
+            food_group=group_of(items[food.id]),
             estimated=is_estimated(food, items[food.id]),
             source=credit_for(food),
             portions=[*own[food.id], *catalog_portions(items[food.id])],
@@ -330,6 +332,7 @@ def catalog_matches(
             protein_per_100g=item.protein_per_100g,
             carbs_per_100g=item.carbs_per_100g,
             fat_per_100g=item.fat_per_100g,
+            food_group=item.food_group,
             source_key=item.source.key,
             estimated=item.source.estimated,
             portions=catalog_portions(item),

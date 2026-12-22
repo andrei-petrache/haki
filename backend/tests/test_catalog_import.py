@@ -381,6 +381,7 @@ def test_a_new_item_is_inserted(
     new = {
         "ref": "999999",
         "name": "Test food",
+        "food_group": "snack",
         "calories_per_100g": 1,
         "protein_per_100g": 0,
         "carbs_per_100g": 0,
