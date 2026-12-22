@@ -67,7 +67,8 @@ export default function SessionSummary({
       <h2 id="session-summary-title" ref={heading} tabIndex={-1}>
         {t('summary.title')}
       </h2>
-      <p className="muted">
+      {/* The records come once the histories load: said when they do */}
+      <p className="muted" role="status">
         {formatShortDay(workout.performed_on)}
         {records > 0 && ` · ${t('summary.records', { count: records })}`}
       </p>
