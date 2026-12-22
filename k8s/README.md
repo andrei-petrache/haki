@@ -449,6 +449,10 @@ k8s/scripts/check-manifests.sh
 git add -A k8s/components/images && git commit -m "Roll staging back to <older>"
 ```
 
+After a rollback, with the pin or by `git revert`, `bump-staging` does not
+bring the newer version back by itself: it bumps again once `backend/` or
+`frontend/` change after the rollback.
+
 The script refuses a SHA that is not older than the current tag, and a start
 while a pin is already active. Before opening that pull request, close the
 bot's open tag pull request, if there is one (see below).
@@ -456,8 +460,9 @@ bot's open tag pull request, if there is one (see below).
 While the pin exists, staging takes no new backend tag: `check-manifests.sh`
 fails on any backend or frontend tag other than `backendTag`, or a migration
 tag other than `migrateTag`, and the `bump-staging` job fails on `main` with
-"A rollback pin is active". Code merged in the meantime stays on `main`; its
-bump is not retried.
+"A rollback pin is active", after every push once code for the images was
+merged. That code stays on `main`; the first push after the pin is lifted
+bumps staging to it, if the lift did not already bring it.
 
 **Lift the pin** in one pull request, once the fix is merged and its images
 are published:
@@ -830,9 +835,10 @@ component may not list images of its own. Staging follows `main`; prod gets
 the tags of the commit it is promoted to.
 
 - **Staging:** a pull request that changes `components/images`. Once it is
-  merged, ArgoCD applies it in wave order, migration included (above). After
-  a push to `main` that changes `backend/` or `frontend/`, the CI job
-  `bump-staging` opens that pull request itself (`scripts/bump-staging-tag.sh`),
+  merged, ArgoCD applies it in wave order, migration included (above). When
+  `backend/` or `frontend/` on `main` differ from the commit staging runs, the
+  CI job `bump-staging` opens that pull request itself
+  (`scripts/plan-staging-bump.sh` decides, `scripts/bump-staging-tag.sh` edits),
   always on the branch `bot/bump-staging`: a newer commit updates the same
   pull request. Andrei merges it, or auto-merge does (below).
 - **Prod, once ArgoCD has taken it over:** only by a promotion (above,

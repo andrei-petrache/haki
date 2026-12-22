@@ -217,6 +217,11 @@ jobs:
       - name: Test prod-guard's fetch retry
         run: scripts/test-guard-fetch.sh
 
+      # Decides, on throwaway repositories, what bump-staging would do: that
+      # job runs only on main, too late to find out
+      - name: Test the staging bump's decision
+        run: scripts/test-plan-staging-bump.sh
+
       # The 46 synthetic cases of scripts/check-automerge.py, which decides
       # which pull requests may merge without a person: standard library
       # only, no network, the runner's own python3
@@ -546,10 +551,12 @@ jobs:
           done
 
   # Opens, or updates, the one pull request that moves staging to the images
-  # just published; Andrei merges it and ArgoCD deploys it. Only for pushes
-  # that change what goes into the images (backend/ or frontend/): the tag
-  # pull request changes only k8s/, so merging it publishes again but never
-  # opens another bump. Not a required check: it never runs on pull requests.
+  # just published; Andrei merges it and ArgoCD deploys it. Only when what
+  # goes into the images (backend/ or frontend/) differs from what staging
+  # runs, whichever push changed it: a run that was replaced or failed is made
+  # up for by the next one. The tag pull request changes only k8s/, so merging
+  # it opens another bump only if more was merged in the meantime. Not a
+  # required check: it never runs on pull requests.
   bump-staging:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: publish
@@ -573,67 +580,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check whether this push changed the images
-        id: changes
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          # main always has a previous commit; all zeros means a new branch
-          if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "::error::Previous commit '$BEFORE' unknown: cannot tell what changed; bump by hand"
-            exit 1
-          fi
-          if git diff --quiet "$BEFORE" HEAD -- backend frontend; then
-            echo "No change in backend/ or frontend/: staging keeps its images"
-            echo "bump=false" >> "$GITHUB_OUTPUT"
-          else
-            git diff --stat "$BEFORE" HEAD -- backend frontend
-            echo "bump=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      # The bump script reads with yq; check-manifests.sh also needs the other two
+      # check-manifests.sh needs all three, the two scripts below only yq
       - name: Install kustomize, kubeconform and yq
-        if: steps.changes.outputs.bump == 'true'
         run: |
           scripts/install-tools.sh "$RUNNER_TEMP/bin" kustomize kubeconform yq
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      # Never move staging back: a newer commit's bump may already be on the
-      # bot's branch, or merged into main. Read fresh, after the queue wait.
-      - name: Check that staging would move forward
-        if: steps.changes.outputs.bump == 'true'
-        id: forward
+      # Read fresh, after the queue wait. Never moves staging back, and does
+      # not undo a rollback; the cases are in scripts/test-plan-staging-bump.sh
+      - name: Compare with what staging runs
+        id: plan
         env:
           SHA: ${{ github.sha }}
-          BRANCH: bot/bump-staging
-        run: |
-          file=k8s/components/images/kustomization.yaml
-          tag_of() {
-            # A bot branch from before the tags moved here has no such file:
-            # no tag, so it never counts as newer (the next push replaces it)
-            git cat-file -e "$1:$file" 2>/dev/null || return 0
-            git show "$1:$file" \
-              | yq '.images[] | select(.name == "ghcr.io/andrei-petrache/haki-backend") | .newTag'
-          }
-          git fetch -q origin main
-          refs=(origin/main)
-          if git fetch -q origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null; then
-            refs+=("origin/$BRANCH")
-          fi
-          for ref in "${refs[@]}"; do
-            tag="$(tag_of "$ref")"
-            if [ "$tag" != "$SHA" ] && git merge-base --is-ancestor "$SHA" "$tag" 2>/dev/null; then
-              echo "$ref already moves staging to ${tag:0:7}, newer than ${SHA:0:7}: no change"
-              echo "forward=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          echo "forward=true" >> "$GITHUB_OUTPUT"
+        run: scripts/plan-staging-bump.sh "$SHA" >> "$GITHUB_OUTPUT"
 
       # A token valid for an hour, for this repository only, with only the
       # two rights the bot needs; revoked when the job ends
       - name: Create the tag bot's token
-        if: steps.forward.outputs.forward == 'true'
+        if: steps.plan.outputs.bump == 'true'
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -645,7 +609,7 @@ jobs:
       # Always the same branch and the same pull request: a newer commit
       # replaces the older bump instead of opening a competing one
       - name: Open or update the staging tag pull request
-        if: steps.forward.outputs.forward == 'true'
+        if: steps.plan.outputs.bump == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}
@@ -656,7 +620,15 @@ jobs:
           # without a commit. It only decides whether new runs arm it; a pull
           # request already armed stays armed (k8s/README.md)
           AUTO_MERGE: ${{ vars.TAG_BOT_AUTO_MERGE }}
+          CARRIED: ${{ steps.plan.outputs.carried }}
         run: |
+          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ "$CARRIED" = true ] && [ -n "$pr" ]; then
+            # Another push to the branch would only restart its checks
+            echo "Pull request #$pr already brings the same images: left as it is"
+            exit 0
+          fi
+
           git switch -C "$BRANCH" origin/main
           old="$(scripts/bump-staging-tag.sh "$SHA")"
           if [ "$old" = "$SHA" ]; then
@@ -690,7 +662,6 @@ jobs:
               echo "Auto-merge is on: it merges by itself once every required check passes."
             fi
           } > body.md
-          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           if [ -n "$pr" ]; then
             gh pr edit "$pr" --title "$title" --body-file body.md
             echo "Updated pull request #$pr"
