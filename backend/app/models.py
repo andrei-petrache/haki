@@ -424,6 +424,8 @@ class CatalogFood(Base):
     # English, the app's first language; name_ro when the data has one
     name: Mapped[str] = mapped_column(String(100))
     name_ro: Mapped[str | None] = mapped_column(String(100), default=None)
+    # app.schemas.FoodGroup, checked by the import; null until it next runs
+    food_group: Mapped[str | None] = mapped_column(String(20), default=None)
     # Both names, lower case, without diacritics (app.catalog_search)
     search_text: Mapped[str] = mapped_column(String(250))
     calories_per_100g: Mapped[float]

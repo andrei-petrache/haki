@@ -218,6 +218,7 @@ can be verified, even when it is slower.
 | Something moves only as an answer to what the user did (#398, #430) | Motion that says "done" helps at the gym; motion for its own sake slows a phone and tires the eye. Off with reduced motion |
 | One lifter on the login page and beside the first steps, on a computer only (#437, #438) | The first page was a small form on a black window; the drawing is code that was there already, loaded apart. On a phone the form needs the room |
 | A drawing that fails to load says so in its place (#428) | React's `lazy` throws, and the whole app went blank without signal in the gym |
+| A catalog food has a group (20 of them), from USDA's own category, with a short list of exceptions by name | For a small drawing beside each food: no photos to license or pay for, and USDA files eggs with dairy and juice with fruit |
 
 ## Bugs caught before they shipped
 

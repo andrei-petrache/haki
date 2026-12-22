@@ -224,6 +224,11 @@ def own_portions(
     return portions
 
 
+def group_of(item: CatalogFood | None) -> str | None:
+    """The group of the catalog food a food was copied from, if any."""
+    return item.food_group if item else None
+
+
 def catalog_portions(item: CatalogFood | None) -> list[PortionResponse]:
     """The portions of the catalog food a food was copied from, if any. Read
     from the catalog, not copied, so a copy made before the catalog had them
@@ -256,6 +261,7 @@ def food_responses(
                     "last_logged": last.get(food.id),
                     "catalog_name": item.name if item else None,
                     "catalog_name_ro": item.name_ro if item else None,
+                    "food_group": group_of(item),
                     "estimated": is_estimated(food, item),
                     "barcode": off_code(food.off_gtin) if food.off_gtin else None,
                     "source": credit_for(food),

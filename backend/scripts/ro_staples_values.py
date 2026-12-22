@@ -33,10 +33,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
+    from scripts.food_groups import ro_group
     from scripts.portions import names, read_usda_portions
     from scripts.ro_staples import RO_STAPLES
 except ModuleNotFoundError:  # run as a script from backend/
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from scripts.food_groups import ro_group
     from scripts.portions import names, read_usda_portions
     from scripts.ro_staples import RO_STAPLES
 
@@ -1275,6 +1277,7 @@ def compute(usda: dict[str, dict]) -> list[dict]:
                 "ref": ref,
                 "name": name,
                 "name_ro": name_ro,
+                "food_group": ro_group(ref),
                 **{field: round(value, 1) for field, value in values.items()},
                 "portions": portions_of(ref, usda),
                 "source_description": description,
