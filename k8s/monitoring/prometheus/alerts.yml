@@ -127,21 +127,26 @@ groups:
   # The machine under the cluster, as far as the kubelet sees it
   - name: haki-node
     rules:
-      # The cluster itself uses more than 70% of the memory WSL has, or its
-      # processes wait on memory for more than 10% of the time. The first
-      # does not count what else runs in WSL or on Windows; the second
-      # feels it, whoever caused it
-      - alert: HakiNodeMemoryLow
+      # The cluster itself uses more than 40% of the memory WSL has: twice
+      # its 20% of 22 December 2026, and more than all the pods' limits
+      # together (36%), so something without a limit grew. Or its processes
+      # wait for memory more than 2% of the time.
+      # This is not "the PC is short of memory": the kubelet sees only the
+      # kind node, and calls free whatever the node does not use itself. That
+      # night other work in WSL used the memory up, and the cluster had
+      # waited less than a second since the boot (k8s/README.md, "What they
+      # do not see")
+      - alert: HakiClusterMemoryHigh
         expr: |
-          max(container_memory_working_set_bytes{id="/"}) / max(machine_memory_bytes) > 0.7
+          max(container_memory_working_set_bytes{id="/"}) / max(machine_memory_bytes) > 0.4
           or
-          max(rate(container_pressure_memory_waiting_seconds_total{id="/"}[5m])) > 0.1
+          max(rate(container_pressure_memory_waiting_seconds_total{id="/"}[5m])) > 0.02
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: The PC is running out of memory
-          description: "For 5 minutes the cluster has used more than 70% of WSL's memory, or has been waiting on memory. Next the kernel kills processes, prod's included. In WSL: free -h, docker stats."
+          summary: The cluster uses far more memory than usual, or waits for it
+          description: "For 5 minutes the cluster has used more than 40% of WSL's memory, twice the usual, or has kept waiting for memory. This does not see what else runs on the PC. In WSL: free -h, docker stats."
 
       # The disk that holds every volume, prod's database and backups
       # included. kind's local-path provisioner neither enforces a volume's

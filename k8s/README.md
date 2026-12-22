@@ -571,7 +571,7 @@ name prod's users or prod's data are `critical`, the rest `warning`:
 | `HakiImagePullFailing` | a container waits on its image for 5 minutes: the tag names an image GHCR does not have |
 | `HakiJobFailed` | the migration or the catalog import failed |
 | `HakiMemoryNearLimit`, `HakiContainerOOMKilled` | a container above 90% of its limit for 15 minutes; a restart after an OOM kill |
-| `HakiNodeMemoryLow` | the cluster uses more than 70% of WSL's memory, or waits on memory more than 10% of the time, for 5 minutes |
+| `HakiClusterMemoryHigh` | the cluster itself uses more than 40% of WSL's memory (twice the usual), or waits for memory more than 2% of the time, for 5 minutes |
 | `HakiNodeDiskFilling` | the disk with every volume is above 120 GB or 85% for 15 minutes |
 | `HakiScrapeTargetDown`, `HakiStagingBackendMetricsMissing` | Prometheus cannot read a target, so the other alerts are blind |
 
@@ -582,8 +582,13 @@ What they do not see:
   under it is what can fill.
 - **Windows.** WSL's disk is a virtual 1 TB on `C:`, which had 131 GB free on
   22 December 2026 with 60 GB used in it, hence the fixed 120 GB. If `C:`
-  fills with something else, nothing here notices. Memory is the same: what
-  runs beside the cluster shows only once the cluster has to wait for it.
+  fills with something else, nothing here notices.
+- **The PC running short of memory.** The kubelet measures only the cluster's
+  own use and counts the rest as free, whatever else runs in WSL or on
+  Windows. On the night of 22 December 2026 other work in WSL used the memory
+  up, and no metric scraped here showed it. When the shortage takes prod down,
+  `HakiProdDown` says so, but nothing warns before. In WSL, `free -h` tells.
+  Seeing it would take one more component, node-exporter.
 - **A publish that fails as a whole:** CI on `main` goes red, the staging bump
   is skipped and staging keeps the previous version, healthy.
 

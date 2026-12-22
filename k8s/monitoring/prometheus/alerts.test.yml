@@ -754,39 +754,38 @@ tests:
               summary: Prod's backup failed (haki-backup-1)
               description: "No backup has succeeded since. kubectl -n haki logs job/haki-backup-1 --all-containers (k8s/README.md, Nightly backups)."
 
-  - name: the cluster at 72% of the memory fires after 5 minutes
+  - name: the cluster at 42% of the memory fires after 5 minutes, at today's 20% it does not
     interval: 30s
     input_series:
       - series: 'container_memory_working_set_bytes{id="/"}'
-        values: "3.2e9x9 11.7e9x30"
+        values: "3.2e9x9 6.8e9x30"
       - series: 'machine_memory_bytes{machine_id="x"}'
         values: "16.3e9x40"
     alert_rule_test:
       - eval_time: 9m
-        alertname: HakiNodeMemoryLow
+        alertname: HakiClusterMemoryHigh
         exp_alerts: []
       - eval_time: 12m
-        alertname: HakiNodeMemoryLow
+        alertname: HakiClusterMemoryHigh
         exp_alerts: &memory-low
           - exp_labels:
               severity: warning
             exp_annotations:
-              summary: The PC is running out of memory
-              description: "For 5 minutes the cluster has used more than 70% of WSL's memory, or has been waiting on memory. Next the kernel kills processes, prod's included. In WSL: free -h, docker stats."
+              summary: The cluster uses far more memory than usual, or waits for it
+              description: "For 5 minutes the cluster has used more than 40% of WSL's memory, twice the usual, or has kept waiting for memory. This does not see what else runs on the PC. In WSL: free -h, docker stats."
 
-  - name: something else in WSL takes the memory and the cluster's processes wait
+  - name: the cluster's processes wait for memory 3% of the time
     interval: 30s
     input_series:
       - series: 'container_memory_working_set_bytes{id="/"}'
         values: "3.2e9x60"
       - series: 'machine_memory_bytes{machine_id="x"}'
         values: "16.3e9x60"
-      # Waiting 20% of the time
       - series: 'container_pressure_memory_waiting_seconds_total{id="/"}'
-        values: "0+6x60"
+        values: "0+0.9x60"
     alert_rule_test:
       - eval_time: 12m
-        alertname: HakiNodeMemoryLow
+        alertname: HakiClusterMemoryHigh
         exp_alerts: *memory-low
 
   - name: the disk today is quiet, tmpfs does not count, and 121 GB fires after 15 minutes
