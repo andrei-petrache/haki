@@ -41,6 +41,7 @@ All in `backend/app/models.py`. Everything except `erasures` and
 | `saved_meals`, `saved_meal_foods`, `saved_meal_quick_items` | `SavedMeal`, `SavedMealFood`, `SavedMealQuickItem` | named meals: which foods, how much, amounts without a food |
 | `saved_meal_logs` | `SavedMealLog` | which entries one logging of a saved meal made, kept so that a request sent twice logs once |
 | `exercises`, `workouts`, `workout_exercises`, `workout_sets` | `Exercise`, `Workout`, `WorkoutExercise`, `WorkoutSet` | training log; `workouts.note` is free text, up to 500 characters |
+| `training_goals`, `training_pauses` | `TrainingGoal`, `TrainingPause` | workouts a week the user aims for, one row per change; the days the goal was paused, never the reason |
 | `programs`, `program_days`, `program_exercises` | `Program`, `ProgramDay`, `ProgramExercise` | training plans |
 
 The `catalog_*` tables are shared and hold no user data.
@@ -72,7 +73,7 @@ The `catalog_*` tables are shared and hold no user data.
 Since #337 the logs hold no search words, days, barcodes or e-mail addresses;
 `scripts/check-log-privacy.sh` checks it in CI. The reset token travels in the
 URL's fragment and is never logged. The Server logs row of the policy drafts
-was written before this: read it against this table before the texts go live.
+follows this table.
 
 Nothing limits logs by time. The node keeps 5 files of 10 MiB per container and
 drops them with the pod. The metrics hold no user data; Prometheus keeps 2 days
@@ -133,10 +134,10 @@ and a table of hashed links.
 | --- | --- | --- | --- | --- |
 | 1 | **The food diary, the calorie target and the goal ask for no consent.** `docs/journal/plan.md` ("Next: a private beta from Andrei's PC") and `decisions.md`:61 treat intake against a goal as health data. The EU Court reads "health data" broadly (C-184/20, C-21/23). The consent also disappears when body weight is off | GDPR 9(1), 9(2)(a) | A second purpose, `food_diary`, in `CURRENT_VERSIONS`, always available, asked in the first setup, required by the writes of foods and entries. Or a lawyer's written view that a plain diary is not health data | Before the beta |
 | 2 | Signup shows no privacy policy and there is no contact address. The right to object must be shown clearly and separately, at the first contact | GDPR 13, 21(4) | Two pages and a link under the signup form, once approved. The policy gives that right its own heading | Before the beta |
-| 3 | `goal_kg_per_week` survives a withdrawal, and a restore (`consent.py`:213, `erasures.py`:146), and can be saved without consent in manual mode (`body.py`:174-179) | GDPR 7(3), 17(1)(b) | Set it to null in both places; refuse a goal without consent | Before body weight goes on |
+| 3 | The weekly goal in kg survived a withdrawal. **Closed by #340:** a withdrawal and a restore clear it, and a goal needs the consent in either mode | GDPR 7(3), 17(1)(b) | None | Done |
 | 4 | No age question at signup; only the body weight consent says 16 | GDPR 8 | One line at signup: "I am 16 or older" | Before the beta |
 | 5 | People can write health details in workout notes and food names | GDPR 9 | One line of help under the note field | Later |
-| 6 | Logs keep IP addresses next to search words, and errors can carry what people typed, with no time limit | GDPR 5(1)(c), 5(1)(e) | Merge `fix/log-privacy`, once it is ready, and check that it also covers Envoy's access log. Then set a number of days | Before the beta |
+| 6 | Logs keep IP addresses with no limit in days. **The rest is closed by #337:** no search words, days, barcodes or e-mail addresses, Envoy's access log included | GDPR 5(1)(c), 5(1)(e) | Set a number of days | Before the beta |
 | 7 | No nightly backup had been seen to work in prod on 22 December 2026; manual dumps have no end date | GDPR 5(1)(e), 32 | See one good run (`kubectl -n haki get cronjob haki-backup`). Andrei deletes dumps over 30 days old, or sets a limit | Before the beta |
 | 8 | `erasures` has no time limit, and `models.py` (class `Erasure`) says "no personal data". An account id with a creation time is probably still personal data, as a pseudonym, while a backup can link it | GDPR 4(5), 5(1)(e) | Delete rows older than the oldest dump that exists, plus a margin (60 days once Gap 7 is closed); correct the comment | Later |
 | 9 | The export leaves out the password change date, the erasure log and the server logs | GDPR 15 | None in code: the policy says so, and Andrei answers by hand | Done by the text |

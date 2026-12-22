@@ -43,12 +43,12 @@ Aceste date mi le dai chiar tu, în afară de estimări, pe care le calculează 
 | --- | --- | --- |
 | **Contul**: adresa de e-mail, parola (doar ca hash, din care parola nu se poate reface), când ai schimbat-o ultima dată, limba, când a fost creat contul | Ca să ai un cont, să te poți autentifica și să nu intre altcineva | Contractul cu tine, adică termenii de utilizare: art. 6 alin. (1) lit. b) |
 | **Alimentația**: alimentele tale și valorile lor nutriționale, favoritele, ce ai mâncat, cât, în ce zi și la ce masă, înregistrările rapide, ținta zilnică de calorii | Ca să-ți țină jurnalul și să-ți calculeze totalurile | Contractul: art. 6 alin. (1) lit. b). Acolo unde acestea sunt date privind sănătatea: consimțământul tău explicit, art. 9 alin. (2) lit. a) |
-| **Antrenamentele**: exerciții, antrenamente, serii, repetări, greutăți ridicate, programe și nota pe care o poți adăuga la un antrenament | Ca să-ți țină jurnalul de antrenament | Contractul: art. 6 alin. (1) lit. b) |
+| **Antrenamentele**: exerciții, antrenamente, serii, repetări, greutăți ridicate, programe, câte antrenamente pe săptămână îți propui, zilele în care ai pus obiectivul pe pauză (niciodată motivul) și nota pe care o poți adăuga la un antrenament | Ca să-ți țină jurnalul de antrenament | Contractul: art. 6 alin. (1) lit. b) |
 | **Greutatea corporală** *(oprită dacă nu ești de acord)*: cântăririle tale, schimbarea în kg pe săptămână pe care o urmărești și estimările săptămânale pe care Haki le face din greutate și din jurnalul alimentar | Ca să-ți arate tendința, să estimeze energia pe care o consumi și să-ți propună o țintă de calorii | Consimțământul tău explicit: art. 6 alin. (1) lit. a) și art. 9 alin. (2) lit. a) |
 | **Dovada consimțământului**: ce text, ce versiune și ce limbă, când l-ai dat, când l-ai retras | Ca să îl pot dovedi | Obligație legală: art. 6 alin. (1) lit. c), cu art. 7 alin. (1) |
 | **Cererile de resetare a parolei**: că ai cerut și când | Ca să limiteze câte se trimit | Contractul: art. 6 alin. (1) lit. b) |
 | **Mesajele pe care mi le trimiți**: adresa ta și ce scrii | Ca să-ți răspund | Interesul meu legitim de a-ți răspunde: art. 6 alin. (1) lit. f). Pentru o cerere despre drepturile tale, obligația mea legală: art. 6 alin. (1) lit. c) |
-| **Jurnalele serverului**: adresa IP, ora, adresa cerută de pe server (poate conține cuvintele căutate, o dată sau un cod de bare scanat), pagina de pe care a venit cererea, rezultatul, tipul de browser. Un raport de eroare poate conține și valori pe care tocmai le-ai introdus | Ca serviciul să meargă în siguranță și ca să găsesc defectele | Interesul meu legitim de a avea un serviciu sigur: art. 6 alin. (1) lit. f) |
+| **Jurnalele serverului**: adresa IP, ora, tipul de pagină sau de acțiune cerută, pagina de pe care a venit cererea, rezultatul, tipul de browser. Cuvintele căutate, zilele la care te uiți și codurile de bare scanate nu se păstrează | Ca serviciul să meargă în siguranță și ca să găsesc defectele | Interesul meu legitim de a avea un serviciu sigur: art. 6 alin. (1) lit. f) |
 | **Copiile de siguranță**: o copie a întregii baze de date | Ca să pot reveni după o defecțiune | Interesul meu legitim de a nu-ți pierde datele și obligația de a le ține în siguranță: art. 6 alin. (1) lit. f) și art. 32. Pentru datele privind sănătatea din ele: consimțământul tău explicit, art. 9 alin. (2) lit. a) |
 | **Jurnalul ștergerilor**: numărul intern al contului, când a fost creat contul, ce s-a șters și când. Fără adresa de e-mail | Ca restaurarea unei copii de siguranță să nu readucă ce ai șters | Interesul meu legitim ca ștergerile să rămână șterse: art. 6 alin. (1) lit. f) |
 
@@ -56,8 +56,7 @@ Aceste date mi le dai chiar tu, în afară de estimări, pe care le calculează 
 > corporală. Nu îl cere înainte de jurnalul alimentar, deci „consimțământul
 > explicit” din rândul Alimentația **nu este încă adevărat** (Gap 1). Greutatea
 > corporală, resetarea parolei și scanarea codurilor de bare sunt oprite astăzi
-> în producție. Șterge rândul dacă funcția rămâne oprită. Rescrie rândul despre
-> jurnalele serverului când schimbarea lor ajunge în producție (Gap 6).
+> în producție. Șterge rândul dacă funcția rămâne oprită.
 
 Legea nu te obligă să-mi dai vreo dată. Fără adresă de e-mail și parolă nu
 există cont. Restul ține de tine: ce nu introduci, Haki nu are.
@@ -71,13 +70,10 @@ Greutatea corporală este o dată privind sănătatea. Haki o păstrează doar d
 ce citești un text scurt și apeși „Sunt de acord”.
 
 Poți retrage acest acord oricând, din Profil, fără motiv și fără parolă. Haki
-șterge atunci imediat cântăririle și estimările, iar ținta ta de calorii revine
-la numărul pe care l-ai pus chiar tu. Ce s-a făcut înainte rămâne legal. Restul
-aplicației merge mai departe. Copiile de siguranță se șterg mai târziu: vezi
-secțiunea 6.
-
-> **Notă de lucru.** Ținta săptămânală în kg nu se șterge astăzi la retragere
-> (Gap 3).
+șterge atunci imediat cântăririle, estimările și ținta săptămânală, iar ținta ta
+de calorii revine la numărul pe care l-ai pus chiar tu. Ce s-a făcut înainte
+rămâne legal. Restul aplicației merge mai departe. Copiile de siguranță se șterg
+mai târziu: vezi secțiunea 6.
 
 **Ținta adaptivă.** Dacă o pornești, o formulă compară ce ai înregistrat cu
 felul în care ți s-a schimbat greutatea, pe aproximativ trei săptămâni, și
