@@ -6,6 +6,7 @@ Each request commits on its own connection, as in production; the fixture
 account is deleted afterwards, and its rows go with it.
 """
 
+import uuid
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Event
@@ -17,7 +18,11 @@ from httpx2 import Response
 from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.body import server_today
+from app.config import settings
+from app.consent import CURRENT_VERSIONS
 from app.db import get_session
+from app.entries import MAX_ENTRIES_PER_MEAL
 from app.main import app
 from app.models import User, WorkoutExercise, WorkoutSet
 from tests.conftest import register_and_login
@@ -50,6 +55,16 @@ class Api:
         return self.client.request(
             method, path, json=body, headers=self.headers | headers
         )
+
+    def food(self, name: str) -> int:
+        body = {
+            "name": name,
+            "calories_per_100g": 100,
+            "protein_per_100g": 1,
+            "carbs_per_100g": 1,
+            "fat_per_100g": 1,
+        }
+        return self("POST", "/foods", body).json()["id"]
 
     def exercise(self, name: str) -> int:
         return self("POST", "/exercises", {"name": name}).json()["id"]
@@ -110,6 +125,19 @@ def program(name: str, *exercise_ids: int) -> dict[str, Any]:
         for id_ in exercise_ids
     ]
     return {"name": name, "days": [{"position": 1, "name": "A", "exercises": planned}]}
+
+
+def quick(meal: str = "lunch") -> dict[str, Any]:
+    return {"name": "Snack", "eaten_on": DAY, "meal_type": meal, "calories": 100}
+
+
+def meal(food_id: int) -> dict[str, Any]:
+    return {"food_id": food_id, "eaten_on": DAY, "meal_type": "lunch", "grams": 100}
+
+
+def entries_in(api: Api, meal_type: str) -> int:
+    listed = api("GET", f"/entries?date={DAY}").json()
+    return sum(entry["meal_type"] == meal_type for entry in listed)
 
 
 # Workouts
@@ -175,7 +203,82 @@ def test_saving_a_workout_while_it_is_deleted(api: Api) -> None:
     assert api("GET", "/workouts").json() == []
 
 
-# Exercises deleted while they are used
+# Meals
+
+
+def test_copies_at_once_never_overfill_a_meal(api: Api) -> None:
+    for _ in range(40):
+        api("POST", "/entries/quick", quick("breakfast"))
+    copy = {"from_day": DAY, "from_meal": "breakfast", "to_day": DAY}
+
+    for target in ("lunch", "dinner", "snack"):
+        body = copy | {"to_meal": target}
+        answers = at_once(*[lambda b=body: api("POST", "/entries/copy", b)] * 8)
+
+        statuses = sorted(answer.status_code for answer in answers)
+        assert statuses == [201] * 2 + [409] * 6
+        assert entries_in(api, target) == 80
+
+
+@pytest.mark.parametrize("keys", ["same key", "other keys"])
+def test_the_last_place_of_a_meal_is_taken_once(api: Api, keys: str) -> None:
+    food_id = api.food("Rice")
+    for _ in range(MAX_ENTRIES_PER_MEAL - 1):
+        api("POST", "/entries/quick", quick())
+
+    for _ in range(ROUNDS):
+        first, second = str(uuid.uuid4()), str(uuid.uuid4())
+        if keys == "same key":
+            second = first
+        answers = at_once(
+            *[
+                lambda key=key: api(
+                    "POST", "/entries", meal(food_id), **{"Idempotency-Key": key}
+                )
+                for key in (first, second)
+            ]
+        )
+
+        # The same request sent twice is one entry, also in the last place
+        expected = [200, 201] if keys == "same key" else [201, 409]
+        assert sorted(answer.status_code for answer in answers) == expected
+        assert entries_in(api, "lunch") == MAX_ENTRIES_PER_MEAL
+        [made] = {a.json()["id"] for a in answers if a.status_code < 300}
+        api("DELETE", f"/entries/{made}")
+
+
+def test_entries_moved_at_once_never_overfill_a_meal(api: Api) -> None:
+    food_id = api.food("Rice")
+    for _ in range(MAX_ENTRIES_PER_MEAL - 1):
+        api("POST", "/entries/quick", quick("dinner"))
+
+    moved = {"grams": 100, "meal_type": "dinner"}
+
+    for _ in range(ROUNDS):
+        ids = [api("POST", "/entries", meal(food_id)).json()["id"] for _ in range(3)]
+        answers = at_once(
+            *[lambda i=i: api("PUT", f"/entries/{i}", moved) for i in ids]
+        )
+
+        assert sorted(answer.status_code for answer in answers) == [200, 409, 409]
+        assert entries_in(api, "dinner") == MAX_ENTRIES_PER_MEAL
+        for id_ in ids:
+            api("DELETE", f"/entries/{id_}")
+
+
+# Foods and exercises deleted while they are used
+
+
+def test_logging_a_food_while_it_is_deleted(api: Api) -> None:
+    foods = [api.food(f"Food {n}") for n in range(ROUNDS)]
+
+    pairs = outcomes(
+        lambda n: lambda: api("POST", "/entries", meal(foods[n])),
+        lambda n: lambda: api("DELETE", f"/foods/{foods[n]}"),
+    )
+
+    # Logged and kept, or deleted and not found
+    assert pairs <= {(201, 409), (404, 204)}
 
 
 @pytest.mark.parametrize(
@@ -204,15 +307,56 @@ def test_using_an_exercise_while_it_is_deleted(api: Api, use: str) -> None:
     assert pairs <= {(201 if created else 200, 409), (404, 204)}
 
 
+@pytest.mark.parametrize("change", ["food", "favourite", "exercise"])
+def test_changing_something_while_it_is_deleted(api: Api, change: str) -> None:
+    make = api.exercise if change == "exercise" else api.food
+    kind = "exercises" if change == "exercise" else "foods"
+    paths = [f"/{kind}/{make(f'Old {n}')}" for n in range(ROUNDS)]
+
+    def changing(n: int) -> Send:
+        if change == "favourite":
+            return lambda: api("PUT", f"{paths[n]}/favourite")
+        body = {
+            "name": f"New {n}",
+            "calories_per_100g": 1,
+            "protein_per_100g": 1,
+            "carbs_per_100g": 1,
+            "fat_per_100g": 1,
+        }
+        return lambda: api("PUT", paths[n], body)
+
+    pairs = outcomes(changing, lambda n: lambda: api("DELETE", paths[n]))
+
+    assert pairs <= {(200, 204), (404, 204)}
+
+
+def test_replacing_a_weigh_in_while_it_is_deleted(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "body_weight_enabled", True)
+    consent = {"version": CURRENT_VERSIONS["health_data"], "locale": "en"}
+    api("PUT", "/auth/me/consents/health_data", consent)
+    path = f"/weights/{server_today()}"
+
+    def replacing(n: int) -> Send:
+        api("PUT", path, {"weight_kg": 80})
+        return lambda: api("PUT", path, {"weight_kg": 81})
+
+    pairs = outcomes(replacing, lambda n: lambda: api("DELETE", path))
+
+    # Replaced then deleted, or deleted then recorded anew
+    assert pairs <= {(200, 204), (201, 204)}
+
+
 # The account deleted meanwhile, from another device
 
 
-@pytest.mark.parametrize("write", ["workout", "saved workout", "program"])
+@pytest.mark.parametrize("write", ["workout", "saved workout", "program", "entry"])
 @pytest.mark.parametrize("round_", range(4))
 def test_writing_while_the_account_is_deleted(
     api: Api, write: str, round_: int
 ) -> None:
-    squat = api.exercise("Squat")
+    squat, rice = api.exercise("Squat"), api.food("Rice")
     saved = api("POST", "/workouts", workout(squat)).json()["id"]
 
     def send(n: int) -> Response:
@@ -220,7 +364,10 @@ def test_writing_while_the_account_is_deleted(
             return api("POST", "/workouts", workout(squat))
         if write == "saved workout":
             return api("PUT", f"/workouts/{saved}", workout(squat))
-        return api("POST", "/programs", program(f"Program {n}", squat))
+        if write == "program":
+            return api("POST", "/programs", program(f"Program {n}", squat))
+        day = f"2026-{n // 28 % 12 + 1:02}-{n % 28 + 1:02}"
+        return api("POST", "/entries", meal(rice) | {"eaten_on": day})
 
     done = Event()
 

@@ -25,6 +25,7 @@ from app.auth import CurrentUser, SessionDep
 from app.config import settings
 from app.consent import has_consent, lock_user, require_consent
 from app.errors import ApiError, ErrorCode
+from app.locks import lock_account
 from app.models import BodyWeight, Food, MealEntry, QuickEntry, TdeeEstimate, User
 from app.schemas import (
     GoalIn,
@@ -118,6 +119,8 @@ def put_weight(
 def delete_weight(
     day: date, current_user: CurrentUser, session: SessionDep
 ) -> Response:
+    # Waits for a put_weight of that day, which holds the user FOR SHARE
+    lock_account(session, current_user)
     row = own_weight(session, current_user, day)
     if row is None:
         raise ApiError(ErrorCode.WEIGHT_NOT_FOUND)
