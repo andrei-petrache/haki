@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, text
 from sqlalchemy.orm import Session
 
-from app import barcode
+from app import barcode, off_products
 from app.config import settings
 from app.models import Food, OffProduct, User
 from tests.conftest import register_and_login
@@ -28,7 +28,7 @@ def test_a_scanned_food_keeps_its_credit_on_postgresql(
     monkeypatch.setattr(barcode, "fetch_off", lambda code: None)
     monkeypatch.setattr(barcode, "not_found", barcode.NotFound())
     unknown = pg_client.post("/foods", json=body, headers=headers)
-    barcode.save(db, barcode.to_row("0" + EAN13, PRODUCT, datetime.now(UTC)))
+    barcode.save(db, off_products.to_row("0" + EAN13, PRODUCT, datetime.now(UTC)))
 
     created = pg_client.post("/foods", json=body, headers=headers)
     # No foreign key: Open Food Facts may drop a product that foods came from
