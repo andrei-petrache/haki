@@ -24,6 +24,7 @@ export const en = {
   'auth.logInTitle': 'Welcome back',
   'auth.email': 'Email',
   'auth.password': 'Password',
+  'auth.passwordHint': 'At least {n} characters.',
   'auth.wait': 'Please wait…',
   'auth.signUp': 'Sign up',
   'auth.logIn': 'Log in',
@@ -34,6 +35,7 @@ export const en = {
 
   'profile.title': 'Welcome aboard!',
   'profile.preferences': 'Preferences',
+  'profile.security': 'Security and your data',
   'profile.email': 'Email',
   'profile.memberSince': 'Member since',
   'profile.crewNumber': 'Crew number',

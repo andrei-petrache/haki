@@ -382,6 +382,56 @@ a {
   }
 }
 
+/* Each column of Profile stacks its plates like the page does */
+.profile-col {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.profile .card > h3.overline {
+  margin: 0;
+}
+
+/* The plate that leads Profile, and the login form: the notch and the
+   light of Today's, its text from the left like every form */
+.profile .card.hero,
+.auth-screen .card.hero {
+  align-items: stretch;
+}
+
+/* No glow behind a form's fields: the notch and the sheen only */
+.auth-screen .card.hero {
+  background: linear-gradient(180deg, var(--sheen), transparent 5rem) var(--surface);
+}
+
+/* A computer: who you are and your target beside the settings */
+@media (min-width: 64rem) {
+  .container:has(> .app-header > .tabs):has(> .profile) {
+    --page-width: 72rem;
+  }
+
+  .profile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+}
+
+/* Log in, sign up and a new password: one narrow column, on a phone the
+   whole width */
+.container.auth-screen {
+  max-width: 28rem;
+}
+
+/* A hint sits under its field, closer to it than to the next one */
+.auth-screen .card.hero > .field-hint {
+  margin-top: -0.4rem;
+  text-align: start;
+}
+
 dl {
   display: grid;
   grid-template-columns: auto 1fr;
