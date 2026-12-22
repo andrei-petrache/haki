@@ -59,8 +59,10 @@ The rules live in [`CLAUDE.md`](../../CLAUDE.md).
 
 ## Where I am
 
-Prod runs `87baa19` (images `32c4837`, PostgreSQL 18.7) since the evening of
-22 December 2026. The way back is `a8e36c6`. Staging follows `main`.
+Prod runs `24ba5a2` (images `95cece7`, PostgreSQL 18.7) since the night of
+22 to 23 December 2026: the new identity, the exercise drawings, progress,
+portions and 1194 catalog foods. The way back is `87baa19` (images
+`32c4837`). Staging follows `main`.
 
 - **In prod:** food and training logging, the catalog with the Romanian
   staples, programs, the week, offline meals, account deletion and export.
