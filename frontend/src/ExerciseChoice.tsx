@@ -3,7 +3,7 @@ import { CATALOG_PAGE_SIZE, describeError, searchCatalogExercises } from './api'
 import type { CatalogExercise, Exercise } from './api'
 import { catalogLanguage, catalogName, searchText } from './catalog'
 import { SEARCH_DELAY_MS, details, takeCatalogExercise } from './catalogExercise'
-import { foldName, matchOwn } from './exerciseSearch'
+import { foldName, matchOwn, sortOutCatalog } from './exerciseSearch'
 import { useI18n } from './i18n/context'
 import { MAX_NAME_LENGTH, NEW_EXERCISE } from './workoutForm'
 
@@ -150,14 +150,15 @@ export default function ExerciseChoice({
   }
 
   const name = chosen ? chosen.name : newName.trim()
-  const mine = searching ? matchOwn(own, q) : []
+  // A catalog exercise they already have shows once, as theirs: also when
+  // their copy has another name than the one the search found
+  const sorted =
+    searching && q !== '' && found?.q === q ? sortOutCatalog(own, found.items, (item) => catalogName(item, locale)) : null
+  const items = sorted ? sorted.others : null
+  const byName = searching ? matchOwn(own, q) : []
+  const mine = [...byName, ...(sorted ? sorted.theirs.filter((item) => !byName.includes(item)) : [])]
   const shownMine = mine.slice(0, OWN_SHOWN)
   const ownFolded = new Set(own.map((item) => foldName(item.name.trim())))
-  // A catalog exercise they already have shows once, as theirs
-  const items =
-    searching && q !== '' && found?.q === q
-      ? found.items.filter((item) => !ownFolded.has(foldName(catalogName(item, locale).trim())))
-      : null
   const inCatalog = found?.q === q && found.items.some((item) => foldName(catalogName(item, locale)) === foldName(q))
   const canCreate = q !== '' && !ownFolded.has(foldName(q)) && !inCatalog
   const failed = searchError?.q === q ? searchError.text : null
