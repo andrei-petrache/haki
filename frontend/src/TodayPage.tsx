@@ -22,7 +22,7 @@ import FoodLogger from './FoodLogger'
 import NextProgramDay from './NextProgramDay'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour } from './logging'
 import DayChoice from './DayChoice'
-import { dismissRefused, flushOutbox, loadOutbox, loadRefused, logOrQueue, newKey } from './outbox'
+import { REFUSED_KEY, dismissRefused, flushOutbox, loadOutbox, loadRefused, logOrQueue, newKey } from './outbox'
 import { renewWhenDue } from './renewal'
 import { tokenSubject } from './session'
 import type { OutboxItem, Refused } from './outbox'
@@ -583,6 +583,27 @@ export default function TodayPage({
   const [refused, setRefused] = useState<Refused[]>(() =>
     loadRefused(localStorage).filter((r) => r.item.owner === userId),
   )
+  const refusedRef = useRef<HTMLDivElement>(null)
+  // After a dismiss: the key whose button takes focus, or null for the list
+  const focusAfterDismiss = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    const target = focusAfterDismiss.current
+    if (target === undefined) return
+    focusAfterDismiss.current = undefined
+    const list = refusedRef.current
+    const button = target === null ? null : list?.querySelector<HTMLButtonElement>(`li[data-key="${target}"] button`)
+    ;(button ?? list)?.focus()
+  }, [refused])
+  // Another tab may refuse or dismiss one: show the same list here
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === REFUSED_KEY || event.key === null) {
+        setRefused(loadRefused(localStorage).filter((r) => r.item.owner === userId))
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [userId])
   const refreshPending = useCallback(() => {
     setPending(loadOutbox(localStorage).filter((i) => i.owner === userId))
     setRefused(loadRefused(localStorage).filter((r) => r.item.owner === userId))
@@ -808,26 +829,32 @@ export default function TodayPage({
       })()}
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error">{error}</p>}
-      {refused.length > 0 && (
-        <ul className="refused" role="alert">
-          {refused.map((r) => (
-            <li key={r.item.key} className="error">
-              {t('offline.refused', { name: r.item.name, message: r.message })}{' '}
-              <button
-                type="button"
-                className="link"
-                aria-label={t('offline.dismissNamed', { name: r.item.name })}
-                onClick={() => {
-                  dismissRefused(localStorage, r.item.key)
-                  refreshPending()
-                }}
-              >
-                {t('offline.dismiss')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Always there, so a refusal that arrives is announced once, politely */}
+      <div role="status" className="refused" ref={refusedRef} tabIndex={-1}>
+        {refused.length > 0 && (
+          <ul>
+            {refused.map((r, index) => (
+              <li key={r.item.key} data-key={r.item.key} className="error">
+                {t('offline.refused', { name: r.item.name, message: r.message })}{' '}
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={t('offline.dismissNamed', { name: r.item.name })}
+                  onClick={() => {
+                    dismissRefused(localStorage, r.item.key)
+                    refreshPending()
+                    // The button goes: focus to the next one's, or to the list
+                    const next = refused[index + 1] ?? refused[index - 1]
+                    focusAfterDismiss.current = next ? next.item.key : null
+                  }}
+                >
+                  {t('offline.dismiss')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {!current && !error && <p className="muted">{t('app.loading')}</p>}
 
       {current && (
