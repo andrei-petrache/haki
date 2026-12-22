@@ -26,7 +26,8 @@ export default function Toast({
   onDone: () => void
 }) {
   const { t } = useI18n()
-  const [busy, setBusy] = useState(false)
+  // The message whose Undo is running: a newer one's Undo stays usable
+  const [busyId, setBusyId] = useState<number | null>(null)
   // The message showing now: a slow Undo ends this one, not a newer one
   const shown = useRef<number | null>(null)
   useEffect(() => {
@@ -48,14 +49,14 @@ export default function Toast({
         <button
           type="button"
           className="link"
-          disabled={busy}
+          disabled={busyId === message.id}
           onClick={() => {
             const id = message.id
-            setBusy(true)
+            setBusyId(id)
             message
               .undo?.()
               .finally(() => {
-                setBusy(false)
+                setBusyId((current) => (current === id ? null : current))
                 if (shown.current === id) onDone()
               })
           }}

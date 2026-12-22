@@ -5,7 +5,7 @@
  * Lunch is the meal open whatever the hour the tests run.
  */
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Page, Request } from '@playwright/test'
 import { api, signUp } from './helpers'
 
 function localDay(date: Date): string {
@@ -124,6 +124,48 @@ test('Today: an answer lost after the meal was logged, a tap again: logged once'
   await page.close()
 })
 
+test('Today: an answer lost, then the day seen again: the next tap is a second helping', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
+  await signUp(page)
+  await page.clock.setFixedTime(lunchtime)
+  const foodId = await lunch(page)
+  expect(
+    (
+      await api(page, 'POST', '/saved-meals', {
+        name: 'Oats again',
+        foods: [{ food_id: foodId, grams: 50 }],
+        quick_items: [{ name: 'Biscuits', calories: 120, protein: 0, carbs: 0, fat: 0 }],
+      })
+    ).status,
+  ).toBe(201)
+  await page.reload()
+  let lost = false
+  await page.route('**/api/saved-meals/*/log', async (route) => {
+    if (lost) return route.continue()
+    lost = true
+    await route.fetch()
+    await route.abort('failed')
+  })
+
+  const chip = page.getByRole('button', { name: /^Oats again / })
+  await chip.click()
+  await expect(page.getByText('Cannot reach the server', { exact: false })).toBeVisible()
+  await expect.poll(() => entryCount(page)).toBe(4)
+  // Another food logged: the day loads again and shows the meal's entries
+  const dayRead = page.waitForResponse(
+    (response) => response.url().includes('/api/entries?date=') && response.request().method() === 'GET' && response.ok(),
+  )
+  await page.getByRole('button', { name: /^Log Oats, / }).click()
+  await dayRead
+  await expect.poll(() => entryCount(page)).toBe(5)
+  // A tap now is on purpose: a second helping, not the lost request again
+  await chip.click()
+
+  await expect(page.locator('.toast')).toContainText('Added “Oats again” to Lunch: 2 items.')
+  await expect.poll(() => entryCount(page)).toBe(7)
+  await page.close()
+})
+
 test('Foods: rename, take an item out and delete a saved meal, each with Undo (RO)', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'ro-RO', viewport: { width: 390, height: 844 } })
   const page = await context.newPage()
@@ -141,11 +183,17 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   const id = (created.body as { id: number }).id
   const saved = async () =>
     (await api(page, 'GET', `/saved-meals/${id}`)).body as { name: string; items: { food_name: string }[] }
-  // The list reads slowly: a change must not wait for it, nor be undone by it
+  // While `hold` is set, a list read takes the list as it is at once and
+  // answers only on release: an old list arriving after a change
+  let hold: Promise<void> | null = null
+  let release = () => {}
   await page.route('**/api/saved-meals', async (route) => {
-    if (route.request().method() === 'GET') await new Promise((done) => setTimeout(done, 1500))
-    await route.continue()
+    if (route.request().method() !== 'GET' || hold === null) return route.continue()
+    const response = await route.fetch()
+    await hold
+    await route.fulfill({ response })
   })
+  const isRead = (request: Request) => request.method() === 'GET' && request.url().endsWith('/api/saved-meals')
 
   await page.getByRole('navigation').getByRole('button', { name: 'Alimente', exact: true }).click()
   const card = page.getByRole('region', { name: 'Mese salvate' })
@@ -162,10 +210,22 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   await toast.getByRole('button', { name: 'Anulează' }).click()
   await expect.poll(async () => (await saved()).name).toBe('Prânz')
 
-  // Two items out, one after the other: the second does not bring the first back
+  // Two items out, one after the other: the second does not bring the first
+  // back, even when a list read (after a star) answers late with the old meal
   await row('Prânz', '3 alimente').click()
+  hold = new Promise((done) => {
+    release = done
+  })
+  const late = page.waitForRequest(isRead)
+  await page.getByRole('button', { name: 'Favorit: Oats', exact: true }).click()
+  const lateRead = await late
   await card.getByRole('button', { name: 'Scoate Biscuiți din Prânz' }).click()
   await expect(toast).toContainText('Am scos Biscuiți din „Prânz”.')
+  const again = page.waitForRequest((request) => isRead(request) && request !== lateRead)
+  hold = null
+  release()
+  // The old answer is not shown: the list is read again
+  await again
   await expect(row('Prânz', '2 alimente')).toBeFocused()
   await card.getByRole('button', { name: 'Scoate Ceai din Prânz' }).click()
   await expect(toast).toContainText('Am scos Ceai din „Prânz”.')
