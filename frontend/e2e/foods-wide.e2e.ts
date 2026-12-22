@@ -110,6 +110,82 @@ test('New food and the catalog open in the same place, one at a time', async () 
   await page.screenshot({ path: `${SHOTS}/94-foods-desktop-catalog.png` })
 })
 
+test('what was typed stays: another food and back, and across the width', async () => {
+  const name = () => detail().getByLabel('Name', { exact: true })
+  await row('Rye bread').locator('button.food-open').click()
+  await name().fill('Rye bread, dark')
+  await row(LONG).locator('button.food-open').click()
+  await expect(name()).toHaveValue(LONG)
+  await row('Rye bread').locator('button.food-open').click()
+  await expect(name()).toHaveValue('Rye bread, dark')
+  await detail().getByLabel('Portion', { exact: true }).fill('slice')
+  await detail().getByLabel('Grams').fill('30')
+
+  // A tablet turned, a window made narrow: the same food, open in the list
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(detail()).toHaveCount(0)
+  const inline = page.locator('.food-list li.food-editing')
+  await expect(inline.getByLabel('Name', { exact: true })).toHaveValue('Rye bread, dark')
+  await expect(inline.getByLabel('Portion', { exact: true })).toHaveValue('slice')
+  await expect(inline.getByLabel('Grams')).toHaveValue('30')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(name()).toHaveValue('Rye bread, dark')
+
+  // Cancel lets it go
+  await detail().getByRole('button', { name: 'Cancel' }).first().click()
+  await row('Rye bread').locator('button.food-open').click()
+  await expect(name()).toHaveValue('Rye bread')
+})
+
+test('New food: focus on its name, typed text across the width, back on its button', async () => {
+  const card = page.locator('.foods-card')
+  const button = card.getByRole('button', { name: '+ New food' })
+  await button.click()
+  const name = detail().getByLabel('Name', { exact: true })
+  await expect(name).toBeFocused()
+  await name.fill('Kefir')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(card.locator('.panel').getByLabel('Name', { exact: true })).toHaveValue('Kefir')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(name).toHaveValue('Kefir')
+  await detail().getByRole('button', { name: 'Cancel' }).click()
+  await expect(button).toBeFocused()
+
+  // The catalog's search too
+  await card.getByRole('button', { name: 'From the catalog' }).click()
+  await detail().getByLabel('Search the catalog').fill('feta')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(card.getByLabel('Search the catalog')).toHaveValue('feta')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(detail().getByLabel('Search the catalog')).toHaveValue('feta')
+})
+
+test('closing a food the filter hides puts focus on the filter', async () => {
+  const filter = page.getByPlaceholder('Filter your foods')
+  await row('Rye bread').locator('button.food-open').click()
+  await filter.fill('yog')
+  await expect(row('Rye bread')).toHaveCount(0)
+  await detail().getByRole('button', { name: 'Cancel' }).first().click()
+  await expect(filter).toBeFocused()
+  // Later typing stays in the filter
+  await filter.fill('')
+  await expect(filter).toBeFocused()
+})
+
+test('a slow save of one food does not close the next one opened', async () => {
+  await page.route('**/api/foods/*', async (route) => {
+    if (route.request().method() === 'PUT') await new Promise((done) => setTimeout(done, 1500))
+    await route.continue()
+  })
+  await row('Rye bread').locator('button.food-open').click()
+  await detail().getByLabel('Calories (kcal)').fill('245')
+  await detail().getByRole('button', { name: 'Save' }).click()
+  await row(LONG).locator('button.food-open').click()
+  await expect(row('Rye bread')).toContainText('245')
+  await expect(detail().getByLabel('Name', { exact: true })).toHaveValue(LONG)
+  await page.unroute('**/api/foods/*')
+})
+
 test('a 320 px phone in Romanian: one column, nothing sideways', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'ro-RO', viewport: { width: 320, height: 700 } })
   const ro = await context.newPage()

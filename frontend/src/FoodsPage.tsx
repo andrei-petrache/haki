@@ -12,6 +12,7 @@ import {
 import type { Food, FoodInput } from './api'
 import CatalogFoodPicker from './CatalogFoodPicker'
 import FoodPortions from './FoodPortions'
+import type { PortionsDraft } from './FoodPortions'
 import { formatDecimal } from './format'
 import { displayName, matchesFilter } from './logging'
 import { useI18n } from './i18n/context'
@@ -67,6 +68,9 @@ function FoodForm({
   onCancel,
   onDelete,
   inDiary = false,
+  draft,
+  onDraft,
+  focusName = false,
 }: {
   initial?: FoodInput
   submitLabel: string
@@ -74,14 +78,20 @@ function FoodForm({
   onCancel?: () => void
   onDelete?: () => void
   inDiary?: boolean
+  // What was typed before this form last went (kept by the page)
+  draft?: FoodFields
+  onDraft?: (fields: FoodFields) => void
+  focusName?: boolean
 }) {
   const { t } = useI18n()
-  const [fields, setFields] = useState(() => toFields(initial))
+  const [fields, setFields] = useState(() => draft ?? toFields(initial))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   function setField(key: keyof FoodInput, value: string) {
-    setFields((current) => ({ ...current, [key]: value }))
+    const next = { ...fields, [key]: value }
+    setFields(next)
+    onDraft?.(next)
   }
 
   async function handleSubmit() {
@@ -109,6 +119,8 @@ function FoodForm({
         <input
           value={fields.name}
           onChange={(event) => setField('name', event.target.value)}
+          // Opened with "+ New food" beside the list: straight to typing
+          autoFocus={focusName}
           required
           maxLength={100}
         />
@@ -178,6 +190,20 @@ export default function FoodsPage({ token }: { token: string }) {
   const detailRef = useRef<HTMLHeadingElement>(null)
   const rowRefs = useRef(new Map<number, HTMLButtonElement>())
   const focusRow = useRef<number | null>(null)
+  const focusNew = useRef(false)
+  const filterRef = useRef<HTMLInputElement>(null)
+  const newRef = useRef<HTMLButtonElement>(null)
+  // What is open now, for a save that ends after another food was opened
+  const open = useRef<{ id: number | null; panel: Panel }>({ id: null, panel: null })
+  useEffect(() => {
+    open.current = { id: editingId, panel }
+  }, [editingId, panel])
+  // What was typed and not saved: a form that goes (the window crosses the
+  // width where the list and the food sit side by side, another food is
+  // opened) comes back as it was. Keyed by the food's id, or 'new'.
+  const [drafts, setDrafts] = useState<Record<string, FoodFields>>({})
+  const [portionDrafts, setPortionDrafts] = useState<Record<number, PortionsDraft>>({})
+  const [catalogText, setCatalogText] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -229,21 +255,56 @@ export default function FoodsPage({ token }: { token: string }) {
     void commitDelete()
   }, [commitDelete])
 
-  // A successful change makes an older list error (e.g. a failed delete) stale
+  function saveDraft(key: string, fields: FoodFields) {
+    setDrafts((current) => ({ ...current, [key]: fields }))
+  }
+
+  function dropDraft(key: string) {
+    setDrafts((current) => {
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
+
+  // A successful change makes an older list error (e.g. a failed delete)
+  // stale. One that ends after its form went (another food opened) neither
+  // closes what is open now nor loses its error: that shows over the list.
   async function handleCreate(food: FoodInput) {
-    const created = await createFood(token, food)
+    let created: Food
+    try {
+      created = await createFood(token, food)
+    } catch (err) {
+      if (open.current.panel === 'new') throw err
+      setError(`${food.name}: ${describeError(err)}`)
+      return
+    }
     setError(null)
-    setPanel(null)
+    dropDraft('new')
+    if (open.current.panel === 'new') closeNew()
     toastSeq.current += 1
     setToast({ id: toastSeq.current, text: t('foods.added', { name: created.name }) })
     reload()
   }
 
-  async function handleUpdate(id: number, food: FoodInput) {
-    await updateFood(token, id, food)
+  async function handleUpdate(food: Food, input: FoodInput) {
+    try {
+      await updateFood(token, food.id, input)
+    } catch (err) {
+      if (open.current.id === food.id) throw err
+      setError(`${displayName(food, locale)}: ${describeError(err)}`)
+      return
+    }
     setError(null)
-    closeFood(id)
+    dropDraft(`food-${food.id}`)
+    if (open.current.id === food.id) closeFood(food.id)
     reload()
+  }
+
+  /** Close "New food"; focus goes back to its button. */
+  function closeNew() {
+    setPanel((current) => (current === 'new' ? null : current))
+    focusNew.current = true
   }
 
   /** Open a food to change it; beside the list, focus goes to it. */
@@ -257,7 +318,7 @@ export default function FoodsPage({ token }: { token: string }) {
 
   /** Close it; focus goes back to its row. */
   function closeFood(id: number) {
-    setEditingId(null)
+    setEditingId((current) => (current === id ? null : current))
     focusRow.current = id
   }
 
@@ -295,14 +356,19 @@ export default function FoodsPage({ token }: { token: string }) {
     if (wide) setEditingId(null)
   }
 
-  // Back on the row that was open, once the list shows it again
+  // Once, right after a close: back on the row that was open or, if the
+  // filter hides it, on the filter; back on "+ New food" after it closes
   useEffect(() => {
     const id = focusRow.current
-    if (id === null) return
-    const row = rowRefs.current.get(id)
-    if (row) {
+    if (id !== null) {
       focusRow.current = null
-      row.focus()
+      const row = rowRefs.current.get(id)
+      if (row) row.focus()
+      else filterRef.current?.focus()
+    }
+    if (focusNew.current) {
+      focusNew.current = false
+      newRef.current?.focus()
     }
   })
 
@@ -317,22 +383,46 @@ export default function FoodsPage({ token }: { token: string }) {
           key={food.id}
           initial={food}
           submitLabel={t('common.save')}
-          onSubmit={(input) => handleUpdate(food.id, input)}
-          onCancel={() => closeFood(food.id)}
+          onSubmit={(input) => handleUpdate(food, input)}
+          onCancel={() => {
+            dropDraft(`food-${food.id}`)
+            closeFood(food.id)
+          }}
           onDelete={() => handleDelete(food)}
           inDiary={Boolean(food.last_logged)}
+          draft={drafts[`food-${food.id}`]}
+          onDraft={(fields) => saveDraft(`food-${food.id}`, fields)}
         />
         {/* Named amounts, to log "2 slices" on Today */}
-        <FoodPortions key={`portions-${food.id}`} token={token} food={food} onChanged={reload} />
+        <FoodPortions
+          key={`portions-${food.id}`}
+          token={token}
+          food={food}
+          onChanged={reload}
+          draft={portionDrafts[food.id]}
+          onDraft={(draft) => setPortionDrafts((current) => ({ ...current, [food.id]: draft }))}
+        />
       </>
     )
   }
 
   const newFood = (
-    <FoodForm submitLabel={t('foods.add')} onSubmit={handleCreate} onCancel={() => setPanel(null)} />
+    <FoodForm
+      submitLabel={t('foods.add')}
+      onSubmit={handleCreate}
+      onCancel={() => {
+        dropDraft('new')
+        closeNew()
+      }}
+      draft={drafts.new}
+      onDraft={(fields) => saveDraft('new', fields)}
+      focusName={wide}
+    />
   )
   // The fastest way in: a food from the catalog, as the user's own copy
-  const catalogPicker = <CatalogFoodPicker token={token} onAdded={reload} embedded />
+  const catalogPicker = (
+    <CatalogFoodPicker token={token} onAdded={reload} embedded initialText={catalogText} onText={setCatalogText} />
+  )
 
   return (
     <div className={wide ? 'page foods-layout' : 'page'}>
@@ -346,6 +436,7 @@ export default function FoodsPage({ token }: { token: string }) {
           <label className="search-field">
             <span className="visually-hidden">{t('foods.filter')}</span>
             <input
+              ref={filterRef}
               type="search"
               value={filter}
               placeholder={t('foods.filter')}
@@ -355,6 +446,7 @@ export default function FoodsPage({ token }: { token: string }) {
         )}
         <div className="actions">
           <button
+            ref={newRef}
             type="button"
             className="secondary"
             aria-expanded={panel === 'new'}
