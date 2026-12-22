@@ -14,15 +14,21 @@ from pydantic import (
     model_validator,
 )
 
+# Every text a client sends is one of these, never a bare str: PostgreSQL
+# cannot store a NUL character, so it answers 422 here instead of failing
+# there. Input only: a response never re-checks a stored text.
+PlainText = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
 FoodName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    PlainText, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
 ]
 ExerciseName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    PlainText, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
 ]
-WorkoutNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+WorkoutNote = Annotated[
+    PlainText, StringConstraints(strip_whitespace=True, max_length=500)
+]
 ProgramName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    PlainText, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
 ]
 # Must match MEAL_TYPES in app/models.py
 MealType = Literal["breakfast", "lunch", "dinner", "snack"]
@@ -36,6 +42,8 @@ IdPath = Annotated[int, Path(ge=1, le=MAX_DB_ID)]  # in URL paths
 PASSWORD_MAX_LENGTH = 128
 
 
+# Passwords are hashed, never stored, so any character may be in one: a rule
+# here would lock out an account whose password already breaks it
 NewPassword = Annotated[str, Field(min_length=8, max_length=PASSWORD_MAX_LENGTH)]
 # Any length up to the cap: an old password may predate today's rules
 CurrentPassword = Annotated[str, Field(max_length=PASSWORD_MAX_LENGTH)]
@@ -62,7 +70,7 @@ class PasswordResetIn(BaseModel):
 
 class PasswordResetConfirmIn(BaseModel):
     # A JWT from the reset link: a few hundred characters
-    token: str = Field(min_length=1, max_length=2000)
+    token: PlainText = Field(min_length=1, max_length=2000)
     new_password: NewPassword
 
 
@@ -72,7 +80,7 @@ class AcceptedResponse(BaseModel):
 
 class EmailVerificationConfirmIn(BaseModel):
     # 32 random bytes, base64url: 43 characters
-    token: str = Field(min_length=1, max_length=200)
+    token: PlainText = Field(min_length=1, max_length=200)
 
 
 class EmailVerificationResponse(BaseModel):
@@ -211,7 +219,7 @@ class FoodIn(BaseModel):
     # On an update, null removes it ("this is not that product"); left out,
     # the food keeps the one it has: a client that does not know the field
     # must not lose the credit (app.foods.gtin_to_keep)
-    barcode: str | None = None
+    barcode: PlainText | None = None
 
 
 # Response models repeat the fields with plain types instead of inheriting
@@ -590,7 +598,7 @@ class MealEntryUpdateIn(BaseModel):
 
 
 QuickName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    PlainText, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
 ]
 # Grams of one macronutrient in one quick entry
 QuickMacro = Annotated[float, Field(ge=0, le=500)]

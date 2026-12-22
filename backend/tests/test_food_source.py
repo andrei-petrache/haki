@@ -350,7 +350,7 @@ def test_with_the_flag_off_a_new_barcode_is_an_unknown_field(
     ]
 
     # The same answer whether or not somebody scanned the product
-    for answer, code in zip(answers, (EAN13, UNKNOWN), strict=True):
+    for answer in answers:
         assert answer.status_code == 422
         assert answer.json() == {
             "detail": [
@@ -358,7 +358,6 @@ def test_with_the_flag_off_a_new_barcode_is_an_unknown_field(
                     "type": "extra_forbidden",
                     "loc": ["body", "barcode"],
                     "msg": "Extra inputs are not permitted",
-                    "input": code,
                 }
             ],
             "code": "validation_error",

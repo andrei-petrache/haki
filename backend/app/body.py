@@ -138,6 +138,10 @@ def list_weights(
     Deleting one (DELETE) needs no consent: erasing is always allowed."""
     require_consent(session, current_user, write=False)
     end = end or server_today() + timedelta(days=1)
+    # No weigh-in is older; also keeps the days subtracted below from passing
+    # the first day a date can be
+    if end < EARLIEST_DAY:
+        raise ApiError(ErrorCode.DATE_OUT_OF_RANGE)
     start = start or end - timedelta(days=DEFAULT_RANGE_DAYS - 1)
     if not timedelta(0) <= end - start < timedelta(days=MAX_RANGE_DAYS):
         raise ApiError(ErrorCode.DATE_OUT_OF_RANGE)
