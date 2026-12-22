@@ -479,7 +479,8 @@ jobs:
   # Publishes the exact images built, scanned and smoke-tested above, without
   # rebuilding them: only on pushes to main, and only after every other job
   # passed. Tags: the full commit SHA (immutable, what a deployment pins) and
-  # "main" (moves to the newest commit on main). Never "latest".
+  # "main" (only from the newest commit on main, so that re-running an old run
+  # does not move it back). Never "latest".
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [backend, frontend, integration, manifests, docker, smoke]
@@ -539,8 +540,17 @@ jobs:
 
           echo "| Image | Digest |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          # Read once, so both images get the same answer. Without one, "main"
+          # stays where it is: only the SHA tags are deployed
+          tags=("$SHA")
+          newest="$(git ls-remote origin refs/heads/main | cut -f1)" || newest=""
+          if [ "$newest" = "$SHA" ]; then
+            tags+=(main)
+          else
+            echo "::notice::main is at ${newest:-an unknown commit}, not $SHA: the main tag is not moved"
+          fi
           for name in haki-backend haki-frontend; do
-            for tag in "$SHA" main; do
+            for tag in "${tags[@]}"; do
               docker tag "$name:ci" "$REGISTRY/$name:$tag"
               # Not --quiet: a refused push must show which image, tag and
               # layer GHCR refused (3666079's frontend push said only
