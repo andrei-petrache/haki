@@ -47,21 +47,21 @@ test('on a phone: five tabs in a bar at the bottom, Log out in Profile', async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   // The header has no Log out on a phone; Profile has it
-  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(0)
   await tabs().nth(4).click()
-  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(1)
   // Profile in cards: Log out with the account at the top, deleting the
   // account last and apart; the language's choice shows whole
   const cards = page.locator('.profile > section')
-  await expect(cards.first().getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(cards.first().getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
   await expect(cards.last()).toHaveClass(/danger-zone/)
   const language = page.getByLabel('Language')
   expect(await language.evaluate((select: HTMLSelectElement) => select.scrollWidth <= select.clientWidth + 1)).toBe(true)
   await page.screenshot({ path: `${SHOTS}/28-bottom-nav-phone.png`, fullPage: true })
 
   // The last content is not hidden under the bar
-  await page.getByRole('button', { name: 'Log out' }).scrollIntoViewIfNeeded()
-  const logout = await page.getByRole('button', { name: 'Log out' }).boundingBox()
+  await page.getByRole('button', { name: 'Log out', exact: true }).scrollIntoViewIfNeeded()
+  const logout = await page.getByRole('button', { name: 'Log out', exact: true }).boundingBox()
   const bar = await page.getByRole('navigation').boundingBox()
   expect(logout!.y + logout!.height).toBeLessThanOrEqual(bar!.y)
 })
@@ -70,8 +70,8 @@ test('on a desktop: tabs at the top, Log out in the header', async () => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const box = await tabs().first().boundingBox()
   expect(box!.y).toBeLessThan(120)
-  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(1)
-  await expect(page.locator('header').getByRole('button', { name: 'Log out' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(1)
+  await expect(page.locator('header').getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
 })
 
