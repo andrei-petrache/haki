@@ -12,8 +12,7 @@ export const SHOTS = `${process.env.E2E_OUT ?? '/tmp/haki-e2e'}/screenshots`
 
 /**
  * A POST to sign-up or login, waiting out Nginx's rate limit (5 a minute
- * per address, then one every 12 s) instead of failing: with several files,
- * each signing up its own account, a run can hit it.
+ * per address, then one every 12 s) instead of failing.
  */
 async function postAuth(page: Page, path: string, data: unknown) {
   for (let attempt = 0; ; attempt++) {
@@ -27,10 +26,16 @@ async function postAuth(page: Page, path: string, data: unknown) {
  * A new account, logged in. Through the API, not the form (language.e2e.ts
  * signs up through the form); one per file, the files run one after another.
  * Returns the credentials, for a file that needs them again.
+ *
+ * The page's context gets a client address of its own, so Nginx's budget
+ * starts full for every account; the stack trusts the header
+ * (compose.e2e.yaml). Contexts without signUp share the container's address.
  */
 export async function signUp(page: Page): Promise<{ email: string; password: string }> {
   const email = `e2e-${Date.now()}-${randomBytes(3).toString('hex')}@example.com`
   const password = randomBytes(16).toString('hex')
+  const address = `10.${[...randomBytes(3)].join('.')}`
+  await page.context().setExtraHTTPHeaders({ 'X-Forwarded-For': address })
   await page.goto('/')
   expect((await postAuth(page, '/auth/signup', { email, password })).status()).toBe(201)
   const login = await postAuth(page, '/auth/login', { email, password })
