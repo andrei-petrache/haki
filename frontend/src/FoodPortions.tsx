@@ -9,6 +9,17 @@ import { portionLabel } from './portions'
 /** The API's limits on a portion of the user's own. */
 const MAX_NAME = 50
 
+/** What a portion form holds while it is typed in. */
+export type PortionFields = { name: string; grams: string }
+
+/**
+ * Kept by the page, so a form that goes (the window crosses the width where
+ * the list and the food sit side by side, another food is opened) comes
+ * back as it was left: which portion was being changed and what was typed.
+ * The new portion's form is 'new', a portion's own its id.
+ */
+export type PortionsDraft = { editingId: number | null; forms: Record<string, PortionFields> }
+
 /**
  * Name an amount, check its grams, and save it: the form for a new
  * portion and for changing one. The API's error (a name taken, 20 already)
@@ -19,15 +30,20 @@ function PortionForm({
   submitLabel,
   onSubmit,
   onCancel,
+  draft,
+  onDraft,
 }: {
   initial?: Portion
   submitLabel: string
   onSubmit: (portion: PortionInput) => Promise<void>
   onCancel?: () => void
+  draft?: PortionFields
+  // Each change, and null once it is saved
+  onDraft?: (fields: PortionFields | null) => void
 }) {
   const { t } = useI18n()
-  const [name, setName] = useState(initial?.name ?? '')
-  const [grams, setGrams] = useState(initial ? String(initial.grams) : '')
+  const [name, setName] = useState(draft?.name ?? initial?.name ?? '')
+  const [grams, setGrams] = useState(draft?.grams ?? (initial ? String(initial.grams) : ''))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -36,6 +52,7 @@ function PortionForm({
     setBusy(true)
     try {
       await onSubmit({ name: name.trim(), grams: Number(grams) })
+      onDraft?.(null)
       if (!initial) {
         setName('')
         setGrams('')
@@ -61,7 +78,10 @@ function PortionForm({
           <input
             value={name}
             placeholder={t('portions.namePlaceholder')}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value)
+              onDraft?.({ name: event.target.value, grams })
+            }}
             required
             maxLength={MAX_NAME}
           />
@@ -76,7 +96,10 @@ function PortionForm({
             step="any"
             required
             value={grams}
-            onChange={(event) => setGrams(event.target.value)}
+            onChange={(event) => {
+              setGrams(event.target.value)
+              onDraft?.({ name, grams: event.target.value })
+            }}
           />
         </label>
       </fieldset>
@@ -100,9 +123,21 @@ function PortionForm({
  * changed and deleted; the catalog's are listed as they are. Entries keep
  * their grams and the name they were counted in, whatever changes here.
  */
-export default function FoodPortions({ token, food, onChanged }: { token: string; food: Food; onChanged: () => void }) {
+export default function FoodPortions({
+  token,
+  food,
+  onChanged,
+  draft,
+  onDraft,
+}: {
+  token: string
+  food: Food
+  onChanged: () => void
+  draft?: PortionsDraft
+  onDraft?: (draft: PortionsDraft) => void
+}) {
   const { t, locale } = useI18n()
-  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingId, setEditingIdState] = useState<number | null>(draft?.editingId ?? null)
   const [error, setError] = useState<string | null>(null)
   // One deletion at a time: a second tap while it goes does nothing
   const [deletingId, setDeletingId] = useState<number | null>(null)
@@ -115,6 +150,22 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
   const portions = food.portions ?? []
   const own = portions.filter((p): p is Portion & { id: number } => p.id !== null && !gone.includes(p.id))
   const catalog = portions.filter((p) => p.id === null)
+  const forms = draft?.forms ?? {}
+
+  /** Tell the page what is open and typed, after any change. */
+  function report(nextEditing: number | null, key: string | null, fields?: PortionFields | null) {
+    const nextForms = { ...forms }
+    if (key !== null) {
+      if (fields) nextForms[key] = fields
+      else delete nextForms[key]
+    }
+    onDraft?.({ editingId: nextEditing, forms: nextForms })
+  }
+
+  function setEditingId(id: number | null) {
+    setEditingIdState(id)
+    report(id, null)
+  }
 
   async function remove(portion: Portion & { id: number }) {
     if (deletingId !== null) return
@@ -134,7 +185,8 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
 
   function closeForm(id: number) {
     focusEdit.current = id
-    setEditingId(null)
+    setEditingIdState(null)
+    report(null, String(id), null)
   }
 
   return (
@@ -157,6 +209,10 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
                     onChanged()
                   }}
                   onCancel={() => closeForm(portion.id)}
+                  draft={forms[String(portion.id)]}
+                  onDraft={(fields) => {
+                    if (fields) report(editingId, String(portion.id), fields)
+                  }}
                 />
               </li>
             ) : (
@@ -199,6 +255,8 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
           await createPortion(token, food.id, input)
           onChanged()
         }}
+        draft={forms.new}
+        onDraft={(fields) => report(editingId, 'new', fields)}
       />
       {catalog.length > 0 && (
         <p className="muted small">

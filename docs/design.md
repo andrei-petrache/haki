@@ -71,7 +71,7 @@ that can be tapped is at least 44 px high on a phone.
 | up to 480 px | Bar across the bottom, the thumb's reach | One column |
 | 480 to 768 px | Row on top | One column |
 | 768 to 1024 px | Narrow rail on the left, icon over name | One column |
-| from 1024 px | Wide rail with names | Today in two: food, then training and the week |
+| from 1024 px | Wide rail with names | Today in two: food, then training and the week. Foods in two: the list, and beside it what is open |
 
 A window under 34 rems high keeps the row on top: the rail would not fit.
 

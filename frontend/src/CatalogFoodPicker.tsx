@@ -20,14 +20,19 @@ export default function CatalogFoodPicker({
   token,
   onAdded,
   embedded = false,
+  initialText = '',
+  onText,
 }: {
   token: string
   onAdded: () => void
+  // The search typed before this picker last went (kept by the page)
+  initialText?: string
+  onText?: (text: string) => void
   // Inside another card (Your foods): a panel, not a card of its own
   embedded?: boolean
 }) {
   const { t, locale } = useI18n()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initialText)
   const q = searchText(text)
   // The results and the search they answer: older answers are ignored
   const [found, setFound] = useState<{ q: string; items: CatalogFood[] } | null>(null)
@@ -93,7 +98,10 @@ export default function CatalogFoodPicker({
           autoFocus={embedded}
           value={text}
           placeholder={t('catalog.foodsPlaceholder')}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value)
+            onText?.(event.target.value)
+          }}
         />
       </label>
       {notice && (
