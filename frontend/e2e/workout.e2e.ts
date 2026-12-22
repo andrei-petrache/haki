@@ -131,7 +131,7 @@ test('the day is words under the title, not a native field, and the picker moves
   // In the list: weekday, day and month, no year within this one
   await tab('Workouts').click()
   await page.getByRole('button', { name: /Back to workouts/ }).click()
-  await expect(page.locator('.workout-card').first()).toContainText(
+  await expect(page.locator('.workout-card strong').first()).toHaveText(
     new RegExp(`^[A-Z][a-z]{2} ${Number(localDay(-1).slice(8))} [A-Z][a-z]{2}`),
   )
 })

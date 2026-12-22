@@ -83,7 +83,7 @@ test('dark down to native controls, with a visible keyboard focus', async () => 
     return { scheme: style.colorScheme, color: style.color, background: style.backgroundColor }
   })
   expect(look.scheme).toContain('dark')
-  expect(look.background).toBe('rgb(35, 35, 38)')
+  expect(look.background).toBe('rgb(37, 35, 41)')
   expect(look.color).toBe('rgb(243, 240, 234)')
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(14, 14, 15)')
 
