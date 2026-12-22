@@ -231,6 +231,28 @@ def test_put_renames_and_replaces_the_items(
     assert count(session, SavedMealQuickItem) == 0
 
 
+def test_a_quick_item_sent_back_as_it_was_read_keeps_its_amounts(
+    client: TestClient, auth_headers: Headers, rice: int
+) -> None:
+    bar = {"name": "Bar", "calories": 201.25, "protein": 7.15, "carbs": 12.34, "fat": 0}
+    created = save(client, auth_headers, body(rice, quick_items=[bar]))
+    read = created["items"][1]
+    sent_back = {field: read[field] for field in ("calories", "protein", "carbs")}
+    data = body(rice, name="Renamed", quick_items=[{**bar, **sent_back}])
+
+    response = client.put(
+        f"/saved-meals/{created['id']}", json=data, headers=auth_headers
+    )
+
+    assert response.status_code == 200, response.text
+    item = response.json()["items"][1]
+    assert {field: item[field] for field in sent_back} == {
+        "calories": 201.25,
+        "protein": 7.15,
+        "carbs": 12.34,
+    }
+
+
 def test_a_name_is_taken_whatever_its_case(
     client: TestClient, auth_headers: Headers, rice: int
 ) -> None:

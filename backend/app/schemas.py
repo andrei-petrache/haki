@@ -900,6 +900,12 @@ class SavedMealItemResponse(Nutrients):
     estimated: bool = False
     source: SourceCredit | None = None
 
+    @field_serializer("calories", "protein", "carbs", "fat")
+    def round_to_one_decimal(self, value: float) -> float:
+        """A quick item's values are what the user typed, and a client sends
+        them back to change the meal: rounded, each change would lose some."""
+        return value if self.quick else round(value, 1)
+
 
 class SavedMealResponse(BaseModel):
     id: int
