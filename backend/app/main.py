@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
@@ -24,7 +24,8 @@ from app.export import router as export_router
 from app.features import router as features_router
 from app.food_search import router as food_search_router
 from app.foods import router as foods_router
-from app.metrics import record_request, start_metrics_server
+from app.logs import keep_values_out_of_tracebacks
+from app.metrics import record_request, route_template, start_metrics_server
 from app.password_reset import router as password_reset_router
 from app.programs import router as programs_router
 from app.security import HashingBusy
@@ -33,6 +34,7 @@ from app.version import API_VERSION
 from app.workouts import router as workouts_router
 
 logger = logging.getLogger(__name__)
+keep_values_out_of_tracebacks()
 
 
 @asynccontextmanager
@@ -85,10 +87,18 @@ def database_unavailable(request: Request, exc: Exception) -> JSONResponse:
     logger.error(
         "Database unavailable during %s %s",
         request.method,
-        request.url.path,
+        route_template(request),
         exc_info=exc,
     )
     return error_response(ErrorCode.DATABASE_UNAVAILABLE, headers={"Retry-After": "5"})
+
+
+@app.exception_handler(Exception)
+def unhandled_error(request: Request, exc: Exception) -> PlainTextResponse:
+    """Say which endpoint failed: the traceback, which uvicorn logs right
+    after, may hold only library code. The answer is Starlette's own."""
+    logger.error("Unhandled error in %s %s", request.method, route_template(request))
+    return PlainTextResponse("Internal Server Error", status_code=500)
 
 
 @app.exception_handler(HashingBusy)
@@ -98,7 +108,7 @@ def hashing_busy(request: Request, exc: Exception) -> JSONResponse:
     The server is overloaded as a whole, not this one client: that is a 503
     (try again shortly), not a 429 (you sent too many requests).
     """
-    logger.warning("All password hashing slots busy during %s", request.url.path)
+    logger.warning("All password hashing slots busy during %s", route_template(request))
     return error_response(ErrorCode.SERVER_BUSY, headers={"Retry-After": "2"})
 
 

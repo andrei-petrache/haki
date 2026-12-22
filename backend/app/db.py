@@ -10,6 +10,8 @@ engine = create_engine(
     settings.db_url,
     pool_pre_ping=True,
     connect_args={"connect_timeout": 3},
+    # Errors name the statement, never the values sent with it
+    hide_parameters=True,
 )
 
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
