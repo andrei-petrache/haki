@@ -223,10 +223,13 @@ function optionalGrams(value: string): number | undefined {
  */
 function QuickAddForm({
   day,
+  meal,
   onAdded,
   logQuick,
 }: {
   day: string
+  // The meal open on the page: the form starts there, as the logger does
+  meal: MealType
   onAdded: () => void
   // Logs now, or (with no answer) keeps it on this device
   logQuick: (body: QuickEntryInput, name: string) => Promise<unknown>
@@ -238,13 +241,20 @@ function QuickAddForm({
   const [protein, setProtein] = useState('')
   const [carbs, setCarbs] = useState('')
   const [fat, setFat] = useState('')
-  const [mealType, setMealType] = useState<MealType>('breakfast')
+  const [mealType, setMealType] = useState<MealType>(meal)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   if (!open) {
     return (
-      <button type="button" className="secondary quick-open" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="secondary quick-open"
+        onClick={() => {
+          setMealType(meal)
+          setOpen(true)
+        }}
+      >
         {t('quick.open')}
       </button>
     )
@@ -891,7 +901,7 @@ export default function TodayPage({
           }}
         />
       )}
-      <QuickAddForm day={day} onAdded={reload} logQuick={logQuick} />
+      <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
       <PendingEntries items={pending.filter((item) => item.body.eaten_on === day)} />
 
       {current && (
