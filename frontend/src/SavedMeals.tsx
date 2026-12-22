@@ -106,7 +106,9 @@ export function SavedMealsCard({
   token: string
   // Bumped when the foods change: a saved meal shows its foods as they are now
   version: number
-  onToast: (message: Omit<ToastMessage, 'id'>) => void
+  // A change's message with Undo, and the foods that Undo would put back;
+  // null takes the last change's Undo away when a new change starts
+  onToast: (message: Omit<ToastMessage, 'id'> | null, restores?: number[]) => void
 }) {
   const { t, locale } = useI18n()
   const [meals, setMeals] = useState<SavedMeal[] | null>(null)
@@ -158,9 +160,19 @@ export function SavedMealsCard({
     focusAfter.current = id
   }
 
+  /** The list with one meal as the API last gave it, by name as the API sorts them. */
+  function put(meal: SavedMeal) {
+    setMeals((current) =>
+      [...(current ?? []).filter((m) => m.id !== meal.id), meal].sort((a, b) => a.name.localeCompare(b.name)),
+    )
+  }
+
   /** Run a change; its errors show in the open meal, which stays open. */
   async function change(work: () => Promise<void>) {
     setFormError(null)
+    setError(null)
+    // An older change's Undo would put back what this one changes
+    onToast(null)
     setBusy(true)
     try {
       await work()
@@ -171,24 +183,32 @@ export function SavedMealsCard({
     }
   }
 
-  /** What Undo does: put it back as it was, then show the list again. */
-  function undoWith(work: () => Promise<unknown>) {
+  /**
+   * What Undo does: put it back as it was; the list shows what the API
+   * answers. Not read again: a failed Undo's error stays until the next change.
+   */
+  function undoWith(work: () => Promise<SavedMeal>) {
     return async () => {
       try {
-        await work()
+        put(await work())
       } catch (err) {
         setError(describeError(err))
       }
-      reload()
     }
+  }
+
+  /** The foods in `before` that `after` has not: what an Undo brings back. */
+  function restored(before: SavedMeal, after: SavedMeal | null): number[] {
+    const kept = new Set(after?.items.map((item) => item.food_id) ?? [])
+    return before.items.flatMap((item) => (item.food_id !== null && !kept.has(item.food_id) ? [item.food_id] : []))
   }
 
   function rename(meal: SavedMeal) {
     const next = name.trim()
     return change(async () => {
-      await replaceSavedMeal(token, meal.id, toSavedMealInput(meal, next))
+      // The answer goes in at once: the next tap works on it, not on the old list
+      put(await replaceSavedMeal(token, meal.id, toSavedMealInput(meal, next)))
       close(meal.id)
-      reload()
       onToast({
         text: t('saved.renamed', { name: next }),
         undo: undoWith(() => replaceSavedMeal(token, meal.id, toSavedMealInput(meal))),
@@ -200,26 +220,34 @@ export function SavedMealsCard({
     const item = entryName(meal.items[index], locale)
     return change(async () => {
       const rest = { ...meal, items: meal.items.filter((_, i) => i !== index) }
-      await replaceSavedMeal(token, meal.id, toSavedMealInput(rest))
-      reload()
-      onToast({
-        text: t('saved.itemRemoved', { item, name: meal.name }),
-        undo: undoWith(() => replaceSavedMeal(token, meal.id, toSavedMealInput(meal))),
-      })
+      const after = await replaceSavedMeal(token, meal.id, toSavedMealInput(rest))
+      put(after)
+      // The row stays open; focus goes to its head, as the × it was on is gone
+      focusAfter.current = meal.id
+      onToast(
+        {
+          text: t('saved.itemRemoved', { item, name: meal.name }),
+          undo: undoWith(() => replaceSavedMeal(token, meal.id, toSavedMealInput(meal))),
+        },
+        restored(meal, after),
+      )
     })
   }
 
   function remove(meal: SavedMeal) {
     return change(async () => {
       await deleteSavedMeal(token, meal.id)
+      setMeals((current) => current?.filter((m) => m.id !== meal.id) ?? null)
       setOpenId(null)
       focusAfter.current = 'title'
-      reload()
       // Made again: the same name and items, under a new id
-      onToast({
-        text: t('saved.removed', { name: meal.name }),
-        undo: undoWith(() => createSavedMeal(token, toSavedMealInput(meal))),
-      })
+      onToast(
+        {
+          text: t('saved.removed', { name: meal.name }),
+          undo: undoWith(() => createSavedMeal(token, toSavedMealInput(meal))),
+        },
+        restored(meal, null),
+      )
     })
   }
 
@@ -258,7 +286,6 @@ export function SavedMealsCard({
                   className="food-open"
                   aria-expanded={isOpen}
                   aria-controls={isOpen ? `saved-meal-${meal.id}` : undefined}
-                  aria-label={`${t('saved.change', { name: meal.name })}, ${items}, ${formatKcal(meal.totals.calories)} kcal`}
                   ref={(element) => {
                     if (element) rowRefs.current.set(meal.id, element)
                     else rowRefs.current.delete(meal.id)
@@ -266,9 +293,9 @@ export function SavedMealsCard({
                   onClick={() => (isOpen ? close(meal.id) : open(meal))}
                 >
                   <span className="grow">
-                    <strong>{meal.name}</strong>
+                    <strong>{meal.name}</strong>{' '}
                     <span className="muted small food-macros">{items}</span>
-                  </span>
+                  </span>{' '}
                   <span className="food-kcal">
                     <span className="kcal">{formatKcal(meal.totals.calories)}</span>
                     <span className="muted small"> kcal</span>

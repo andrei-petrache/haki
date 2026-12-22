@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from 'react-dom'
 import { EstimateTag } from './Estimate'
 import {
+  ApiError,
   MEAL_TYPES,
   copyMeal,
   fetchSavedMeals,
@@ -519,8 +520,13 @@ function EntryList({
                 onSaved={(saved) => {
                   setSaving(null)
                   onSavedMeal(saved)
+                  requestAnimationFrame(() => document.getElementById(`save-meal-open-${meal}`)?.focus())
                 }}
-                onClose={() => setSaving(null)}
+                onClose={() => {
+                  setSaving(null)
+                  // Back to the link it opened from
+                  requestAnimationFrame(() => document.getElementById(`save-meal-open-${meal}`)?.focus())
+                }}
               />
             ) : (
               <div className="meal-actions">
@@ -533,9 +539,11 @@ function EntryList({
                   {t('today.copyOpen')}
                 </button>
                 <button
+                  id={`save-meal-open-${meal}`}
                   type="button"
                   className="link"
-                  aria-label={t('saved.formTitle', { meal: t(MEAL_LABELS[meal]) })}
+                  // The visible words first, for voice control
+                  aria-label={t('saved.openNamed', { meal: t(MEAL_LABELS[meal]) })}
                   onClick={() => setSaving(meal)}
                 >
                   {t('saved.open')}
@@ -643,7 +651,14 @@ export default function TodayPage({
   const [day, setDay] = useState(localDateString)
   const [foods, setFoods] = useState<Food[] | null>(null)
   const [recent, setRecent] = useState<Food[]>([])
-  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([])
+  // Null until the first answer (or failure): the page waits for it, so
+  // its chips do not push the others along under a thumb
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[] | null>(null)
+  // One key per saved meal, day and meal, kept until a definite answer:
+  // a tap again after a lost answer is the same request, not a second meal
+  const logKeys = useRef(new Map<string, string>())
+  // A failed Undo: kept over the reload that follows, until the next change
+  const [undoError, setUndoError] = useState<string | null>(null)
   // A saved meal being logged: its chips wait, so one tap logs it once
   const [loggingSaved, setLoggingSaved] = useState(false)
   const [data, setData] = useState<DayData | null>(null)
@@ -821,9 +836,14 @@ export default function TodayPage({
    * nothing. The message offers Undo, which deletes the entries it made.
    */
   async function handleLogSaved(saved: SavedMeal) {
+    const slot = `${saved.id}|${day}|${meal}`
+    const key = logKeys.current.get(slot) ?? newKey()
+    logKeys.current.set(slot, key)
+    setUndoError(null)
     setLoggingSaved(true)
     try {
-      const entries = await logSavedMeal(token, saved.id, { eaten_on: day, meal_type: meal }, newKey())
+      const entries = await logSavedMeal(token, saved.id, { eaten_on: day, meal_type: meal }, key)
+      logKeys.current.delete(slot)
       reload()
       setToast({
         id: Date.now(),
@@ -833,15 +853,30 @@ export default function TodayPage({
           items: t('today.items', { count: entries.length }),
         }),
         undo: async () => {
-          try {
-            await Promise.all(entries.map((entry) => deleteMealEntry(token, entry)))
-          } catch (err) {
-            setError(describeError(err))
-          }
+          // Each on its own: one that fails leaves the others removed. One
+          // already gone (404) is done
+          const results = await Promise.allSettled(entries.map((entry) => deleteMealEntry(token, entry)))
+          const failed = results.flatMap((result) =>
+            result.status === 'rejected' && !(result.reason instanceof ApiError && result.reason.status === 404)
+              ? [result.reason]
+              : [],
+          )
           reload()
+          if (failed.length > 0) {
+            setUndoError(
+              t('saved.undoPartial', {
+                failed: String(failed.length),
+                total: String(entries.length),
+                message: describeError(failed[0]),
+              }),
+            )
+          }
         },
       })
     } catch (err) {
+      // A definite no (4xx): the next tap is a new request. No answer or a
+      // 5xx: it may be logged already, and the same key makes a retry safe
+      if (err instanceof ApiError && err.status < 500) logKeys.current.delete(slot)
       setError(describeError(err))
     } finally {
       setLoggingSaved(false)
@@ -964,7 +999,7 @@ export default function TodayPage({
     const timer = window.setTimeout(() => setWaited(true), 3000)
     return () => window.clearTimeout(timer)
   }, [])
-  const ready = (current !== null && foods !== null) || error !== null || waited
+  const ready = (current !== null && foods !== null && savedMeals !== null) || error !== null || waited
   const [opened, setOpened] = useState(false)
   // Set while rendering, as React suggests for state that follows other state
   if (ready && !opened) setOpened(true)
@@ -986,6 +1021,7 @@ export default function TodayPage({
             day={day}
             onChange={(next) => {
               setNotice(null)
+              setUndoError(null)
               setEditingKey(null)
               focusAfterLoad.current = null
               setDay(next)
@@ -996,6 +1032,7 @@ export default function TodayPage({
       })()}
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error">{error}</p>}
+      {undoError && <p className="error">{undoError}</p>}
       {/* Always there, so a refusal that arrives is announced once, politely */}
       <div role="status" className="refused" ref={refusedRef} tabIndex={-1}>
         {refused.length > 0 && (
@@ -1039,7 +1076,7 @@ export default function TodayPage({
             meal={meal}
             foods={foods}
             recent={recent}
-            saved={savedMeals}
+            saved={savedMeals ?? []}
             loggingSaved={loggingSaved}
             onLogSaved={(saved) => void handleLogSaved(saved)}
             onMealChange={setMeal}
@@ -1093,6 +1130,7 @@ export default function TodayPage({
               reload()
             }}
             onSavedMeal={(saved) => {
+              setUndoError(null)
               reload()
               setToast({
                 id: Date.now(),
@@ -1105,7 +1143,8 @@ export default function TodayPage({
                   try {
                     await deleteSavedMeal(token, saved.id)
                   } catch (err) {
-                    setError(describeError(err))
+                    // Gone already (404): what Undo wanted
+                    if (!(err instanceof ApiError && err.status === 404)) setUndoError(describeError(err))
                   }
                   reload()
                 },

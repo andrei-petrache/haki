@@ -27,6 +27,9 @@ import {
   stepCount,
 } from './portions'
 
+/** Saved meals in the chip row; the others open under it. */
+const MAX_SAVED_CHIPS = 3
+
 /** Chips on Today's one row: favourites first, then recent foods. */
 const MAX_CHIPS = 8
 
@@ -180,6 +183,8 @@ export default function FoodLogger({
   const [sources, setSources] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Saved meals past the first few, shown under the row when asked for
+  const [allSaved, setAllSaved] = useState(false)
   const query = q.trim()
   const picks = foodPicks(foods, recent)
   const favouriteChips = picks.favourites.slice(0, MAX_CHIPS)
@@ -253,6 +258,32 @@ export default function FoodLogger({
       setBusy(false)
     }
   }
+
+  /** A saved meal's chip: logs all of it at once, into the chosen meal. */
+  function savedChip(meal: SavedMeal) {
+    const kcal = formatKcal(meal.totals.calories)
+    return (
+      <button
+        key={`saved-${meal.id}`}
+        type="button"
+        className="chip saved-chip"
+        // The visible words first, for voice control
+        aria-label={t('saved.chipLog', {
+          name: meal.name,
+          kcal,
+          items: t('today.items', { count: meal.items.length }),
+        })}
+        disabled={busy || loggingSaved}
+        onClick={() => onLogSaved?.(meal)}
+      >
+        <span className="chip-name">{meal.name}</span>
+        <span className="chip-grams"> {kcal} kcal</span>
+      </button>
+    )
+  }
+  // A few in the row, in the API's order (by name); the rest one tap away
+  const savedChips = saved.slice(0, MAX_SAVED_CHIPS)
+  const moreSaved = saved.slice(MAX_SAVED_CHIPS)
 
   /** A chip: logs at once when there is a last time, else opens its stepper. */
   function chip(food: Food) {
@@ -364,26 +395,18 @@ export default function FoodLogger({
         <div className="chip-row">
           {saved.length > 0 && onLogSaved && (
             <div className="chip-group" role="group" aria-label={t('saved.title')}>
-              {saved.map((meal) => {
-                const kcal = formatKcal(meal.totals.calories)
-                return (
-                  <button
-                    key={`saved-${meal.id}`}
-                    type="button"
-                    className="chip saved-chip"
-                    aria-label={t('saved.chipLog', {
-                      name: meal.name,
-                      items: t('today.items', { count: meal.items.length }),
-                      kcal,
-                    })}
-                    disabled={busy || loggingSaved}
-                    onClick={() => onLogSaved(meal)}
-                  >
-                    <span className="chip-name">{meal.name}</span>
-                    <span className="chip-grams"> {kcal} kcal</span>
-                  </button>
-                )
-              })}
+              {savedChips.map(savedChip)}
+              {moreSaved.length > 0 && (
+                <button
+                  type="button"
+                  className="chip saved-chip saved-more"
+                  aria-expanded={allSaved}
+                  aria-controls="saved-more"
+                  onClick={() => setAllSaved((open) => !open)}
+                >
+                  {t('saved.more', { count: moreSaved.length })}
+                </button>
+              )}
             </div>
           )}
           {favouriteChips.length > 0 && (
@@ -396,6 +419,11 @@ export default function FoodLogger({
               {recentChips.map(chip)}
             </div>
           )}
+        </div>
+      )}
+      {query === '' && allSaved && moreSaved.length > 0 && (
+        <div id="saved-more" className="saved-more-list" role="group" aria-label={t('saved.title')}>
+          {moreSaved.map(savedChip)}
         </div>
       )}
       {query === '' && chips.some((food) => food.estimated) && (

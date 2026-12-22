@@ -430,11 +430,23 @@ export default function FoodsPage({ token }: { token: string }) {
     <SavedMealsCard
       token={token}
       version={version}
-      onToast={(message) => {
-        // A food deletion still waiting goes now: its Undo is replaced
+      onToast={(message, restores = []) => {
+        if (message === null) {
+          // Only a saved meal's own Undo: a food's deletion keeps its own
+          setToast((current) => (current?.tag === 'saved-meal' ? null : current))
+          return
+        }
+        // A food deletion still waiting goes now: its Undo is replaced. An
+        // Undo that would put that food back in a meal could not work then
+        const waiting = pending.current?.id
         void commitDelete()
         toastSeq.current += 1
-        setToast({ id: toastSeq.current, ...message })
+        setToast({
+          id: toastSeq.current,
+          tag: 'saved-meal',
+          text: message.text,
+          undo: waiting !== undefined && restores.includes(waiting) ? undefined : message.undo,
+        })
       }}
     />
   )
