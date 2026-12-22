@@ -320,12 +320,6 @@ export function fetchMe(token: string): Promise<User> {
 }
 
 /**
- * Replace the password, given the current one. Answers with a new token:
- * every token from before, this one included, is refused from then on.
- * A wrong current password is 403, not 401: the session is fine, so it
- * must not log the user out.
- */
-/**
  * End every other session of the account; the password is asked again.
  * The answer is the only token that works from now on, a new login's.
  */
@@ -333,6 +327,12 @@ export function logOutOthers(token: string, password: string): Promise<TokenResp
   return request<TokenResponse>('/auth/logout-others', json('POST', { password }), token)
 }
 
+/**
+ * Replace the password, given the current one. Answers with a new token:
+ * every token from before, this one included, is refused from then on.
+ * A wrong current password is 403, not 401: the session is fine, so it
+ * must not log the user out.
+ */
 export function changePassword(
   token: string,
   currentPassword: string,
