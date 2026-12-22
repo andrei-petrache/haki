@@ -24,6 +24,7 @@ export const ro: Dictionary = {
   'auth.logInTitle': 'Bine ai revenit',
   'auth.email': 'Email',
   'auth.password': 'Parolă',
+  'auth.passwordHint': 'Cel puțin {n} caractere.',
   'auth.wait': 'O clipă…',
   'auth.signUp': 'Creează contul',
   'auth.logIn': 'Intră',
@@ -34,6 +35,7 @@ export const ro: Dictionary = {
 
   'profile.title': 'Bine ai venit!',
   'profile.preferences': 'Preferințe',
+  'profile.security': 'Securitate și datele tale',
   'profile.email': 'Email',
   'profile.memberSince': 'Membru din',
   'profile.crewNumber': 'Nr. în echipaj',

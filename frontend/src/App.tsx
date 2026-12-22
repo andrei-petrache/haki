@@ -51,6 +51,7 @@ import type { WeightUnit } from './units'
 import WorkoutsPage from './WorkoutsPage'
 import './App.css'
 import './look.css'
+import { PASSWORD_MIN_LENGTH } from './passwordChange'
 
 type Tab = 'today' | 'foods' | 'workouts' | 'programs' | 'profile'
 
@@ -125,7 +126,7 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) 
   return (
     <>
     <form
-      className="card"
+      className="card hero"
       onSubmit={(event) => {
         event.preventDefault()
         void handleSubmit()
@@ -151,11 +152,18 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) 
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
-          minLength={isSignup ? 8 : undefined}
+          minLength={isSignup ? PASSWORD_MIN_LENGTH : undefined}
           maxLength={128}
           autoComplete={isSignup ? 'new-password' : 'current-password'}
+          aria-describedby={isSignup ? 'signup-password-hint' : undefined}
         />
       </label>
+      {/* Said before the first try, not only in the browser's message after it */}
+      {isSignup && (
+        <p id="signup-password-hint" className="muted small field-hint">
+          {t('auth.passwordHint', { n: PASSWORD_MIN_LENGTH })}
+        </p>
+      )}
 
       {error && <p className="error">{error}</p>}
 
@@ -222,7 +230,10 @@ function Profile({
 
   return (
     <div className="page profile">
-      <section className="card">
+      {/* Two columns on a computer: who you are and your target, then the
+          settings; one after the other on a phone, in the same order */}
+      <div className="profile-col">
+      <section className="card hero">
         <h2>{t('profile.title')}</h2>
         <dl>
           <dt>{t('profile.email')}</dt>
@@ -239,7 +250,7 @@ function Profile({
       </section>
 
       <section className="card profile-target">
-        <h3>{t('today.dailyTarget')}</h3>
+        <h3 className="overline">{t('today.dailyTarget')}</h3>
         <p className="profile-number">
           {user.daily_calorie_target === null ? '—' : <span className="kcal">{user.daily_calorie_target}</span>}
         </p>
@@ -256,9 +267,11 @@ function Profile({
           }}
         />
       </section>
+      </div>
 
+      <div className="profile-col">
       <section className="card">
-        <h3>{t('profile.preferences')}</h3>
+        <h3 className="overline">{t('profile.preferences')}</h3>
         <label className="pref-field">
           {t('profile.weightsIn')}
           <select
@@ -291,7 +304,8 @@ function Profile({
         <p className="muted small">{t('profile.languageNote')}</p>
       </section>
 
-      <section className="card">
+      <section className="card" aria-labelledby="profile-security">
+        <h3 className="overline" id="profile-security">{t('profile.security')}</h3>
         <ChangePassword token={token} onNewToken={onNewToken} />
         <LogOutOthers token={token} onNewToken={onNewToken} />
         <ExportData token={token} />
@@ -304,6 +318,7 @@ function Profile({
       <section className="card danger-zone">
         <DeleteAccount token={token} email={user.email} onDeleted={onDeleted} />
       </section>
+      </div>
     </div>
   )
 }
@@ -574,7 +589,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
     }
     return (
       <I18nContext.Provider value={i18n}>
-        <main className="container">
+        <main className="container auth-screen">
           <h1>Haki</h1>
           <ResetPassword
             token={reset.token}
@@ -592,7 +607,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
   if (!token) {
     return (
       <I18nContext.Provider value={i18n}>
-        <main className="container">
+        <main className="container auth-screen">
           <h1>Haki</h1>
           <p className="tagline">{t('app.tagline')}</p>
           {farewell && <p role="status">{t('account.deleted')}</p>}
