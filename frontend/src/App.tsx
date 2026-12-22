@@ -39,7 +39,7 @@ import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
 import Onboarding from './Onboarding'
 import { RestBar } from './RestTimer'
-import { TOKEN_KEY, afterRejected, endedElsewhere } from './session'
+import { TOKEN_KEY, afterRejected, changeEndsSession, endedElsewhere } from './session'
 import TodayPage from './TodayPage'
 import { loadWeightUnit, parseWeightUnit, saveWeightUnit } from './units'
 import type { WeightUnit } from './units'
@@ -409,9 +409,9 @@ function App({ resetToken }: { resetToken?: string | null }) {
     setToken(newToken)
   }
 
-  // Stable across renders, so effects that use it don't re-run needlessly
   // Log out of this tab only, leaving storage alone: for a logout or a
-  // login another tab made, whose token storage may hold by now
+  // login another tab made, whose token storage may hold by now. Stable
+  // across renders, so effects that use it don't re-run needlessly
   const logOutHere = useCallback(() => {
     // The setup belonged to the account that signed up, not the next one
     sessionStorage.removeItem(ONBOARDING_KEY)
@@ -419,6 +419,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
     setToken(null)
     setUser(null)
     setTab('today')
+    setOpenWorkoutId(null)
     setLoadError(null)
   }, [])
 
@@ -434,24 +435,37 @@ function App({ resetToken }: { resetToken?: string | null }) {
   useEffect(() => {
     if (!token) return
     const onStorage = (event: StorageEvent) => {
-      // key null: storage cleared altogether, newValue null then too
-      if (event.storageArea !== localStorage || (event.key !== TOKEN_KEY && event.key !== null)) return
-      if (endedElsewhere(token, event.newValue)) logOutHere()
+      const change = { local: event.storageArea === localStorage, key: event.key, newValue: event.newValue }
+      if (changeEndsSession(token, change)) logOutHere()
+    }
+    // A page kept in the back-forward cache, or asleep, may have missed
+    // the events: when it shows again, look at storage itself
+    const onShow = () => {
+      if (document.visibilityState !== 'hidden' && endedElsewhere(token, localStorage.getItem(TOKEN_KEY))) logOutHere()
     }
     window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
+    window.addEventListener('pageshow', onShow)
+    document.addEventListener('visibilitychange', onShow)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', onShow)
+      document.removeEventListener('visibilitychange', onShow)
+    }
   }, [token, logOutHere])
 
   // A 401 on an authenticated call: the token expired or was signed out. If
-  // another tab stored a newer one meanwhile (a password change there), carry
-  // on with it, and never remove it; else log out
+  // another tab stored a newer one of the same account meanwhile (a
+  // password change there), carry on with it; another account's ends this
+  // tab's session, as the storage event would (it may not have arrived
+  // yet), and stays stored for that tab. Else log out
   useEffect(() => {
     setUnauthorizedHandler((rejected) => {
       const newer = afterRejected(localStorage, rejected)
-      if (newer) {
+      if (newer && endedElsewhere(rejected, newer)) {
+        logOutHere()
+      } else if (newer) {
         setToken(newer)
-        // It may be another account's (logged in from the other tab): no
-        // page shows, nor sends anything, until the account is read again
+        // No page shows, nor sends anything, until the account is read again
         setUser(null)
         setAdopted((count) => count + 1)
         // Nor the setup: it was for the account that signed up here
@@ -462,7 +476,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
       }
     })
     return () => setUnauthorizedHandler(null)
-  }, [handleLogout])
+  }, [handleLogout, logOutHere])
 
   // Whenever we have a token, load the profile. A rejected token (401) already
   // logs out via the handler above; other errors (server or database down) are

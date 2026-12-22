@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TOKEN_KEY, afterRejected, endedElsewhere, tokenSubject } from './session'
+import { TOKEN_KEY, afterRejected, changeEndsSession, endedElsewhere, tokenSubject } from './session'
 
 function storage(value: string | null) {
   const data = new Map<string, string>()
@@ -48,7 +48,7 @@ describe('tokenSubject', () => {
 })
 
 describe('endedElsewhere', () => {
-  const jwt = (sub: string) => `x.${btoa(JSON.stringify({ sub })).replace(/=+$/, '')}.y`
+  const jwt = (sub: string, n = 0) => `x.${btoa(JSON.stringify({ sub, n })).replace(/=+$/, '')}.y`
 
   it('ends on a logout in another tab', () => {
     expect(endedElsewhere(jwt('1'), null)).toBe(true)
@@ -58,7 +58,42 @@ describe('endedElsewhere', () => {
     expect(endedElsewhere(jwt('1'), jwt('2'))).toBe(true)
   })
 
-  it("carries on with the same account's new token", () => {
+  it("carries on with the same account's new token, or its own", () => {
+    expect(endedElsewhere(jwt('1'), jwt('1', 1))).toBe(false)
     expect(endedElsewhere(jwt('1'), jwt('1'))).toBe(false)
+  })
+
+  it('ends on any change when the account cannot be read', () => {
+    expect(endedElsewhere('opaque', 'other opaque')).toBe(true)
+    expect(endedElsewhere('opaque', jwt('1'))).toBe(true)
+    expect(endedElsewhere(jwt('1'), 'opaque')).toBe(true)
+    expect(endedElsewhere('opaque', 'opaque')).toBe(false)
+  })
+})
+
+describe('changeEndsSession', () => {
+  const jwt = (sub: string, n = 0) => `x.${btoa(JSON.stringify({ sub, n })).replace(/=+$/, '')}.y`
+  const own = jwt('1')
+  const change = (key: string | null, newValue: string | null, local = true) => ({ local, key, newValue })
+
+  it('ends on the token removed, or storage cleared', () => {
+    expect(changeEndsSession(own, change(TOKEN_KEY, null))).toBe(true)
+    expect(changeEndsSession(own, change(null, null))).toBe(true)
+  })
+
+  it('judges the change, not what storage holds later: a removal ends it even if the same account logs in after', () => {
+    // The two events of "log out, log in again": the first alone ends it
+    expect(changeEndsSession(own, change(TOKEN_KEY, null))).toBe(true)
+    expect(changeEndsSession(own, change(TOKEN_KEY, jwt('1', 1)))).toBe(false)
+  })
+
+  it("ends on another account's token, not on the same account's", () => {
+    expect(changeEndsSession(own, change(TOKEN_KEY, jwt('2')))).toBe(true)
+    expect(changeEndsSession(own, change(TOKEN_KEY, jwt('1', 1)))).toBe(false)
+  })
+
+  it('ignores other keys and sessionStorage', () => {
+    expect(changeEndsSession(own, change('haki_outbox', null))).toBe(false)
+    expect(changeEndsSession(own, change(TOKEN_KEY, null, false))).toBe(false)
   })
 })

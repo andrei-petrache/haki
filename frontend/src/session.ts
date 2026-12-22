@@ -16,15 +16,31 @@ export function afterRejected(storage: Pick<Storage, 'getItem' | 'removeItem'>, 
 }
 
 /**
- * Whether this tab's session ended because another tab changed the stored
- * token to `stored`: logged out (null), or another account logged in. The
- * same account's new token (a renewal, a password change) does not end it.
- * Judged on the change itself, not on what storage holds when the event
- * arrives: a logout and a new login can both land before this tab looks.
+ * Whether this tab's session is over now that storage holds `stored`:
+ * logged out (null), or another account logged in. The same account's new
+ * token (a renewal, a password change) does not end it. A token whose
+ * account cannot be read ends it unless it is this tab's own.
  */
 export function endedElsewhere(own: string, stored: string | null): boolean {
+  if (stored === own) return false
   if (stored === null) return true
-  return tokenSubject(stored) !== tokenSubject(own)
+  const account = tokenSubject(own)
+  return account === null || tokenSubject(stored) !== account
+}
+
+/** One change to storage, as a storage event reports it. */
+export type StorageChange = { local: boolean; key: string | null; newValue: string | null }
+
+/**
+ * Whether a change another tab made to storage ends this tab's session.
+ * Judged on the change itself (its new value), not on what storage holds
+ * when the event arrives: a logout and a new login can both land before
+ * this tab looks, and it would carry on as the old account. A null key is
+ * storage cleared altogether.
+ */
+export function changeEndsSession(own: string, change: StorageChange): boolean {
+  if (!change.local || (change.key !== TOKEN_KEY && change.key !== null)) return false
+  return endedElsewhere(own, change.key === null ? null : change.newValue)
 }
 
 /**
