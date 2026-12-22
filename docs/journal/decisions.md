@@ -196,9 +196,11 @@ can be verified, even when it is slower.
 | Every write that first reads the user's rows takes one lock, on the user's row (`lock_account`, #352; saved workouts, foods, meals, invitations) | One lock taken first cannot deadlock with another. A double tap or two devices then wait a few milliseconds instead of losing a change |
 | An entry stores grams, and only remembers "2 eggs" as a copy of the portion's names (#335) | Nutrition is computed from grams alone, and a portion changed later never changes a logged day |
 | A workout sent again is recognized by a digest of its request, not by its rows (#330) | Everything in a workout can be edited, so its rows cannot say whether a request is the same one |
-| Invitations: one-time links any user makes in the app, 5 open at once, 7 days, behind a flag that is off (#348) | The owner should never need the cluster to invite a friend. Who may invite, and whether the beta is closed, stay Andrei's decisions. Who invited whom is never stored |
+| Invitations: one-time links any user makes in the app, 5 open at once, 7 days, behind a flag that is off (#348) | The owner should never need the cluster to invite a friend. Who may invite stays Andrei's decision. Who invited whom is never stored |
 | In the catalog's search, a synonym ranks above other foods of that name (#363) | "egg" listed fried eggs first, by the alphabet. The plain food people mean now carries the common word as a synonym |
 | The logs keep no search words, days, barcodes or e-mail addresses (#337) | They sat next to IP addresses. A smoke test signs up and searches, then looks for the values in every service's log |
+| The beta is by invitation only (Andrei, 22 December 2026) | A small group that can be helped and reached; strangers who find the address cannot sign up. The backend is ready (#348), the switch waits for the screens |
+| Argo Rollouts comes after the beta starts (Andrei, 22 December 2026, confirming the plan) | It needs a new controller with new rights in the cluster. A version that never becomes ready already does not replace the old one |
 | End-to-end tests run on every pull request (#306), not yet as a required check | They catch what unit tests cannot; making them required is a ruleset change, so Andrei's |
 
 ## Bugs caught before they shipped
