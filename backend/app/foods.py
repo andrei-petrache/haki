@@ -13,7 +13,7 @@ from app.body import server_today
 from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.locks import lock_account
-from app.models import CatalogFood, Food, MealEntry, User
+from app.models import CatalogFood, Food, FoodPortion, MealEntry, User
 from app.schemas import (
     CatalogFoodCopyIn,
     EntryPortion,
@@ -206,6 +206,24 @@ def gtin_to_keep(
     return gtin
 
 
+def own_portions(
+    session: Session, foods: list[Food]
+) -> dict[int, list[PortionResponse]]:
+    """The portions users named on these foods, oldest first, by food. One
+    query for the whole list."""
+    portions: dict[int, list[PortionResponse]] = {food.id: [] for food in foods}
+    if not foods:
+        return portions
+    query = (
+        select(FoodPortion)
+        .where(FoodPortion.food_id.in_(portions))
+        .order_by(FoodPortion.id)
+    )
+    for portion in session.scalars(query):
+        portions[portion.food_id].append(PortionResponse.model_validate(portion))
+    return portions
+
+
 def catalog_portions(item: CatalogFood | None) -> list[PortionResponse]:
     """The portions of the catalog food a food was copied from, if any. Read
     from the catalog, not copied, so a copy made before the catalog had them
@@ -224,9 +242,11 @@ def food_responses(
 ) -> list[FoodResponse]:
     """The foods as responses, each with how it was last logged and, for the
     ones copied from the catalog, its names and portions there and whether
-    its values are estimates."""
+    its values are estimates. The user's own portions come first: they were
+    named because the catalog's did not fit."""
     last = last_logged(session, user, [food.id for food in foods])
     items = catalog_items(session, foods)
+    own = own_portions(session, foods)
     responses = []
     for food in foods:
         item = items.get(food.catalog_food_id or 0)
@@ -239,7 +259,7 @@ def food_responses(
                     "estimated": is_estimated(food, item),
                     "barcode": off_code(food.off_gtin) if food.off_gtin else None,
                     "source": credit_for(food),
-                    "portions": catalog_portions(item),
+                    "portions": [*own[food.id], *catalog_portions(item)],
                 }
             )
         )

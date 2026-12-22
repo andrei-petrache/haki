@@ -39,6 +39,7 @@ from app.foods import (
     credit_for,
     is_estimated,
     newest_entries,
+    own_portions,
     to_last_logged,
 )
 from app.models import CatalogFood, Food, User
@@ -237,6 +238,8 @@ def own_matches(
             food.id,
         )
 
+    shown = sorted(matched, key=rank)[:limit]
+    own = own_portions(session, shown)
     return [
         OwnFoodResult(
             id=food.id,
@@ -252,9 +255,9 @@ def own_matches(
             catalog_name_ro=names[food.id][1],
             estimated=is_estimated(food, items[food.id]),
             source=credit_for(food),
-            portions=catalog_portions(items[food.id]),
+            portions=[*own[food.id], *catalog_portions(items[food.id])],
         )
-        for food in sorted(matched, key=rank)[:limit]
+        for food in shown
     ]
 
 

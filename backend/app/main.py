@@ -28,6 +28,7 @@ from app.invitations import router as invitations_router
 from app.logs import keep_values_out_of_tracebacks
 from app.metrics import record_request, route_template, start_metrics_server
 from app.password_reset import router as password_reset_router
+from app.portions import router as portions_router
 from app.programs import router as programs_router
 from app.security import HashingBusy
 from app.summary import router as summary_router
@@ -58,6 +59,7 @@ app = FastAPI(title="Haki API", version=API_VERSION, lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(foods_router)
 app.include_router(food_search_router)
+app.include_router(portions_router)
 app.include_router(entries_router)
 app.include_router(summary_router)
 app.include_router(exercises_router)

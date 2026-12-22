@@ -25,7 +25,7 @@ NAMES = {
     "name_ro": "ou",
     "name_plural_ro": "ouă",
 }
-ONE_EGG = {**NAMES, "grams": 50.0, "estimated": False}
+ONE_EGG = {"id": None, **NAMES, "grams": 50.0, "estimated": False}
 TWO_EGGS = {**NAMES, "count": 2.0}
 
 
