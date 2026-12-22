@@ -4,7 +4,8 @@
  * logged exactly as planned, so without this a later edit of a session done
  * exactly to plan would show the summary again. Kept per account in
  * localStorage (a reload keeps it), the latest few only; storage off just
- * means nothing is remembered.
+ * means nothing is remembered. Trade-off: on another device such a workout
+ * shows its summary once more, harmless enough not to need a server marker.
  */
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
