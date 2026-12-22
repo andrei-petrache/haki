@@ -117,8 +117,9 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   await toast.getByRole('button', { name: 'Anulează' }).click()
   await expect.poll(async () => (await saved()).items.length).toBe(2)
 
-  // Delete: the empty state, then Undo makes it again
-  await card.getByRole('button', { name: /^Modifică Prânz/ }).click()
+  // Delete (still open after the item went back): the empty state, then
+  // Undo makes it again
+  await expect(card.getByRole('button', { name: /^Modifică Prânz, 2 alimente/ })).toHaveAttribute('aria-expanded', 'true')
   await card.getByRole('button', { name: 'Șterge masa salvată' }).click()
   await expect(toast).toContainText('Am șters „Prânz”.')
   await expect(card.getByText(/^Nicio masă salvată încă/)).toBeVisible()
