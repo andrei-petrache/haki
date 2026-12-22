@@ -133,6 +133,10 @@ delete="$(statuses 1 DELETE /api/auth/me)"
 echo "DELETE /api/auth/me x1:    $delete"
 [[ "$delete" == "429 " ]] || fail "deleting the account should share the login budget"
 
+logout="$(statuses 1 POST /api/auth/logout-others)"
+echo "POST /api/auth/logout-others x1: $logout"
+[[ "$logout" == "429 " ]] || fail "logging out the other devices should share the login budget"
+
 export_="$(statuses 1 POST /api/auth/me/export)"
 reset="$(statuses 1 POST /api/auth/password-reset) $(statuses 1 POST /api/auth/password-reset/confirm)"
 echo "POST export, reset, confirm: $export_$reset"
@@ -144,8 +148,9 @@ echo "POST export, reset, confirm: $export_$reset"
 odd="$(status POST /api//auth/login) $(status POST /api/auth/%6cogin) $(status POST /api/auth/sign%75p)"
 odd+=" $(status PUT /api/auth//me/password) $(status DELETE /api//auth/me)"
 odd+=" $(status POST /api/auth/password%2Dreset) $(status POST /api//auth/me/export)"
-echo "Odd spellings x7:          $odd"
-[[ "$odd" == "429 429 429 429 429 429 429" ]] ||
+odd+=" $(status POST /api/auth/logout%2Dothers)"
+echo "Odd spellings x8:          $odd"
+[[ "$odd" == "429 429 429 429 429 429 429 429" ]] ||
   fail "a double slash or a percent-encoded letter must not escape the limit"
 
 # A 429 from the limit is an API answer too: no-store, and the CSP kept

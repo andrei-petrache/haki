@@ -76,6 +76,12 @@ class AccountDeleteIn(BaseModel):
     password: CurrentPassword
 
 
+class LogoutOthersIn(BaseModel):
+    """The current password, so a stolen session alone cannot end the owner's."""
+
+    password: CurrentPassword
+
+
 class UserResponse(BaseModel):
     """Public view of a user. Never includes the password hash."""
 

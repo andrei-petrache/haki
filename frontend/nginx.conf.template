@@ -17,11 +17,12 @@ map $binary_remote_addr $client_key {
 # Login, signup, a password change and deleting the account run Argon2
 # (64 MiB each, deliberately slow), so they are rate limited per client IP,
 # in one shared budget. The last two also check the current password:
-# limited, a stolen token cannot guess it at full speed. So does the data
-# export. A password reset request sends an e-mail and its confirmation
-# tries a token: the same budget keeps both from being run in a loop. Only those
-# requests count, by method and path: GET /auth/me (the profile) and
-# PUT /auth/me (settings) stay unlimited. An empty key is never limited.
+# limited, a stolen token cannot guess it at full speed. So do the data
+# export and logging out the other devices. A password reset request sends an
+# e-mail and its confirmation tries a token: the same budget keeps both from
+# being run in a loop. Only those requests count, by method and path:
+# GET /auth/me (the profile) and PUT /auth/me (settings) stay unlimited. An
+# empty key is never limited.
 #
 # The path is $uri as limit_req sees it: inside the limited location below,
 # after its rewrite, so without /api, and normalized like the location
@@ -32,6 +33,7 @@ map "$request_method:$uri" $auth_limit_key {
     ~^POST:/auth/(login|signup)$    $client_key;
     ~^POST:/auth/password-reset(/confirm)?$ $client_key;
     POST:/auth/me/export            $client_key;
+    POST:/auth/logout-others        $client_key;
     PUT:/auth/me/password           $client_key;
     DELETE:/auth/me                 $client_key;
     default                         "";
@@ -168,11 +170,12 @@ server {
         proxy_pass $backend;
     }
 
-    # Login, signup, password change, account deletion, data export and the
-    # password reset (the map above picks which methods count, from $uri
-    # after this rewrite): a burst of 5 at once, then one every 12 s, else
-    # 429. A regex location wins over the /api/ prefix above.
-    location ~ ^/api/auth/(login|signup|me|me/password|me/export|password-reset|password-reset/confirm)$ {
+    # Login, signup, password change, account deletion, data export, logging
+    # out the other devices and the password reset (the map above picks which
+    # methods count, from $uri after this rewrite): a burst of 5 at once, then
+    # one every 12 s, else 429. A regex location wins over the /api/ prefix
+    # above.
+    location ~ ^/api/auth/(login|signup|logout-others|me|me/password|me/export|password-reset|password-reset/confirm)$ {
         set $api_response 1;
         limit_req zone=auth burst=5 nodelay;
         rewrite ^/api(/.*)$ $1 break;

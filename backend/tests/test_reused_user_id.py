@@ -50,8 +50,10 @@ def test_an_old_token_does_not_open_the_ids_new_account(
     for method, path in [
         ("GET", "/auth/me"),
         ("POST", "/auth/renew"),
+        ("POST", "/auth/logout-others"),
     ]:
-        response = client.request(method, path, headers=bearer(token))
+        body = {"password": PASSWORD} if path.endswith("others") else None
+        response = client.request(method, path, json=body, headers=bearer(token))
         assert response.status_code == 401, path
 
 
