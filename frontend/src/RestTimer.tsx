@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useI18n } from './i18n/context'
-import { REST_PRESETS, REST_STEP, formatClock, remainingSeconds, restStore } from './restTimer'
+import { REST_PRESETS, REST_STEP, formatClock, remainingPart, remainingSeconds, restStore } from './restTimer'
 
 function useRest() {
   return useSyncExternalStore(restStore.subscribe, restStore.get)
@@ -45,6 +45,8 @@ export function RestBar() {
   const over = left === 0
   return (
     <section className={over ? 'rest-bar over' : 'rest-bar'} aria-label={t('rest.title')}>
+      {/* The clock says it in words; this is for a glance from the bench */}
+      <span className="rest-drain" aria-hidden="true" style={{ transform: `scaleX(${over ? 1 : remainingPart(rest, now)})` }} />
       <span role="timer" className="rest-clock" aria-live={over ? 'assertive' : 'off'}>
         {over ? t('rest.over') : t('rest.left', { time: formatClock(left) })}
       </span>

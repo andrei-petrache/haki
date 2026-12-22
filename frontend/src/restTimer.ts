@@ -22,6 +22,11 @@ export function remainingSeconds(rest: Rest, now: number): number {
   return Math.max(0, Math.ceil((rest.endsAt - now) / 1000))
 }
 
+/** The part of the rest still to go, from 1 at its start to 0. */
+export function remainingPart(rest: Rest, now: number): number {
+  return Math.min(1, remainingSeconds(rest, now) / rest.seconds)
+}
+
 /** Seconds as a clock: 90 is "1:30", 5 is "0:05". */
 export function formatClock(seconds: number): string {
   const minutes = Math.floor(seconds / 60)

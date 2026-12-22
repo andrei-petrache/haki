@@ -118,6 +118,10 @@ function ExerciseBlock({
   const { t } = useI18n()
   const firstOpen = firstOpenRow(done, item.sets.length)
 
+  // The set just ticked, whose row answers the press: not the ones already
+  // done when a draft opens again
+  const [struck, setStruck] = useState<number | null>(null)
+
   function setSet(setIndex: number, change: Partial<SetFields>) {
     onChange({
       ...item,
@@ -170,7 +174,7 @@ function ExerciseBlock({
           // The first row carries the cells' labels on a phone, where the
           // column heads are hidden: a head for the rows below it
           <div key={setIndex} className={`set-row-wrap${setIndex === 0 ? ' labelled' : ''}`}>
-            <div className={`set-row${isDone ? ' done' : ''}${note === 'plan' ? ' plan' : ''}`}>
+            <div className={`set-row${isDone ? ' done' : ''}${isDone && struck === setIndex ? ' struck' : ''}${note === 'plan' ? ' plan' : ''}`}>
               <span className="set-n">{setIndex + 1}</span>
               <span className="set-last">
                 <span className="cell-label">{t('workouts.colLast')}</span>
@@ -203,7 +207,10 @@ function ExerciseBlock({
                 className="tick"
                 aria-pressed={isDone}
                 aria-label={t('workouts.done', { set: setIndex + 1, exercise: index + 1 })}
-                onClick={() => onToggleDone(setIndex)}
+                onClick={() => {
+                  setStruck(setIndex)
+                  onToggleDone(setIndex)
+                }}
               >
                 ✓
               </button>
@@ -211,16 +218,17 @@ function ExerciseBlock({
                 type="button"
                 className="icon set-remove"
                 aria-label={t('workouts.removeSet', { set: setIndex + 1, exercise: index + 1 })}
-                onClick={() =>
+                onClick={() => {
+                  setStruck(null)
                   onChange({ ...item, sets: item.sets.filter((_, i) => i !== setIndex) })
-                }
+                }}
               >
                 ×
               </button>
             </div>
             <FieldError errors={errors} field={setKey(index, setIndex)} alert />
             {record === setIndex && (
-              <p className="record-line">
+              <p className={isDone && struck === setIndex ? 'record-line struck' : 'record-line'}>
                 <span className="record">{t('history.record')}</span>
               </p>
             )}

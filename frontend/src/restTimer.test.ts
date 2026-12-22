@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REST_KEY, createRestStore, formatClock, parseRest, remainingSeconds } from './restTimer'
+import { REST_KEY, createRestStore, formatClock, parseRest, remainingPart, remainingSeconds } from './restTimer'
 
 function memoryStorage() {
   const items = new Map<string, string>()
@@ -117,5 +117,16 @@ describe('moving and repeating a rest', () => {
     store.start(120, 0)
     store.startLast(1_000)
     expect(store.get()).toEqual({ endsAt: 121_000, seconds: 120 })
+  })
+})
+
+describe('remainingPart', () => {
+  it('goes from whole to nothing, and never above whole', () => {
+    const rest = { endsAt: 60_000, seconds: 60 }
+
+    expect(remainingPart(rest, 0)).toBe(1)
+    expect(remainingPart(rest, 45_000)).toBe(0.25)
+    expect(remainingPart(rest, 90_000)).toBe(0)
+    expect(remainingPart(rest, -10_000)).toBe(1)
   })
 })
