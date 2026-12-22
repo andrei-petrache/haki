@@ -32,7 +32,7 @@ the account.
 | `erasures` | 115-135 | account id, account creation time, kind, purpose, when. Outlives the account, no time limit; not in the export (140) |
 | `body_weights` | 143-168 | day, weight |
 | `tdee_estimates` | 171-215 | weekly energy estimate, slope, trend weight, goal, reasons |
-| `foods` | 363-413 | name, values per 100 g, catalog link, favourite |
+| `foods` | 363-413 | name, values per 100 g, catalog link, favourite, barcode of the scanned product it was made from (`off_gtin`) |
 | `meal_entries`, `quick_entries` | 429-499 | what, how much, which day and meal |
 | `exercises`, `workouts`, `workout_exercises`, `workout_sets` | 502-640 | training log; `workouts.note` (550) is free text, up to 500 characters |
 | `programs`, `program_days`, `program_exercises` | 643-736 | training plans |
@@ -113,7 +113,7 @@ only (612-613).
 
 | Service | State | What it gets |
 | --- | --- | --- |
-| Open Food Facts | **Planned.** PR #244 is open; the flag is on only in staging | The barcode and the server's address. Nothing about the user |
+| Open Food Facts | **Merged** (PR #244), off in prod; the flag is on only in staging | The barcode and the server's address. Nothing about the user |
 | Cloudflare Tunnel | **Planned**, prepared in PR #320, switched off | Users' IP addresses and all traffic, readable at their end |
 | Backup store off the PC | **Planned**, prepared in PR #321, which encrypts the files before they leave | Encrypted dumps and erasure logs |
 | E-mail provider | **Planned.** The mail code sends only the reset link; prod refuses to start with the reset on and no real mail server (`backend/app/config.py`:52-65) | Address and reset link |
@@ -147,7 +147,7 @@ and a table of hashed links.
 | 13 | No way to tell every user something, to suspend an account, or to end unused accounts | GDPR 12, 34, 5(1)(e) | By hand from the contact address; write the steps down. An inactivity limit is Andrei's decision | Before the beta |
 | 14 | No record of processing, no written impact assessment decision, no plan for a data breach | GDPR 30, 35, 33 | Three short internal notes. The "under 250 employees" exception does not cover health data (30(5)). A breach must reach the ANSPDCP within 72 hours, unless a risk is unlikely | Before the beta |
 | 15 | No HTTPS: passwords and health data would travel in the clear | GDPR 32 | Open nothing to others before HTTPS works | Before the beta |
-| 16 | A food saved from an Open Food Facts lookup would keep no source, so the credit is lost after saving | ODbL 4.3 | Keep a source mark on the food (one nullable column), show the credit | With #244 |
+| 16 | A food saved from an Open Food Facts lookup must keep the credit. **Closed in the API:** the food keeps the product's barcode (`foods.off_gtin`), also after an edit, and foods, search results and meal entries answer with the credit and the link (`backend/app/foods.py`, `credit_for`). **Still open:** the app does not show it yet | ODbL 4.3 | Send the barcode when a scanned food is saved, and show the credit wherever the food shows | Before barcodes go on in prod |
 | 17 | An AI assistant's session that reads prod logs or data sends them to Anthropic, which the policy does not name | GDPR 13(1)(e)-(f), 28, 44 | No session reads prod logs or data: a rule in `CLAUDE.md` and no cluster access for sessions. Otherwise name Anthropic in section 5 of the policy, with a processing agreement | Before the beta |
 | 18 | Backup files are not encrypted and sit next to the database. Erasures since the last nightly copy are lost if the database is | GDPR 32, 17 | Encrypted copies off the PC (PR #321). The policy states the limit on erasures; if that is too weak, export the erasure log every hour | Before the beta |
 
@@ -198,13 +198,20 @@ probably not that. The list is not exhaustive, so write down why, in a page.
 
 **The question.** The ODbL lets anyone use the data, but asks for a credit, and
 asks that a *Derivative Database* used publicly be offered under the same
-licence (4.4 and 4.6). Is the table `off_products` (PR #244) one?
+licence (4.4 and 4.6). Is the table `off_products` one?
 
-**The facts.** It is a table of its own, with no user in it. It is not quite a
-plain copy, although its docstring says "unmodified": only some fields are kept,
-long texts are cut, a missing name falls back to the English one, and calories
-are worked out from kilojoules when missing. It also holds only the products that
-someone looked up.
+**The facts.** It is a table of its own, with no user in it. It is not a plain
+copy, and the docstring of `backend/app/barcode.py` lists every change: only some
+fields are kept; the barcode is padded with zeros to 14 digits; a missing name
+falls back to the English one; texts are cleaned of characters the database
+cannot hold and of spaces around them, and cut when long; numbers written as text
+are read as numbers, and what is no number or no plausible date is left out;
+calories are worked out from kilojoules when missing. It also holds only the
+products that someone looked up.
+
+A food that a user saves from a lookup is a row of their own in `foods`. It holds
+the values as the user saved them and the product's barcode, which carries the
+credit.
 
 **The careful answer.** Treat it as a Derivative Database. That costs almost
 nothing. The rest of Haki's database (the USDA catalog, users' data) sits beside
@@ -226,9 +233,13 @@ code is public already. Put this text where the credit links to:
 > offered under the same licence. How it is made from the original: only products
 > that a user looked up; only the barcode, name, Romanian name, brand, quantity,
 > date of last change, and kcal, protein, carbohydrates and fat per 100 g; the
-> English name where the general one is missing; names and brands cut to 200
-> characters, quantities to 100; values that are not numbers left out;
-> kcal = kJ / 4.184 where kcal is missing. The code: `backend/app/barcode.py`.
+> barcode padded with zeros to 14 digits; the English name where the general one
+> is missing; NUL characters and the spaces around a text removed, each half of a
+> broken character replaced by "?", names and brands cut to 200 characters,
+> quantities to 100, a text left empty left out; numbers written as text read as
+> numbers, values that are not finite numbers left out, and dates of last change
+> outside 1970-9999 too; kcal = kJ / 4.184 where kcal is missing. The code:
+> `backend/app/barcode.py`.
 
 **Second choice: the table**, if someone entitled to it does not accept the
 method. Export that table only, without `fetched_at` and `off_last_modified`, which
@@ -243,7 +254,7 @@ before sending. Running this against prod is Andrei's step. A public download
 refreshed on a schedule is not needed for a small beta.
 
 **On screen**, next to each product: "Open Food Facts", with a link, and the
-licence's name (Gap 16 covers saved foods).
+licence's name. The same goes for foods saved from a product (Gap 16).
 
 ## 5. Sources
 
