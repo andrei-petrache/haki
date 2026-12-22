@@ -61,24 +61,17 @@ The `catalog_*` tables are shared and hold no user data.
 
 | Log | Holds | Evidence |
 | --- | --- | --- |
-| Nginx access log | IP address, time, path **with the query string**, status, the page the request came from, browser | `frontend/nginx.conf`:32-34; the real client IP: `frontend/nginx.conf.template`:122-124 |
-| Nginx error log | For each request it reports, such as one over a rate limit: IP address, the whole request line, the page it came from | `frontend/nginx.conf`:14, `frontend/nginx.conf.template`:87 |
-| Envoy (Gateway) access log | IP address (`x-forwarded-for`), path with the query string, browser. The default of Envoy Gateway: our configuration does not turn it off | Field names seen in a running proxy's log on 22 December 2026; [Envoy Gateway's documentation](https://github.com/envoyproxy/gateway/blob/main/site/content/en/community/design/proxy-accesslog.md) |
-| uvicorn access log | Path with the query string; the address is the proxy's, not the user's | `backend/Dockerfile`:54 (on by default); no other address in the running pods' logs |
-| Backend error log | A database error is logged in full, and can carry the values of the failed query | `backend/app/main.py`:85-90; `backend/app/db.py`:9-13 has no `hide_parameters` |
-| PostgreSQL log | A second signup with the same address probably logs `Key (email)=(...)`. Concluded from the settings, not tested; no such line was found | Server settings |
+| Nginx access log | IP address, time, path without its query (`-` for a barcode, a day or a catalog item), status, the referring page without its query, browser | `frontend/nginx.conf`, `frontend/nginx.conf.template` |
+| Nginx error log | Process messages, and request errors from `crit` up, such as a full disk: those still quote the request | `frontend/nginx.conf` |
+| Envoy (Gateway) access log | Off | `EnvoyProxy` in `k8s/` |
+| uvicorn access log | Off | `backend/Dockerfile` |
+| Backend error log | A database error's statement and first line, without the values | `backend/app/db.py` |
+| PostgreSQL log | Errors without `DETAIL`, so without values (`log_error_verbosity=terse`) | Server settings |
 
-So the logs hold search words (`backend/app/food_search.py`:303,
-`backend/app/catalog.py`:121, 145), days (`backend/app/body.py`:79) and, once
-barcode lookup is live, scanned codes. The reset token travels in the URL's
-fragment and is never logged (`backend/app/password_reset.py`:61).
-
-**This is today's state.** The branch `fix/log-privacy` (in progress, not merged)
-is changing it. Its working copy leaves the query string, barcodes and days out
-of Nginx's access log, turns uvicorn's access log off, and keeps values out of
-the backend's and PostgreSQL's error messages. It notes that Nginx's error log
-cannot be reformatted. When it is merged, read this table again and rewrite the
-Server logs row of the policy.
+Since #337 the logs hold no search words, days, barcodes or e-mail addresses;
+`scripts/check-log-privacy.sh` checks it in CI. The reset token travels in the
+URL's fragment and is never logged. The Server logs row of the policy drafts
+was written before this: read it against this table before the texts go live.
 
 Nothing limits logs by time. The node keeps 5 files of 10 MiB per container and
 drops them with the pod. The metrics hold no user data; Prometheus keeps 2 days
