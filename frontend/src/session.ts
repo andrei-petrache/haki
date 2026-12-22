@@ -50,13 +50,71 @@ export function changeEndsSession(own: string, change: StorageChange): boolean {
  * server is what checks tokens. Null for anything that is not a JWT.
  */
 export function tokenSubject(token: string): string | null {
+  const sub = claims(token)?.sub
+  return typeof sub === 'string' || typeof sub === 'number' ? String(sub) : null
+}
+
+/** A JWT's payload, unverified; null for anything that is not one. */
+function claims(token: string): Record<string, unknown> | null {
   try {
     const part = token.split('.')[1]
     if (!part) return null
     const json = atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='))
-    const sub = (JSON.parse(json) as { sub?: unknown }).sub
-    return typeof sub === 'string' || typeof sub === 'number' ? String(sub) : null
+    const value: unknown = JSON.parse(json)
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
   } catch {
     return null
   }
+}
+
+const DAY_S = 24 * 60 * 60
+
+/** When a token was issued and when it expires, in the server's seconds since 1970; null if unknown. */
+export function tokenTimes(token: string): { issued: number; expires: number } | null {
+  const c = claims(token)
+  if (!c || typeof c.iat !== 'number' || typeof c.exp !== 'number') return null
+  return { issued: c.iat, expires: c.exp }
+}
+
+/** How long a token lasts from issue to expiry, in seconds: the server's own clock, none of the device's. */
+function lifetime(token: string): number | null {
+  const times = tokenTimes(token)
+  return times && times.expires - times.issued
+}
+
+/**
+ * Whether to ask for a renewed token, `heldMs` after this device first
+ * saw it: a day on, or half its lifetime, whichever comes first. Measured
+ * on this device's clock from when it got the token, never against the
+ * token's own times: a clock that is days off neither stops renewals nor
+ * asks for one every time. Never for a token without times.
+ */
+export function renewalDue(token: string, heldMs: number): boolean {
+  const life = lifetime(token)
+  if (life === null) return false
+  const held = heldMs / 1000
+  return held > DAY_S || held > life / 2
+}
+
+/**
+ * Store a renewed token, only if storage still holds the one sent: else
+ * another tab renewed, changed the password or logged out meanwhile, and
+ * writing would undo that. True when it was stored.
+ */
+export function keepRenewed(storage: Pick<Storage, 'getItem' | 'setItem'>, sent: string, fresh: string): boolean {
+  if (storage.getItem(TOKEN_KEY) !== sent) return false
+  storage.setItem(TOKEN_KEY, fresh)
+  return true
+}
+
+/**
+ * Whether the session reaches its longest within a day: the renewed token
+ * lasts less than a day and less than the one it replaced, i.e. the server
+ * cut it to the session's end, and renewing again will not move that.
+ * Judged on the server's times only, so a wrong device clock cannot end it.
+ */
+export function endsSoon(sent: string, fresh: string): boolean {
+  const before = lifetime(sent)
+  const after = lifetime(fresh)
+  return before !== null && after !== null && after < DAY_S && after < before
 }

@@ -22,6 +22,7 @@ import NextProgramDay from './NextProgramDay'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour } from './logging'
 import DayChoice from './DayChoice'
 import { flushOutbox, loadOutbox, logOrQueue, newKey } from './outbox'
+import { renewWhenDue } from './renewal'
 import { tokenSubject } from './session'
 import type { OutboxItem } from './outbox'
 import Toast from './Toast'
@@ -581,6 +582,9 @@ export default function TodayPage({
     if (flushing.current) return
     flushing.current = true
     try {
+      // A due renewal first: the queue then goes out with a working session.
+      // Refused (401): logged out already; the queue stays on the device
+      if ((await renewWhenDue()).outcome === 'rejected') return
       const result = await flushOutbox(localStorage, userId, sendItem, tokenSubject(token))
       refreshPending()
       if (result.sent > 0) {
