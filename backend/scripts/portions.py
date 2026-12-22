@@ -1,9 +1,9 @@
 """Portions of catalog foods: "1 egg" = 50 g, "1 slice" = 29 g.
 
 The weights are USDA's own (food_portion.csv of SR Legacy, CC0), taken by
-USDA's words for the portion ("medium (3" dia)"); this file only says which
-of them people use, and how they are called in English and in Romanian. No
-weight is typed here by hand.
+USDA's words for the portion ("medium (3" dia)"); usda_foods.txt says which
+of them people use, and this file how they are called in English and in
+Romanian. No weight is typed by hand.
 
 A label is a noun of NOUNS, alone or with a size in front ("medium apple").
 Each has four names, for one and for several in both languages. The numbers
@@ -11,6 +11,7 @@ in front, and the "de" of "20 de ouă", are the client's.
 """
 
 import csv
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -171,11 +172,6 @@ def names(label: str) -> dict[str, str]:
     }
 
 
-# A portion of a food: its label; and, where USDA's words cannot be guessed
-# from the label, those words; and how many of the label they hold, if several
-Spec = str | tuple[str, str] | tuple[str, str, float]
-
-
 def usda_words(label: str, usda: UsdaPortions) -> str:
     """USDA's words for a label: the measure, the noun, or the size, alone or
     followed by its dimensions. Exactly one must fit."""
@@ -191,193 +187,18 @@ def usda_words(label: str, usda: UsdaPortions) -> str:
     return found[0]
 
 
-def portion(spec: Spec, usda: UsdaPortions) -> dict:
-    """One portion, as in the catalog files, from a food's USDA portions."""
-    label, words, holds = (spec, None, 1) if isinstance(spec, str) else (*spec, 1)[:3]
-    words = words or usda_words(label, usda)
-    basis = words if holds == 1 else f"{words} / {holds:g}"
-    return {
-        **names(label),
-        "grams": round(usda[words] / holds, 1),
-        "basis": f"USDA: {basis}",
-    }
+def portion(spec: str, usda: UsdaPortions) -> dict:
+    """One portion, as in the catalog files, from a food's USDA portions.
 
-
-# fdc_id -> its portions, the usual one first. A food not here has none:
-# USDA gives it no weight people count in (minced meat, a whole roast)
-PORTIONS: dict[str, tuple[Spec, ...]] = {
-    # Meat, fish, eggs
-    "171077": ("piece",),
-    "171477": (("breast half", "breast, bone and skin removed", 2),),
-    "173627": (("thigh", "thigh without skin"),),
-    "171060": ("liver",),
-    "168230": (
-        (
-            "chop",
-            "chop, excluding refuse (yield from 1 raw chop, with refuse, "
-            "weighing 151 g)",
-        ),
-    ),
-    "168277": (("slice", "slice raw"),),
-    "171952": ("fillet",),
-    "173717": ("fillet",),
-    "171986": ("can",),
-    "175119": ("fillet",),
-    "175116": ("fillet",),
-    # USDA's large egg, 50 g without the shell, is about the EU's M
-    "171287": (("egg", "large"), "small egg", "extra large egg"),
-    "172183": (("egg white", "large"),),
-    "173424": (("egg", "large"),),
-    # Dairy
-    "171265": ("cup", "tablespoon"),
-    "171267": ("cup",),
-    "170872": ("cup",),
-    "171269": ("cup",),
-    "170874": ("cup",),
-    "171284": (("pot", "container (6 oz)"), "cup"),
-    "170894": (("pot", "container"),),
-    "171257": ("tablespoon", "cup"),
-    "172182": ("cup",),
-    "172179": (("cup", "cup, small curd (not packed)"),),
-    "173420": (("piece", "wedge (1.33 oz)"),),
-    "170845": (("slice", "slices"),),
-    "170851": ("cup",),
-    "173418": ("tablespoon",),
-    "173430": (("pat", 'pat (1" sq, 1/3" high)'), "tablespoon"),
-    # Fats
-    "171025": ("tablespoon", "teaspoon"),
-    "171413": ("tablespoon", "teaspoon"),
-    "171401": ("tablespoon",),
-    # Grains and starches
-    "168929": ("cup",),
-    "169697": ("cup",),
-    "169761": ("cup",),
-    "168893": ("cup",),
-    "168933": ("cup",),
-    "174924": ("slice", ("thin slice", "slice, thin")),
-    "172688": ("slice",),
-    "172684": (("slice", "slice, regular"), ("thin slice", "slice, thin")),
-    "169756": ("cup",),
-    "169757": ("cup",),
-    "169703": ("cup",),
-    "169704": ("cup",),
-    "173904": ("cup",),
-    "168928": (("cup", "cup penne"),),
-    "170685": ("cup",),
-    "170686": ("cup",),
-    "170688": ("cup",),
-    "169699": ("cup",),
-    "168874": ("cup",),
-    "168917": ("cup",),
-    "170026": (
-        ("medium potato", 'Potato medium (2-1/4" to 3-1/4" dia)'),
-        ("small potato", 'Potato small (1-3/4" to 2-1/2" dia)'),
-        ("large potato", 'Potato large (3" to 4-1/4" dia)'),
-    ),
-    "170440": ("medium potato", "small potato", "large potato"),
-    "168482": (("sweet potato", 'sweetpotato, 5" long'),),
-    # Legumes
-    "175202": ("cup", "tablespoon"),
-    "175203": ("cup", "tablespoon"),
-    "173744": ("cup", "tablespoon"),
-    "175194": ("cup", "tablespoon"),
-    "172420": ("cup", "tablespoon"),
-    "172421": ("cup", "tablespoon"),
-    "173756": ("cup", "tablespoon"),
-    "173757": ("cup",),
-    "170419": ("cup",),
-    "169961": (("pod", 'beans (4" long)'),),
-    # Vegetables
-    "169975": (
-        ("leaf", "leaf, medium"),
-        ("medium head", 'head, medium (about 5-3/4" dia)'),
-    ),
-    "169977": ("leaf", ("medium head", 'head, medium (about 5" dia)')),
-    "169279": ("cup",),
-    "170457": (
-        ("medium tomato", 'medium whole (2-3/5" dia)'),
-        ("small tomato", 'small whole (2-2/5" dia)'),
-        ("large tomato", 'large whole (3" dia)'),
-        ("cherry tomato", "cherry"),
-        ("slice", 'slice, medium (1/4" thick)'),
-    ),
-    "168409": ("cucumber",),
-    "168558": ("large pickle", "slice"),
-    "170108": ("medium pepper", "small pepper", "large pepper"),
-    "170427": ("medium pepper", "small pepper", "large pepper"),
-    "170000": (
-        "medium onion",
-        "small onion",
-        "large onion",
-        ("slice", 'slice, medium (1/8" thick)'),
-    ),
-    "169230": ("clove", "teaspoon"),
-    "170393": ("medium carrot", "small carrot", "large carrot"),
-    "169145": ("beet",),
-    "169228": (("eggplant", "eggplant, unpeeled (approx 1-1/4 lb)"),),
-    "169291": ("medium zucchini", "small zucchini", "large zucchini"),
-    "168462": (("cup", "cup"), "leaf"),
-    "169249": (("leaf", "leaf outer"), "head"),
-    "169986": (
-        ("floret", "floweret"),
-        ("medium head", 'head medium (5-6" dia.)'),
-    ),
-    "170379": ("spear",),
-    "169251": ("medium mushroom", "small mushroom", "large mushroom"),
-    "169246": ("leek",),
-    "169276": ("medium radish", "small radish", "large radish"),
-    "169998": (
-        ("medium ear", 'ear, medium (6-3/4" to 7-1/2" long) yields'),
-        ("large ear", 'ear, large (7-3/4" to 9" long) yields'),
-    ),
-    "170416": ("tablespoon", ("sprig", "sprigs")),
-    "172233": (("sprig", "sprigs"),),
-    "170459": ("tablespoon",),
-    "170460": ("cup",),
-    "173472": ("teaspoon", "tablespoon"),
-    # Fruit
-    "171688": ("medium apple", "small apple", "large apple"),
-    "169118": ("medium pear", "small pear", "large pear"),
-    "169949": (("plum", 'fruit (2-1/8" dia)'),),
-    "168162": (("prune", "prune, pitted"),),
-    "173954": (("cup", "cup, without pits"),),
-    "171719": ("cherry", ("cup", "cup, without pits")),
-    "171697": ("apricot",),
-    "169928": ("medium peach", "small peach", "large peach"),
-    "174683": ("cup", ("grape", "grapes")),
-    "167762": (
-        ("cup", "cup, whole"),
-        "medium strawberry",
-        "large strawberry",
-    ),
-    "167755": ("cup",),
-    "171711": ("cup",),
-    "167765": (("slice", "wedge (approx 1/16 of melon)"), ("cup", "cup, diced")),
-    "169092": (
-        ("slice", "wedge, medium (1/8 of medium melon)"),
-        ("cup", "cup, diced"),
-    ),
-    "168163": (("quince", "fruit without refuse"),),
-    "173944": ("medium banana", "small banana", "large banana"),
-    "169097": (
-        ("medium orange", 'fruit (2-5/8" dia)'),
-        "small orange",
-        "large orange",
-    ),
-    "167746": (
-        ("lemon", 'fruit (2-1/8" dia)'),
-        ("slice", 'wedge or slice (1/8 of one 2-1/8" dia lemon)'),
-    ),
-    "168164": ("cup",),
-    # Nuts and seeds
-    "170187": (("walnut", "oz (14 halves)", 7), ("cup", "cup shelled (50 halves)")),
-    "170581": (("hazelnut", "nuts"), ("cup", "cup, whole")),
-    "170567": ("almond", ("cup", "cup, whole")),
-    "170562": ("cup",),
-    "170556": ("cup",),
-    "172470": ("tablespoon",),
-    # Sweet
-    "169640": ("tablespoon",),
-    "169655": ("teaspoon", ("cube", "serving 1 cube"), "cup"),
-    "170273": ("bar",),
-}
+    A spec is a label; or, where USDA's words cannot be guessed from it,
+    "label = USDA's words", then " / 7" if those hold seven of the label or
+    " * 8" if the label is eight of them.
+    """
+    label, _, basis = spec.partition(" = ")
+    basis = basis or usda_words(label, usda)
+    words, operator, number = basis, "", "1"
+    if several := re.fullmatch(r"(.+) ([/*]) ([0-9.]+)", basis):
+        words, operator, number = several.groups()
+    grams = usda[words]
+    grams = grams / float(number) if operator == "/" else grams * float(number)
+    return {**names(label), "grams": round(grams, 1), "basis": f"USDA: {basis}"}

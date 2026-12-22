@@ -1,0 +1,165 @@
+# The USDA foods of the catalog, one per line:
+#
+#   FDC id | English name | Romanian name | portions
+#
+# Portions, the usual one first, are labels of portions.py split by ";". A
+# label finds USDA's own words for the portion by itself, or is given them:
+# "egg = large". "/ 7" says USDA's portion holds 7 of the label, "* 8" that
+# the label is 8 of USDA's. No weight is typed here. A food without portions
+# is one USDA gives no weight people count in (minced meat, a whole roast).
+
+# Meat, fish, eggs
+171077 | Chicken breast, skinless, raw | Piept de pui fără piele, crud | piece
+171477 | Chicken breast, roasted | Piept de pui la cuptor | breast half = breast, bone and skin removed / 2
+173627 | Chicken thigh, skinless, raw | Pulpă superioară de pui fără piele, crudă | thigh = thigh without skin
+171060 | Chicken liver, raw | Ficat de pui, crud | liver
+171098 | Turkey breast, raw | Piept de curcan, crud
+168230 | Pork loin, lean, raw | Cotlet de porc, slab, crud | chop = chop, excluding refuse (yield from 1 raw chop, with refuse, weighing 151 g)
+168249 | Pork tenderloin, lean, raw | Mușchiuleț de porc, crud
+167845 | Pork shoulder, lean, raw | Spată de porc, slabă, crudă
+167902 | Pork, ground, raw | Carne tocată de porc, crudă
+167812 | Pork belly, raw | Piept de porc, crud
+167811 | Pork backfat, fresh, raw | Slănină crudă, nesărată
+168277 | Bacon, cured, raw | Bacon afumat, crud | slice = slice raw
+174030 | Beef, ground, 90% lean, raw | Carne tocată de vită, 90% slabă, crudă
+174036 | Beef, ground, 80% lean, raw | Carne tocată de vită, 80% slabă, crudă
+173125 | Beef round, lean, raw | Pulpă de vită, slabă, crudă
+169451 | Beef liver, raw | Ficat de vită, crud
+170599 | Beef tripe, raw | Burtă de vită, crudă
+171952 | Carp, raw | Crap, crud | fillet
+173717 | Rainbow trout, farmed, raw | Păstrăv curcubeu de crescătorie, crud | fillet
+175167 | Atlantic salmon, farmed, raw | Somon de Atlantic de crescătorie, crud
+171986 | Tuna, light, canned in water, drained | Ton în apă, conservă, scurs | can
+175119 | Atlantic mackerel, raw | Macrou, crud | fillet
+175116 | Atlantic herring, raw | Hering, crud | fillet
+171287 | Egg, whole, raw | Ou întreg, crud | egg = large; small egg; extra large egg
+172183 | Egg white, raw | Albuș de ou, crud | egg white = large
+173424 | Egg, whole, hard-boiled | Ou fiert tare | egg = large
+
+# Dairy
+171265 | Milk, whole, 3.25% fat | Lapte integral, 3,25% grăsime | cup; tablespoon
+171267 | Milk, 2% fat | Lapte, 2% grăsime | cup
+170872 | Milk, 1% fat | Lapte, 1% grăsime | cup
+171269 | Milk, skim | Lapte degresat | cup
+170874 | Buttermilk, cultured, low-fat | Lapte bătut, slab | cup
+171284 | Yogurt, plain, whole milk | Iaurt simplu, din lapte integral | pot = container (6 oz); cup
+171304 | Greek yogurt, plain, whole milk | Iaurt grecesc simplu, integral
+170894 | Greek yogurt, plain, nonfat | Iaurt grecesc simplu, degresat | pot = container
+171257 | Sour cream, about 19% fat | Smântână, circa 19% grăsime | tablespoon; cup
+172182 | Cottage cheese, 2% fat | Brânză cottage, 2% grăsime | cup
+172179 | Cottage cheese, about 4% fat | Brânză cottage, circa 4% grăsime | cup = cup, small curd (not packed)
+173420 | Feta cheese | Brânză feta | piece = wedge (1.33 oz)
+170845 | Mozzarella, whole milk | Mozzarella, din lapte integral | slice = slices
+170848 | Parmesan | Parmezan
+170851 | Ricotta, whole milk | Ricotta, din lapte integral | cup
+173418 | Cream cheese | Cremă de brânză | tablespoon
+173430 | Butter, unsalted | Unt nesărat | pat = pat (1" sq, 1/3" high); tablespoon
+
+# Fats
+171025 | Sunflower oil | Ulei de floarea-soarelui | tablespoon; teaspoon
+171413 | Olive oil | Ulei de măsline | tablespoon; teaspoon
+171401 | Lard | Untură de porc | tablespoon
+
+# Grains and starches
+168929 | Cornmeal, degermed, yellow | Mălai | cup
+169697 | Cornmeal, whole-grain, yellow | Mălai integral | cup
+169761 | Wheat flour, white, all-purpose | Făină albă de grâu | cup
+168893 | Wheat flour, whole-grain | Făină integrală de grâu | cup
+168933 | Semolina | Griș | cup
+174924 | Bread, white | Pâine albă | slice; thin slice = slice, thin
+172688 | Bread, whole-wheat | Pâine integrală | slice
+172684 | Bread, rye | Pâine de secară | slice = slice, regular; thin slice = slice, thin
+169756 | Rice, white, long-grain, raw | Orez alb cu bob lung, crud | cup
+169757 | Rice, white, long-grain, cooked | Orez alb cu bob lung, fiert | cup
+169703 | Rice, brown, long-grain, raw | Orez brun, crud | cup
+169704 | Rice, brown, long-grain, cooked | Orez brun, fiert | cup
+173904 | Oats, rolled, dry | Fulgi de ovăz | cup
+168927 | Pasta, dry | Paste făinoase, crude
+168928 | Pasta, cooked | Paste făinoase, fierte | cup = cup penne
+170685 | Buckwheat groats, roasted, dry | Hrișcă, crudă | cup
+170686 | Buckwheat groats, roasted, cooked | Hrișcă, fiartă | cup
+170688 | Bulgur, dry | Bulgur, crud | cup
+169699 | Couscous, dry | Cuscus, crud | cup
+168874 | Quinoa, raw | Quinoa, crudă | cup
+168917 | Quinoa, cooked | Quinoa, fiartă | cup
+170026 | Potatoes, with skin, raw | Cartofi cu coajă, cruzi | medium potato = Potato medium (2-1/4" to 3-1/4" dia); small potato = Potato small (1-3/4" to 2-1/2" dia); large potato = Potato large (3" to 4-1/4" dia)
+170440 | Potatoes, boiled, without skin | Cartofi fierți, fără coajă | medium potato; small potato; large potato
+168482 | Sweet potato, raw | Cartof dulce, crud | sweet potato = sweetpotato, 5" long
+
+# Legumes
+175202 | White beans, dry | Fasole albă boabe, uscată | cup; tablespoon
+175203 | White beans, boiled | Fasole albă boabe, fiartă | cup; tablespoon
+173744 | Red kidney beans, dry | Fasole roșie boabe, uscată | cup; tablespoon
+175194 | Red kidney beans, boiled | Fasole roșie boabe, fiartă | cup; tablespoon
+172420 | Lentils, dry | Linte, uscată | cup; tablespoon
+172421 | Lentils, boiled | Linte, fiartă | cup; tablespoon
+173756 | Chickpeas, dry | Năut, uscat | cup; tablespoon
+173757 | Chickpeas, boiled | Năut, fiert | cup
+170419 | Green peas, raw | Mazăre verde, crudă | cup
+169961 | Green beans, raw | Fasole verde, crudă | pod = beans (4" long)
+
+# Vegetables
+169975 | Cabbage, raw | Varză albă, crudă | leaf = leaf, medium; medium head = head, medium (about 5-3/4" dia)
+169977 | Red cabbage, raw | Varză roșie, crudă | leaf; medium head = head, medium (about 5" dia)
+169279 | Sauerkraut | Varză murată | cup
+170457 | Tomatoes, raw | Roșii, crude | medium tomato = medium whole (2-3/5" dia); small tomato = small whole (2-2/5" dia); large tomato = large whole (3" dia); cherry tomato = cherry; slice = slice, medium (1/4" thick)
+168409 | Cucumber, with peel, raw | Castravete cu coajă, crud | cucumber
+168558 | Pickled cucumbers | Castraveți murați | large pickle; slice
+170108 | Red bell pepper, raw | Ardei gras roșu, crud | medium pepper; small pepper; large pepper
+170427 | Green bell pepper, raw | Ardei gras verde, crud | medium pepper; small pepper; large pepper
+170000 | Onions, raw | Ceapă, crudă | medium onion; small onion; large onion; slice = slice, medium (1/8" thick)
+169230 | Garlic, raw | Usturoi, crud | clove; teaspoon
+170393 | Carrots, raw | Morcovi, cruzi | medium carrot; small carrot; large carrot
+169145 | Beets, raw | Sfeclă roșie, crudă | beet
+169228 | Eggplant, raw | Vinete, crude | eggplant = eggplant, unpeeled (approx 1-1/4 lb)
+169291 | Zucchini, raw | Dovlecel, crud | medium zucchini; small zucchini; large zucchini
+168448 | Pumpkin, raw | Dovleac, crud
+168462 | Spinach, raw | Spanac, crud | cup = cup; leaf
+169249 | Lettuce, green leaf, raw | Salată verde, crudă | leaf = leaf outer; head
+169986 | Cauliflower, raw | Conopidă, crudă | floret = floweret; medium head = head medium (5-6" dia.)
+170379 | Broccoli, raw | Broccoli, crud | spear
+169251 | White mushrooms, raw | Ciuperci champignon, crude | medium mushroom; small mushroom; large mushroom
+170400 | Celery root, raw | Țelină rădăcină, crudă
+170417 | Parsnips, raw | Păstârnac, crud
+169246 | Leeks, raw | Praz, crud | leek
+169276 | Radishes, raw | Ridichi, crude | medium radish; small radish; large radish
+169998 | Sweet corn, raw | Porumb dulce, crud | medium ear = ear, medium (6-3/4" to 7-1/2" long) yields; large ear = ear, large (7-3/4" to 9" long) yields
+170416 | Parsley, fresh | Pătrunjel verde | tablespoon; sprig = sprigs
+172233 | Dill, fresh | Mărar verde | sprig = sprigs
+170459 | Tomato paste | Pastă de tomate | tablespoon
+170460 | Tomato puree | Piure de roșii | cup
+173472 | Horseradish, prepared | Hrean preparat | teaspoon; tablespoon
+
+# Fruit
+171688 | Apples, with skin | Mere cu coajă | medium apple; small apple; large apple
+169118 | Pears | Pere | medium pear; small pear; large pear
+169949 | Plums | Prune | plum = fruit (2-1/8" dia)
+168162 | Prunes, dried | Prune uscate | prune = prune, pitted
+173954 | Sour cherries | Vișine | cup = cup, without pits
+171719 | Sweet cherries | Cireșe | cherry; cup = cup, without pits
+171697 | Apricots | Caise | apricot
+169928 | Peaches | Piersici | medium peach; small peach; large peach
+174683 | Grapes | Struguri | cup; grape = grapes
+167762 | Strawberries | Căpșuni | cup = cup, whole; medium strawberry; large strawberry
+167755 | Raspberries | Zmeură | cup
+171711 | Blueberries | Afine | cup
+167765 | Watermelon | Pepene roșu | slice = wedge (approx 1/16 of melon); cup = cup, diced
+169092 | Cantaloupe melon | Pepene galben cantalup | slice = wedge, medium (1/8 of medium melon); cup = cup, diced
+168163 | Quinces | Gutui | quince = fruit without refuse
+173944 | Bananas | Banane | medium banana; small banana; large banana
+169097 | Oranges | Portocale | medium orange = fruit (2-5/8" dia); small orange; large orange
+167746 | Lemons, without peel | Lămâi, fără coajă | lemon = fruit (2-1/8" dia); slice = wedge or slice (1/8 of one 2-1/8" dia lemon)
+168164 | Raisins, golden | Stafide aurii | cup
+
+# Nuts and seeds
+170187 | Walnuts | Nuci | walnut = oz (14 halves) / 7; cup = cup shelled (50 halves)
+170581 | Hazelnuts | Alune de pădure | hazelnut = nuts; cup = cup, whole
+170567 | Almonds | Migdale | almond; cup = cup, whole
+170562 | Sunflower seeds, hulled | Semințe de floarea-soarelui decojite | cup
+170556 | Pumpkin seeds, hulled | Semințe de dovleac decojite | cup
+172470 | Peanut butter, smooth, unsalted | Unt de arahide, fin, nesărat | tablespoon
+
+# Sweet
+169640 | Honey | Miere | tablespoon
+169655 | Sugar | Zahăr | teaspoon; cube = serving 1 cube; cup
+170273 | Dark chocolate, 70-85% cocoa | Ciocolată neagră, 70-85% cacao | bar

@@ -93,6 +93,16 @@ def test_usda_weights_are_read_for_one_portion(tmp_path: Path) -> None:
     }
 
 
+def test_a_portion_can_hold_several_of_its_label_or_be_made_of_several() -> None:
+    usda = {"oz (14 halves)": 28.35, "fl oz": 29.5}
+
+    walnut = portion("walnut = oz (14 halves) / 7", usda)
+    cup = portion("cup = fl oz * 8", usda)
+
+    assert (walnut["grams"], walnut["basis"]) == (4, "USDA: oz (14 halves) / 7")
+    assert (cup["grams"], cup["basis"]) == (236, "USDA: fl oz * 8")
+
+
 def test_a_label_usda_does_not_have_is_an_error() -> None:
     with pytest.raises(ValueError, match="'slice' matches"):
         portion("slice", {"cup": 100})
