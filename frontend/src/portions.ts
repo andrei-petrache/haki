@@ -5,7 +5,7 @@
  * copy of the names, so a portion changed later never changes them.
  */
 import type { EntryPortion, Portion } from './api'
-import { formatDecimal } from './format'
+import { formatCount } from './format'
 import type { Locale } from './i18n/i18n'
 
 /** The most of one portion a single entry may count (the API's limit). */
@@ -30,7 +30,7 @@ export function portionName(portion: Omit<EntryPortion, 'count'>, count: number,
 /** The same with the count: "2 eggs", "20 de ouă", "2 × slice". */
 export function portionLabel(portion: Omit<EntryPortion, 'count'>, count: number, locale: Locale): string {
   const separator = isOwn(portion) ? ' × ' : ' '
-  return `${formatDecimal(count)}${separator}${portionName(portion, count, locale)}`
+  return `${formatCount(count)}${separator}${portionName(portion, count, locale)}`
 }
 
 /** A user's own portion has only the one name, in their words. */
@@ -80,10 +80,39 @@ export function startAmount(
 ): Amount {
   if (last) {
     const portion = findPortion(portions, last.portion)
-    if (portion && last.portion) return { portion, count: last.portion.count, grams: last.grams }
+    if (portion && last.portion) return { portion, count: last.portion.count, grams: gramsFor(portion, last.portion.count) }
     return { portion: null, count: 0, grams: last.grams }
   }
   return { portion: null, count: 0, grams: 100 }
+}
+
+/** Catalog portions offered beside grams; the user's own are all offered. */
+export const MAX_CATALOG_UNITS = 3
+
+/**
+ * The portions to choose from: every one of the user's own, the catalog's
+ * first few, and the one last used wherever it is in the list.
+ */
+export function offeredPortions(portions: Portion[], lastUsed: Portion | null): Portion[] {
+  const own = portions.filter((p) => p.id !== null)
+  const catalog = portions.filter((p) => p.id === null).slice(0, MAX_CATALOG_UNITS)
+  const offered = [...own, ...catalog]
+  return lastUsed && !offered.includes(lastUsed) ? [...offered, lastUsed] : offered
+}
+
+/**
+ * Last time's amount as the food stands now: in its portion's current
+ * grams (a slice corrected from 25 g to 32 g logs 32 g a slice), else the
+ * grams logged then, when the portion is gone or there was none.
+ */
+export function lastAmount(
+  portions: Portion[],
+  last: { grams: number; portion?: EntryPortion | null },
+): { grams: number; portion: EntryPortion | null } {
+  const used = last.portion ?? null
+  const portion = findPortion(portions, used)
+  if (portion && used) return { grams: gramsFor(portion, used.count), portion: entryPortion(portion, used.count) }
+  return { grams: last.grams, portion: used }
 }
 
 /** The stepper for a count: whole portions up or down, never below one. */

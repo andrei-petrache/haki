@@ -2325,6 +2325,36 @@ button.link.onboarding-skip {
 }
 
 /* A food's portions under its edit form: name, Edit and Delete on one line */
+.food-portions h3:focus {
+  outline: none;
+}
+
 .food-portions .rows > li:not(:has(> form)) {
   flex-wrap: nowrap;
+}
+
+/* Grams or a portion, beside the stepper: whole names, wrapped, never cut */
+.segmented.portion-units {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.segmented.portion-units button {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A long portion name ("pulpe superioare") goes under the stepper, not off the screen */
+.log-row .stepper {
+  flex-wrap: wrap;
+}
+
+.log-row .stepper .unit {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

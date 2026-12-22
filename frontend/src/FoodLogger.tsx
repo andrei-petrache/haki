@@ -13,13 +13,20 @@ import { EstimateMark, EstimateNote, EstimateTag } from './Estimate'
 import { useI18n } from './i18n/context'
 import MealPicker from './MealPicker'
 import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, stepGrams } from './logging'
-import { MAX_COUNT, entryPortion, gramsFor, portionLabel, portionName, startAmount, stepCount } from './portions'
+import {
+  MAX_COUNT,
+  entryPortion,
+  gramsFor,
+  lastAmount,
+  offeredPortions,
+  portionLabel,
+  portionName,
+  startAmount,
+  stepCount,
+} from './portions'
 
 /** Chips on Today's one row: favourites first, then recent foods. */
 const MAX_CHIPS = 8
-
-/** Portions offered beside grams: the usual ones, the user's own first. */
-const MAX_UNITS = 3
 
 /** A food to log, from the user's own or from the catalog. */
 type Candidate =
@@ -46,8 +53,9 @@ function LogRow({
 }) {
   const { t, locale } = useI18n()
   const last = candidate.origin === 'own' ? candidate.food.last_logged : null
-  const portions = (candidate.food.portions ?? []).slice(0, MAX_UNITS)
-  const [start] = useState(() => startAmount(portions, last))
+  const all = candidate.food.portions ?? []
+  const [start] = useState(() => startAmount(all, last))
+  const portions = offeredPortions(all, start.portion)
   const [portion, setPortion] = useState<Portion | null>(start.portion)
   const [count, setCount] = useState(start.count)
   const [typedGrams, setGrams] = useState(start.grams)
@@ -68,7 +76,7 @@ function LogRow({
   return (
     <div className="log-row">
       {portions.length > 0 && (
-        <div className="segmented" role="group" aria-label={t('log.unit', { name })}>
+        <div className="segmented portion-units" role="group" aria-label={t('log.unit', { name })}>
           <button type="button" aria-pressed={portion === null} onClick={() => choose(null)}>
             g
           </button>
@@ -107,7 +115,7 @@ function LogRow({
             onChange={(event) => (portion ? setCount : setGrams)(Number(event.target.value))}
           />
         </label>
-        <span className="muted">{portion ? portionName(portion, count, locale) : 'g'}</span>
+        <span className="muted unit">{portion ? portionName(portion, count, locale) : 'g'}</span>
         <button
           type="button"
           className="icon"
@@ -240,8 +248,8 @@ export default function FoodLogger({
   /** A chip: logs at once when there is a last time, else opens its stepper. */
   function chip(food: Food) {
     const name = displayName(food, locale)
-    const last = food.last_logged
-    // As last time: "2 eggs" when counted so, else the grams
+    // As last time: "2 eggs" when counted so (at the portion's grams now), else the grams
+    const last = food.last_logged ? lastAmount(food.portions ?? [], food.last_logged) : null
     const amount = last
       ? last.portion
         ? portionLabel(last.portion, last.portion.count, locale)
@@ -258,7 +266,7 @@ export default function FoodLogger({
         ].join(', ')}
         disabled={busy}
         onClick={() =>
-          last ? void log({ origin: 'own', food }, last.grams, last.portion ?? null) : setOpen({ origin: 'own', food })
+          last ? void log({ origin: 'own', food }, last.grams, last.portion) : setOpen({ origin: 'own', food })
         }
       >
         {name}

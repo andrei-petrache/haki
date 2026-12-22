@@ -88,6 +88,26 @@ test('switching to grams logs no portion', async () => {
   expect((await entries()).filter((entry) => entry.portion === null).map((entry) => entry.grams)).toEqual([60])
 })
 
+test('Undo after a delete or an edit brings the entry back counted in eggs', async () => {
+  const counted = async () => (await entries()).filter((entry) => entry.portion?.count === 2).length
+  const row = () => page.locator('section.meal li', { hasText: EGG }).filter({ hasText: '100 g' }).first()
+
+  await row().getByRole('button', { name: `Delete ${EGG}` }).click()
+  await expect.poll(counted).toBe(1)
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(counted).toBe(2)
+
+  // Changed grams drop the portion; Undo puts it back
+  await row().getByRole('button', { name: `Change ${EGG} 100 g` }).click()
+  const form = page.getByRole('form', { name: `Change ${EGG}` })
+  await form.getByLabel(`Grams of ${EGG}`).fill('150')
+  await form.getByRole('button', { name: /^Save/ }).click()
+  await expect.poll(counted).toBe(1)
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(counted).toBe(2)
+  expect((await entries()).map((entry) => entry.grams).sort()).toEqual([100, 100, 60].sort())
+})
+
 test('Foods: a portion of the user\'s own, a name taken, changed and deleted', async () => {
   await tab('Foods').click()
   await page.locator('.food-list li', { hasText: EGG }).locator('button.food-open').click()
@@ -115,4 +135,48 @@ test('Foods: a portion of the user\'s own, a name taken, changed and deleted', a
   await expect(portions).not.toContainText('half =')
   // The entries counted in eggs are as they were
   expect((await entries()).filter((entry) => entry.portion?.name === 'egg')).toHaveLength(2)
+})
+
+test('a long name of the user\'s own on a 320 px Romanian phone: whole, wrapped, nothing sideways', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ locale: 'ro-RO', viewport: { width: 320, height: 700 } })
+  const ro = await context.newPage()
+  await signUp(ro)
+  const food = await api(ro, 'POST', '/foods', {
+    name: 'Pulpă de pui',
+    calories_per_100g: 180,
+    protein_per_100g: 24,
+    carbs_per_100g: 0,
+    fat_per_100g: 9,
+  })
+  expect(food.status).toBe(201)
+  const id = (food.body as { id: number }).id
+  for (const [name, grams] of [
+    ['pulpe superioare', 120],
+    ['jumătate', 60],
+    ['bucată mică', 40],
+    ['porție mare', 250],
+  ] as const) {
+    expect((await api(ro, 'POST', `/foods/${id}/portions`, { name, grams })).status).toBe(201)
+  }
+  await ro.reload()
+
+  const logger = ro.locator('section.logger')
+  await logger.getByPlaceholder('Caută un aliment').fill('Pulpă')
+  const row = logger.locator('li.result', { hasText: 'Pulpă de pui' }).first()
+  await row.locator('.result-head').click()
+  // All four of the user's own are offered, none cut short
+  const unit = row.getByRole('group', { name: 'Numără Pulpă de pui în' })
+  for (const name of ['pulpe superioare', 'jumătate', 'bucată mică', 'porție mare']) {
+    const button = unit.getByRole('button', { name, exact: true })
+    await expect(button).toBeVisible()
+    expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  await unit.getByRole('button', { name: 'pulpe superioare', exact: true }).click()
+  await expect(row.getByLabel('Număr de pulpe superioare: Pulpă de pui')).toHaveValue('1')
+  await expect(row).toContainText('= 120 g')
+  expect(await ro.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await ro.screenshot({ path: `${SHOTS}/92-portions-long-ro-320.png` })
+  await context.close()
 })

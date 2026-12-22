@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Portion } from './api'
-import { entryPortion, findPortion, gramsFor, portionLabel, startAmount, stepCount } from './portions'
+import { entryPortion, findPortion, gramsFor, lastAmount, offeredPortions, portionLabel, startAmount, stepCount } from './portions'
 
 const egg: Portion = {
   id: null,
@@ -60,7 +60,7 @@ describe('amounts', () => {
   })
 
   it('starts as last time, in its portion while it is still there', () => {
-    expect(startAmount([egg], { grams: 150, portion: entryPortion(egg, 3) })).toEqual({ portion: egg, count: 3, grams: 150 })
+    expect(startAmount([egg], { grams: 140, portion: entryPortion(egg, 3) })).toEqual({ portion: egg, count: 3, grams: 150 })
 
     expect(startAmount([], { grams: 150, portion: entryPortion(egg, 3) })).toEqual({ portion: null, count: 0, grams: 150 })
   })
@@ -69,6 +69,29 @@ describe('amounts', () => {
     expect(startAmount([egg, slice], null)).toEqual({ portion: null, count: 0, grams: 100 })
 
     expect(startAmount([], undefined)).toEqual({ portion: null, count: 0, grams: 100 })
+  })
+
+  it('shows a count to two decimals', () => {
+    expect(portionLabel(egg, 0.25, 'en')).toBe('0.25 eggs')
+  })
+
+  it('offers every own portion, the first three of the catalog, and the one last used', () => {
+    const own = [1, 2, 3, 4].map((id) => ({ ...slice, id, name: `own ${id}` }))
+    const catalog = [1, 2, 3, 4].map((n) => ({ ...egg, name: `catalog ${n}` }))
+
+    expect(offeredPortions([...own, ...catalog], null).map((p) => p.name)).toEqual([
+      'own 1', 'own 2', 'own 3', 'own 4', 'catalog 1', 'catalog 2', 'catalog 3',
+    ])
+    expect(offeredPortions([...own, ...catalog], catalog[3]).at(-1)).toBe(catalog[3])
+  })
+
+  it('logs last time again at the portion\'s grams now, else the grams then', () => {
+    const corrected = { ...slice, grams: 32 }
+    const last = { grams: 50, portion: { count: 2, name: 'slice', name_plural: null, name_ro: null, name_plural_ro: null } }
+
+    expect(lastAmount([corrected], last)).toMatchObject({ grams: 64, portion: { count: 2, name: 'slice' } })
+    expect(lastAmount([], last)).toEqual({ grams: 50, portion: last.portion })
+    expect(lastAmount([corrected], { grams: 80 })).toEqual({ grams: 80, portion: null })
   })
 
   it('steps whole portions, never below one', () => {

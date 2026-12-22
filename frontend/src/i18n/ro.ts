@@ -298,7 +298,7 @@ export const ro: Dictionary = {
   'log.less': 'Mai puțin {name}',
   'log.more': 'Mai mult {name}',
   'log.grams': 'Grame de {name}',
-  'log.count': 'Câte {portion}: {name}',
+  'log.count': 'Număr de {portion}: {name}',
   'log.unit': 'Numără {name} în',
   'log.portionGrams': '= {grams} g',
   'log.none': 'Nimic nu se potrivește cu „{q}”',

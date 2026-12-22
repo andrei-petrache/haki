@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortion, deletePortion, describeError, updatePortion } from './api'
 import type { Food, Portion, PortionInput } from './api'
 import { formatDecimal } from './format'
@@ -104,23 +104,39 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
   const { t, locale } = useI18n()
   const [editingId, setEditingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // One deletion at a time: a second tap while it goes does nothing
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+  // Focus stays in the section: on the heading after a deletion, on the
+  // portion's Edit after its form closes
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const focusEdit = useRef<number | null>(null)
   const portions = food.portions ?? []
   const own = portions.filter((p): p is Portion & { id: number } => p.id !== null)
   const catalog = portions.filter((p) => p.id === null)
 
   async function remove(portion: Portion & { id: number }) {
+    if (deletingId !== null) return
     setError(null)
+    setDeletingId(portion.id)
     try {
       await deletePortion(token, food.id, portion.id)
+      headingRef.current?.focus()
       onChanged()
     } catch (err) {
       setError(`${portion.name}: ${describeError(err)}`)
+    } finally {
+      setDeletingId(null)
     }
+  }
+
+  function closeForm(id: number) {
+    focusEdit.current = id
+    setEditingId(null)
   }
 
   return (
     <section className="panel food-portions" aria-labelledby={`portions-${food.id}`}>
-      <h3 id={`portions-${food.id}`} className="overline">
+      <h3 id={`portions-${food.id}`} className="overline" ref={headingRef} tabIndex={-1}>
         {t('portions.title')}
       </h3>
       <p className="muted small">{t('portions.note')}</p>
@@ -134,10 +150,10 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
                   submitLabel={t('common.save')}
                   onSubmit={async (input) => {
                     await updatePortion(token, food.id, portion.id, input)
-                    setEditingId(null)
+                    closeForm(portion.id)
                     onChanged()
                   }}
-                  onCancel={() => setEditingId(null)}
+                  onCancel={() => closeForm(portion.id)}
                 />
               </li>
             ) : (
@@ -148,6 +164,12 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
                 <button
                   type="button"
                   className="link"
+                  ref={(element) => {
+                    if (element && focusEdit.current === portion.id) {
+                      focusEdit.current = null
+                      element.focus()
+                    }
+                  }}
                   aria-label={t('portions.edit', { name: portion.name })}
                   onClick={() => setEditingId(portion.id)}
                 >
@@ -156,6 +178,7 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
                 <button
                   type="button"
                   className="link danger"
+                  disabled={deletingId !== null}
                   aria-label={t('portions.delete', { name: portion.name })}
                   onClick={() => void remove(portion)}
                 >

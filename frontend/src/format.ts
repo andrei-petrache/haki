@@ -35,6 +35,11 @@ export function formatDecimal(value: number): string {
   return numberFormat(1).format(value)
 }
 
+/** A count of portions: a quarter is 0.25, not 0.3. */
+export function formatCount(value: number): string {
+  return numberFormat(2).format(value)
+}
+
 /**
  * A YYYY-MM-DD day as a local Date, at local midnight.
  *
