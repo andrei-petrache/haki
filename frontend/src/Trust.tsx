@@ -91,7 +91,7 @@ export function ResetPassword({
 
   if (invalid) {
     return (
-      <section className="card">
+      <section className="card hero">
         <h2>{t('reset.title')}</h2>
         <p className="error">{error ?? t('reset.invalid')}</p>
         <button type="button" onClick={onBackToLogin}>
@@ -103,7 +103,7 @@ export function ResetPassword({
 
   return (
     <form
-      className="card"
+      className="card hero"
       aria-label={t('reset.title')}
       onSubmit={(event) => {
         event.preventDefault()

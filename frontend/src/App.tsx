@@ -41,6 +41,7 @@ import ProgramsPage from './ProgramsPage'
 import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
 import { clearSummaryShown } from './summaryShown'
+import LoginFigure from './LoginFigure'
 import Onboarding from './Onboarding'
 import { RestBar } from './RestTimer'
 import { renewWhenDue } from './renewal'
@@ -161,7 +162,7 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) 
       {/* Said before the first try, not only in the browser's message after it */}
       {isSignup && (
         <p id="signup-password-hint" className="muted small field-hint">
-          {t('auth.passwordHint', { n: PASSWORD_MIN_LENGTH })}
+          {t('password.rules', { min: PASSWORD_MIN_LENGTH })}
         </p>
       )}
 
@@ -624,6 +625,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
               }
             }}
           />
+          <LoginFigure />
         </main>
       </I18nContext.Provider>
     )
