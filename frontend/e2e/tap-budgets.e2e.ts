@@ -173,6 +173,7 @@ test("change a logged food's grams", async () => {
 
 test('quick add of kcal', async () => {
   await freshToday()
+  const meal = await openMeal()
   const taps = new Taps(page)
 
   await taps.tap(page.getByRole('button', { name: 'Just kcal' }), 'Just kcal')
@@ -182,7 +183,7 @@ test('quick add of kcal', async () => {
 
   await expect
     .poll(async () => (await entriesToday()).filter((e) => e.grams === null && e.calories === 250))
-    .toMatchObject([{ meal_type: 'breakfast' }])
+    .toMatchObject([{ meal_type: meal }])
   taps.expectWithin('Quick add of kcal', BUDGET.quickKcal)
 })
 
