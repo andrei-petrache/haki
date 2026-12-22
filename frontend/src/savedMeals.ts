@@ -4,7 +4,7 @@ import type { SavedMeal, SavedMealInput, SavedMealItem } from './api'
  * A saved meal as the API takes it back: for a new name (PUT replaces
  * everything) and for Undo after a delete. Foods by id, grams and the
  * portion they were counted in; quick items by their own name and
- * nutrients (as the API gave them, rounded to one decimal).
+ * nutrients, sent back exactly as the API gave them.
  */
 export function toSavedMealInput(meal: SavedMeal, name: string = meal.name): SavedMealInput {
   return {
