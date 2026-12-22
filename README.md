@@ -13,7 +13,8 @@ for a private beta. What was built, what I learned and why: see the
   <img src="docs/tour/search.png" width="240" alt="Food search in Haki's catalog">
 </p>
 
-All the screens: [a tour of the app](docs/tour.md).
+All the screens: [a tour of the app](docs/tour.md). How it all works, step by
+step: [the project explained](docs/summary.md).
 
 ## Stack
 

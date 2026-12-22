@@ -30,7 +30,7 @@ with the shifts noted below.
 ## Where the product phases stand
 
 Checked in the code on 22 December 2026. "Prod" means the images prod runs
-since that day (`85038f7`, revision `2fabf00`); "staging" means merged, but
+since that evening (`32c4837`, revision `87baa19`); "staging" means merged, but
 off or not yet promoted in prod.
 
 ### 1. Catalog: done in prod, except images and size
@@ -39,7 +39,8 @@ off or not yet promoted in prod.
 | --- | --- |
 | USDA foods (138) and free-exercise-db exercises (88), imported by a Job, searched and copied into the user's own lists | Prod (#118, #131, #132, #133, #141; screens #140, #150, #165) |
 | 109 Romanian dishes and staples, our estimates | Prod (names #208, values #252) |
-| Saying that a value is our estimate | Staging: "Haki estimate" on catalog foods in search and the picker (#317). Own copies and logged meals carry it only in the API (#312) |
+| Saying that a value is our estimate | Prod (#312, #317, #367) |
+| 1,194 foods with 923 named portions, the plain food first in the search; 338 exercises | Exercises in prod (#333, #343); foods and portions on staging (#335, #363), their screen is missing |
 | Exercise images | Missing: their origin is unclear, so they are neither shipped nor served |
 | The complete catalog ([catalog plan](../catalog-plan.md)) | Missing |
 
@@ -49,11 +50,12 @@ off or not yet promoted in prod.
 | --- | --- |
 | Recent foods, favourites, copy a meal, quick add | Prod (#145, #147, #148, #168; screens #172) |
 | One search over own foods and the catalog, better name matches first | Prod (#210, #213, #286); Romanian diacritics in the ranking not yet (#302) |
-| Change a logged food's grams and meal | API in prod (#283); the screen on staging (#308) |
+| Change a logged food's grams and meal | Prod (#283, #308) |
 | In the gym: last time, records, rest timer, kg or lb | Prod (#93, #122, #126, #129, #182, #193) |
 | Set rows filled from last time, unsaved workout kept on the device, exercise search | Prod (#292, #293, #294) |
-| The next program day on Today, started in one tap | Staging (#304, #318) |
-| Prometheus, Grafana and alerts, failed publishes included | Partly: staging only (#110, #113, #114, #155, #161), and an alert reaches nobody |
+| The next program day on Today, started in one tap | Prod (#304, #318) |
+| Saved meals, logged in one request | Staging, API only (#362) |
+| Prometheus, Grafana and alerts, failed publishes included | Prod too (#325, #342, #358); the messages wait for Andrei's Telegram account |
 
 ### 3. Body weight and the adaptive target: done on staging, except the training-volume link and Argo Rollouts
 
@@ -70,8 +72,8 @@ off or not yet promoted in prod.
 | Account deletion, data export | Prod (#191, #195; #222, #225) |
 | Consent to health data, asked before body weight and withdrawn in Profile | Staging (#233, #236): switched off in prod with body weight |
 | Password reset | Staging, with links only in the log (#222, #223, #225). Prod waits for real e-mail |
-| E-mail verification | Missing |
-| Nightly backups, with the erasure log | Partly: deployed in prod on 22 December 2026 (#240, #246, #249), first run due that night at 02:30; the fixes for failures and missed nights (#313) wait for the next promotion |
+| E-mail verification | The backend, off (#316, #370); the screens are missing |
+| Nightly backups, with the erasure log | Partly: deployed in prod on 22 December 2026 (#240, #246, #249), first good run that night, with the fixes for failures and missed nights (#313) |
 | Restore drill | Done on 22 December 2026 from a prod dump, into a throwaway database |
 | Secrets handling | Missing: Secrets are still created by hand (`k8s/README.md`) |
 

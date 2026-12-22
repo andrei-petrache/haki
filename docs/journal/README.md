@@ -7,6 +7,8 @@ become a live app that can compete on the market, and each new feature
 carries the next DevOps topic. This journal records what I built, what I
 learned and why I chose what I chose.
 
+- [The project explained](../summary.md): one page to learn it from, and in
+  what order.
 - [Plan](plan.md): the sprints done (S0 to S9), where each product phase
   stands, and the road to a private beta.
 - [Glossary](glossary.md): every new term, explained in one line.
