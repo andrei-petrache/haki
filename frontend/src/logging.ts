@@ -115,9 +115,9 @@ export function headline(summary: Pick<DailySummary, 'totals' | 'calories_remain
 }
 
 /**
- * Whether the day's ring is closed: the target eaten, and at most a tenth
- * past it. Far past the target is a day over it, not one to light up.
+ * Whether the day's target is hit: at least 95% of it eaten and not past
+ * it. Past the target the headline turns red, so it never lights up too.
  */
 export function targetReached(calories: number, target: number | null): boolean {
-  return target !== null && target > 0 && calories >= target && calories <= target * 1.1
+  return target !== null && target > 0 && calories >= target * 0.95 && calories <= target
 }

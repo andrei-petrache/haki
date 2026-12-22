@@ -75,7 +75,7 @@ function SummaryCard({ summary }: { summary: DailySummary }) {
   const { totals, daily_calorie_target: target } = summary
   const head = headline(summary)
   const over = head.kind === 'over'
-  // The ring closed: a short glow and a burst of lines around it, nothing in it
+  // The target hit: a short glow and a burst of lines around the ring, nothing in it
   const reached = targetReached(totals.calories, target)
   const percent = target ? Math.min(100, (totals.calories / target) * 100) : 0
   const label: MessageKey =

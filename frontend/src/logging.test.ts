@@ -84,11 +84,11 @@ describe('headline', () => {
 })
 
 describe('targetReached', () => {
-  it('is the target eaten and at most a tenth past it', () => {
-    expect(targetReached(1999, 2000)).toBe(false)
+  it('is at least 95% of the target eaten, never past it', () => {
+    expect(targetReached(1899, 2000)).toBe(false)
+    expect(targetReached(1900, 2000)).toBe(true)
     expect(targetReached(2000, 2000)).toBe(true)
-    expect(targetReached(2200, 2000)).toBe(true)
-    expect(targetReached(2201, 2000)).toBe(false)
+    expect(targetReached(2001, 2000)).toBe(false)
   })
 
   it('is never true without a target', () => {
