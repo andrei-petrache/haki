@@ -412,8 +412,13 @@ a {
     --page-width: 72rem;
   }
 
-  /* The form on the left half, the lifter on the right */
-  .container.auth-screen:has(> .login-figure) {
+  .container:has(> .login-figure) > .onboarding {
+    margin-top: 14vh;
+  }
+
+  /* The form (or a first step) on the left half, the lifter on the right */
+  .container:has(> .login-figure) {
+    max-width: 28rem;
     margin-left: max(3rem, calc(50vw - 32rem));
   }
 
@@ -2432,23 +2437,18 @@ button.week-summary:hover:not(:disabled) {
 }
 
 /* All four picks in view: on a phone the row scrolled and hid 2500 kcal
-   past the card's edge; now two by two there, one row on a desktop.
-   Fixed counts, not auto-fit, which made 3 + 1 on 412-430 px phones. */
+   past the card's edge. Two by two at every width: a fixed count, not
+   auto-fit, which made 3 + 1 on 412-430 px phones. */
 .onboarding-picks {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   overflow: visible;
 }
 
-@media (max-width: 30rem) {
-  .onboarding-picks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .onboarding-picks button.chip {
+  align-items: center;
   min-height: 44px;
   min-width: 44px;
 }

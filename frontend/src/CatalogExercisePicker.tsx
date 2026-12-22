@@ -15,12 +15,15 @@ export default function CatalogExercisePicker({
   token,
   own,
   onPick,
+  asButton = false,
 }: {
   token: string
   /** The user's own exercises, as the editor knows them */
   own: Exercise[]
   /** The row now uses this exercise of the user's */
   onPick: (exercise: Exercise) => void
+  /** Where opening it is the one thing to do (the first steps) */
+  asButton?: boolean
 }) {
   const { t, locale } = useI18n()
   const [open, setOpen] = useState(false)
@@ -73,7 +76,7 @@ export default function CatalogExercisePicker({
     <div className="catalog-inline">
       <button
         type="button"
-        className="link"
+        className={asButton ? 'secondary' : 'link'}
         aria-expanded={open}
         onClick={() => {
           setOpen(!open)

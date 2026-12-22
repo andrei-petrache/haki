@@ -5,9 +5,10 @@ const ID = 'deadlift'
 const SECONDS = 3.6
 
 /**
- * Beside the login form on a computer: one heavy deadlift as the page opens,
- * then it stands there with the bar. Decoration only: nothing to read, and
- * when it does not load the page is the form alone, as on a phone.
+ * Beside the login form and the first steps of a new account, on a computer:
+ * one heavy deadlift as it opens, then it stands there with the bar.
+ * Decoration only: nothing to read, and when it does not load the page is
+ * the form alone, as on a phone.
  */
 export default function LoginFigure() {
   return useMediaQuery(WIDE) ? <Lifter /> : null

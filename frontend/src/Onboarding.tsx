@@ -3,6 +3,7 @@ import { createWorkout, describeError, setCalorieTarget } from './api'
 import type { Exercise, User } from './api'
 import CatalogExercisePicker from './CatalogExercisePicker'
 import CatalogFoodPicker from './CatalogFoodPicker'
+import LoginFigure from './LoginFigure'
 import { localDateString } from './format'
 import { useI18n } from './i18n/context'
 import { weightError, weightToSend } from './units'
@@ -63,53 +64,57 @@ export default function Onboarding({
   }, [step])
 
   return (
-    <section ref={section} className="card onboarding" aria-labelledby="onboarding-title">
-      <p className="muted small" id={stepId}>{t('onboarding.step', { n: String(index + 1), of: String(STEPS.length) })}</p>
-      <div className="onboarding-progress" aria-hidden="true">
-        {STEPS.map((s, i) => (
-          <span key={s} className={i <= index ? 'done' : ''} />
-        ))}
-      </div>
-      {step === 'units' && (
-        <>
-          <h2 id="onboarding-title" tabIndex={-1} aria-describedby={stepId}>{t('onboarding.unitsTitle')}</h2>
-          <div className="segmented onboarding-units" role="group" aria-label={t('profile.weightsIn')}>
-            {(['kg', 'lb'] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={unit === value} onClick={() => onUnitChange(value)}>
-                {value === 'kg' ? t('profile.kilograms') : t('profile.pounds')}
+    <>
+      <section ref={section} className="card onboarding" aria-labelledby="onboarding-title">
+        <p className="muted small" id={stepId}>{t('onboarding.step', { n: String(index + 1), of: String(STEPS.length) })}</p>
+        <div className="onboarding-progress" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <span key={s} className={i <= index ? 'done' : ''} />
+          ))}
+        </div>
+        {step === 'units' && (
+          <>
+            <h2 id="onboarding-title" tabIndex={-1} aria-describedby={stepId}>{t('onboarding.unitsTitle')}</h2>
+            <div className="segmented onboarding-units" role="group" aria-label={t('profile.weightsIn')}>
+              {(['kg', 'lb'] as const).map((value) => (
+                <button key={value} type="button" aria-pressed={unit === value} onClick={() => onUnitChange(value)}>
+                  {value === 'kg' ? t('profile.kilograms') : t('profile.pounds')}
+                </button>
+              ))}
+            </div>
+            <div className="actions">
+              <button type="button" onClick={next}>
+                {t('onboarding.next')}
               </button>
-            ))}
-          </div>
-          <div className="actions">
-            <button type="button" onClick={next}>
-              {t('onboarding.next')}
-            </button>
-          </div>
-        </>
-      )}
-      {step === 'target' && <TargetStep token={token} onSaved={onUserChange} onNext={next} onBusy={setBusy} stepId={stepId} />}
-      {step === 'food' && (
-        <>
-          <h2 id="onboarding-title" tabIndex={-1} aria-describedby={stepId}>{t('onboarding.foodTitle')}</h2>
-          <p className="muted small">{t('onboarding.foodNote')}</p>
-          <CatalogFoodPicker token={token} onAdded={() => {}} embedded />
-          <div className="actions">
-            <button type="button" onClick={next}>
-              {t('onboarding.next')}
-            </button>
-          </div>
-        </>
-      )}
-      {step === 'workout' && <WorkoutStep token={token} unit={unit} onNext={next} onBusy={setBusy} stepId={stepId} />}
-      <button
-        type="button"
-        className="link onboarding-skip"
-        disabled={busy}
-        onClick={step === 'units' ? onDone : next}
-      >
-        {step === 'units' ? t('onboarding.skipAll') : t('onboarding.skip')}
-      </button>
-    </section>
+            </div>
+          </>
+        )}
+        {step === 'target' && <TargetStep token={token} onSaved={onUserChange} onNext={next} onBusy={setBusy} stepId={stepId} />}
+        {step === 'food' && (
+          <>
+            <h2 id="onboarding-title" tabIndex={-1} aria-describedby={stepId}>{t('onboarding.foodTitle')}</h2>
+            <p className="muted small">{t('onboarding.foodNote')}</p>
+            <CatalogFoodPicker token={token} onAdded={() => {}} embedded />
+            <div className="actions">
+              <button type="button" onClick={next}>
+                {t('onboarding.next')}
+              </button>
+            </div>
+          </>
+        )}
+        {step === 'workout' && <WorkoutStep token={token} unit={unit} onNext={next} onBusy={setBusy} stepId={stepId} />}
+        <button
+          type="button"
+          className="link onboarding-skip"
+          disabled={busy}
+          onClick={step === 'units' ? onDone : next}
+        >
+          {step === 'units' ? t('onboarding.skipAll') : t('onboarding.skip')}
+        </button>
+      </section>
+      {/* On a computer: one more lift for each step taken */}
+      <LoginFigure key={step} />
+    </>
   )
 }
 
@@ -241,7 +246,7 @@ function WorkoutStep({
       <h2 id="onboarding-title" tabIndex={-1} aria-describedby={stepId}>{t('onboarding.workoutTitle')}</h2>
       <p className="muted small">{t('onboarding.workoutNote')}</p>
       {!exercise ? (
-        <CatalogExercisePicker token={token} own={[]} onPick={setExercise} />
+        <CatalogExercisePicker token={token} own={[]} onPick={setExercise} asButton />
       ) : (
         <form
           className="onboarding-set"
