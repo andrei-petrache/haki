@@ -80,6 +80,11 @@ stick to the top, under the rest clock while it runs. On a phone a set is
 typed and ticked on one line; last time sits under it. The clock is not at
 the bottom, where it would cover the next set's tick.
 
+Progress (opened from Workouts) shows only what was logged: this month beside
+the last, the volume of twelve weeks as columns, and per exercise its record
+and the top set of each day as a line. One ink per chart, crimson only for
+the value being read; a finger, a mouse or the arrow keys move it.
+
 ## Motion
 
 Something moves only as an answer: a press, food logged (the ring fills, a
