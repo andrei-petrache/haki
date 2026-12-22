@@ -68,3 +68,18 @@ test('waits to be asked with reduced motion', async () => {
   await expect(figure().locator('path').first()).toBeAttached()
   await page.emulateMedia({ reducedMotion: null })
 })
+
+test('no signal: the workout stays, and the next opening tries again', async () => {
+  await openWorkout()
+  // The built file and, on the dev server, the source
+  const drawings = /MovementPanel/
+  await page.route(drawings, (route) => route.abort())
+  await page.getByRole('button', { name: 'See the movement: Barbell Squat' }).click()
+  await expect(page.getByText('The drawing did not load.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide the movement: Barbell Squat' })).toBeVisible()
+  await page.unroute(drawings)
+
+  await page.getByRole('button', { name: 'Hide the movement: Barbell Squat' }).click()
+  await page.getByRole('button', { name: 'See the movement: Barbell Squat' }).click()
+  await expect(figure()).toBeVisible()
+})
