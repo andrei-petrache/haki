@@ -206,6 +206,11 @@ can be verified, even when it is slower.
 | One identity for the whole interface (`docs/design.md`): charcoal, steel, one crimson, condensed capitals; a side rail on a computer, a bottom bar on a phone | Andrei asked for a full redesign: the app looked like any dashboard, and a computer showed one narrow column. Tokens and one appearance layer, so no page has a style of its own |
 | Saira Condensed replaces Space Grotesk | One display face for titles, actions and numbers; condensed, so Romanian names fit on a phone. Bundled, OFL |
 | The weight consent is folded on Today; "I agree" shows only with the full text | A page of text hid the day; the wording and the act of agreeing stay the same |
+| One identity from tokens (charcoal, steel, one crimson), its rules in `docs/design.md` | Pages styled one by one had drifted into a generic look; new screens now take the plate, the type and the colours from one place |
+| Exercise drawings are code (a jointed figure), not pictures or video | No licences and no cost, a few kB, sharp on every screen; an exercise without a fitting drawing shows none rather than a wrong one |
+| Progress is one endpoint, `GET /progress`, computed from the logged sets, no new table | Nothing to migrate or keep in step; twelve weeks of one person's sets are cheap to read |
+| A workout's exercises are reached by numbered steps, with Save always in reach | At the gym the next set and Save matter; the old page was one long form |
+| A week of only bodyweight sets is counted in sets | Its volume is 0 kg, and an empty chart would say that nobody trained |
 
 ## Bugs caught before they shipped
 
