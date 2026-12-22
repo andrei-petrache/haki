@@ -13,7 +13,7 @@ from app.body import server_today
 from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.locks import lock_account
-from app.models import CatalogFood, Food, FoodPortion, MealEntry, User
+from app.models import CatalogFood, Food, FoodPortion, MealEntry, SavedMealFood, User
 from app.schemas import (
     CatalogFoodCopyIn,
     EntryPortion,
@@ -59,8 +59,8 @@ def newest_entries(
     return {entry.food_id: entry for entry in entries}
 
 
-def stored_portion(entry: MealEntry) -> EntryPortion | None:
-    """How an entry's grams were counted, or None when typed as grams."""
+def stored_portion(entry: MealEntry | SavedMealFood) -> EntryPortion | None:
+    """How the grams were counted, or None when typed as grams."""
     return EntryPortion.model_validate(entry.portion) if entry.portion else None
 
 
@@ -439,14 +439,24 @@ def update_food(
 def delete_food(
     food_id: IdPath, current_user: CurrentUser, session: SessionDep
 ) -> Response:
-    """Delete one of the current user's foods, unless meal entries use it."""
+    """Delete one of the current user's foods, unless meal entries or saved
+    meals use it: a saved meal never loses a food on its own."""
     # An entry being logged with it either commits first (409 here), or finds
     # it gone (404 there)
     lock_account(session, current_user)
     food = get_own_food(session, current_user, food_id)
     session.delete(food)
-    # meal_entries.food_id is ON DELETE RESTRICT, so the database refuses
-    commit_or_conflict(session, ErrorCode.FOOD_IN_USE)
+    # meal_entries.food_id is ON DELETE RESTRICT, saved_meal_foods.food_id is
+    # checked at commit: either way the database refuses. Only a food that no
+    # entry uses can be deleted by changing the saved meals, so say which.
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        logged = newest_entries(session, current_user, [food_id])
+        raise ApiError(
+            ErrorCode.FOOD_IN_USE if logged else ErrorCode.FOOD_IN_SAVED_MEAL
+        ) from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

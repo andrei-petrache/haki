@@ -38,9 +38,14 @@ class ErrorCode(StrEnum):
     PORTION_NOT_FOUND = "portion_not_found"
     PORTION_NAME_TAKEN = "portion_name_taken"
     TOO_MANY_PORTIONS = "too_many_portions"
+    FOOD_IN_SAVED_MEAL = "food_in_saved_meal"
     CATALOG_FOOD_NOT_FOUND = "catalog_food_not_found"
     ENTRY_NOT_FOUND = "entry_not_found"
     MEAL_FULL = "meal_full"
+    MEAL_EMPTY = "meal_empty"
+    SAVED_MEAL_NOT_FOUND = "saved_meal_not_found"
+    SAVED_MEAL_NAME_TAKEN = "saved_meal_name_taken"
+    TOO_MANY_SAVED_MEALS = "too_many_saved_meals"
     EXERCISE_NOT_FOUND = "exercise_not_found"
     EXERCISE_NAME_TAKEN = "exercise_name_taken"
     EXERCISE_IN_USE = "exercise_in_use"
@@ -124,10 +129,19 @@ ERRORS: dict[ErrorCode, tuple[HTTPStatus, str]] = {
         HTTPStatus.CONFLICT,
         "This food has too many portions",
     ),
+    ErrorCode.FOOD_IN_SAVED_MEAL: (HTTPStatus.CONFLICT, "Food is used by saved meals"),
     ErrorCode.CATALOG_FOOD_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Catalog food not found"),
     ErrorCode.ENTRY_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Entry not found"),
     # app.entries passes the message with the limit in it
     ErrorCode.MEAL_FULL: (HTTPStatus.CONFLICT, "The meal is full"),
+    ErrorCode.MEAL_EMPTY: (HTTPStatus.CONFLICT, "The meal has no entries to save"),
+    ErrorCode.SAVED_MEAL_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Saved meal not found"),
+    ErrorCode.SAVED_MEAL_NAME_TAKEN: (
+        HTTPStatus.CONFLICT,
+        "A saved meal with this name already exists",
+    ),
+    # app.saved_meals passes the message with the limit in it
+    ErrorCode.TOO_MANY_SAVED_MEALS: (HTTPStatus.CONFLICT, "Too many saved meals"),
     ErrorCode.EXERCISE_NOT_FOUND: (HTTPStatus.NOT_FOUND, "Exercise not found"),
     ErrorCode.EXERCISE_NAME_TAKEN: (
         HTTPStatus.CONFLICT,

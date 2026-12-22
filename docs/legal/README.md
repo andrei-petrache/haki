@@ -35,7 +35,10 @@ the account.
 | `body_weights` | `BodyWeight` | day, weight |
 | `tdee_estimates` | `TdeeEstimate` | weekly energy estimate, slope, trend weight, goal, reasons |
 | `foods` | `Food` | name, values per 100 g, catalog link, favourite, barcode of the scanned product it was made from (`off_gtin`) |
+| `food_portions` | `FoodPortion` | portions the user named on a food: name, grams |
 | `meal_entries`, `quick_entries` | `MealEntry`, `QuickEntry` | what, how much, which day and meal |
+| `saved_meals`, `saved_meal_foods`, `saved_meal_quick_items` | `SavedMeal`, `SavedMealFood`, `SavedMealQuickItem` | named meals: which foods, how much, amounts without a food |
+| `saved_meal_logs` | `SavedMealLog` | which entries one logging of a saved meal made, kept so that a request sent twice logs once |
 | `exercises`, `workouts`, `workout_exercises`, `workout_sets` | `Exercise`, `Workout`, `WorkoutExercise`, `WorkoutSet` | training log; `workouts.note` is free text, up to 500 characters |
 | `programs`, `program_days`, `program_exercises` | `Program`, `ProgramDay`, `ProgramExercise` | training plans |
 
