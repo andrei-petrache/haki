@@ -5,7 +5,8 @@
 # DELETE account are rate limited per client IP, and the rest of the API is
 # not (GET and PUT /api/auth/me included). The client IP comes from
 # X-Forwarded-For only behind a trusted proxy (REAL_IP_FROM), and an IPv6
-# client counts as its /64. API answers
+# client counts as its /64, an IPv4 one written as IPv6 as its IPv4 address.
+# API answers
 # carry Cache-Control: no-store unless the backend sent its own.
 #
 # Usage: frontend/scripts/check-rate-limit.sh <image>
@@ -231,6 +232,20 @@ v6_next="$(status POST /api/auth/login -H 'X-Forwarded-For: 2001:db8:a0a:2::1')"
 echo "IPv6, one /64 x7, next x1: $v6 $v6_next"
 [[ "$v6" == "503 503 503 503 503 503 429 " && "$v6_next" == 503 ]] ||
   fail "the addresses of one IPv6 /64 should share a budget, and the next /64 have its own"
+# IPv4 addresses written as IPv6 all sit in ::/64, with ::1: each is a client
+# of its own, the same one as in its plain IPv4 spelling
+mapped=""
+for i in $(seq 1 7); do
+  mapped+="$(status POST /api/auth/login -H 'X-Forwarded-For: ::ffff:192.0.2.10') "
+done
+mapped_plain="$(status POST /api/auth/login -H 'X-Forwarded-For: 192.0.2.10')"
+mapped_other="$(status POST /api/auth/login -H 'X-Forwarded-For: ::ffff:192.0.2.20')"
+mapped_loopback="$(status POST /api/auth/login -H 'X-Forwarded-For: ::1')"
+echo "IPv4 as IPv6 x7, plain:    $mapped $mapped_plain; another, ::1: $mapped_other $mapped_loopback"
+[[ "$mapped" == "503 503 503 503 503 503 429 " && "$mapped_plain" == 429 ]] ||
+  fail "an IPv4 client should have one budget, written as IPv4 or as IPv6"
+[[ "$mapped_other" == 503 && "$mapped_loopback" == 503 ]] ||
+  fail "IPv4 clients written as IPv6 should not share a budget with each other or ::1"
 v6_barcode=""
 for i in $(seq 1 12); do
   v6_barcode+="$(status GET /api/barcode/4006381333931 -H "X-Forwarded-For: 2001:db8:a0a:1::$i") "
