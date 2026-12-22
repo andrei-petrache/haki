@@ -592,24 +592,26 @@ After a night with the PC:
   hours until the next good backup. Run one by hand, with the command in the
   alert.
 - **asleep**, the backup runs as long after waking as was left until 02:30 when
-  the PC fell asleep, because WSL's timers stop with it: 4.5 hours for a PC
-  asleep since 22:00. The same limit applies: with 1 hour, that night is
-  skipped too. With 23, a PC asleep since before 21:30 can still fire although
-  the backup is coming.
+  the PC fell asleep, because WSL's timers stop with it. The same limit
+  applies: with 1 hour, that night is skipped too. With 23, a PC that slept
+  through the last 5 hours before 02:30 can fire although the backup is still
+  coming. A PC that hosts prod is best kept from sleeping at all.
 
 What they do not see:
 
 - **How full the database's own volume is.** kind's local-path provisioner
   reports no volume statistics and does not enforce the 1 GiB; the disk
   under it is what can fill.
-- **Windows.** WSL's disk is a virtual 1 TB on `C:`, which had 131 GB free on
-  22 December 2026 with 60 GB used in it, hence the fixed 120 GB. If `C:`
-  fills with something else, nothing here notices.
+- **Windows' own disk.** WSL's disk is a virtual one of 1 TB by default, and
+  the real drive under it, usually `C:`, may be much smaller or fuller. Hence
+  the fixed 120 GB in the rule: set it below what that drive can really give.
+  If the drive fills with something else, nothing here notices, so look at its
+  free space now and then.
 - **The PC running short of memory.** The kubelet measures only the cluster's
   own use and counts the rest as free, whatever else runs in WSL or on
-  Windows. On the night of 22 December 2026 other work in WSL used the memory
-  up, and no metric scraped here showed it. When the shortage takes prod down,
-  `HakiProdDown` says so, but nothing warns before. In WSL, `free -h` tells.
+  Windows. When a shortage takes prod down, `HakiProdDown` says so, but nothing
+  warns before. In WSL, `free -h` tells: run heavy work beside prod only while
+  it shows a few GB available.
   Seeing it would take one more component, node-exporter.
 - **A publish that fails as a whole:** CI on `main` goes red, the staging bump
   is skipped and staging keeps the previous version, healthy.
@@ -728,7 +730,7 @@ once the beta has a public address, one free uptime check calls it:
 - If the address is behind a login of the tunnel's provider, let this one path
   through, or the check only ever sees the login page.
 
-The PC being off at night is then an alert too. Pause the monitor for a
+Every time the PC is off is then an alert too. Pause the monitor before a
 planned one, or give it a maintenance window if the plan has them.
 
 The other way round, without a public address: Alertmanager calls a

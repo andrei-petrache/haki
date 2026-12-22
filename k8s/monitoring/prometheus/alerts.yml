@@ -71,8 +71,8 @@ groups:
       # starts with the PC, if startingDeadlineSeconds still allows it (23
       # hours; with the 1 hour that prod has until its next promotion, the
       # night is skipped and this fires, rightly). After a night asleep it
-      # starts later: WSL's timers stop with the PC, so a PC that fell asleep
-      # at 22:00 backs up 4.5 hours after it wakes
+      # starts later, by what was left until 02:30 when the PC fell asleep:
+      # WSL's timers stop with it
       - alert: HakiProdBackupOld
         expr: |
           time() - (
@@ -152,14 +152,12 @@ groups:
   - name: haki-node
     rules:
       # The cluster itself uses more than 40% of the memory WSL has: twice
-      # its 20% of 22 December 2026, and more than all the pods' limits
-      # together (36%), so something without a limit grew. Or its processes
+      # its usual 20%, and more than all the pods' limits together (36%), so
+      # something without a limit grew. Or its processes
       # wait for memory more than 2% of the time.
       # This is not "the PC is short of memory": the kubelet sees only the
-      # kind node, and calls free whatever the node does not use itself. That
-      # night other work in WSL used the memory up, and the cluster had
-      # waited less than a second since the boot (k8s/README.md, "What they
-      # do not see")
+      # kind node, and calls free whatever the node does not use itself
+      # (k8s/README.md, "What they do not see")
       - alert: HakiClusterMemoryHigh
         expr: |
           max(container_memory_working_set_bytes{id="/"}) / max(machine_memory_bytes) > 0.4
@@ -175,9 +173,9 @@ groups:
       # The disk that holds every volume, prod's database and backups
       # included. kind's local-path provisioner neither enforces a volume's
       # size nor reports how full it is, so this is the disk that can really
-      # fill. It is a virtual 1 TB that Windows' C: cannot hold: at 60 GB
-      # used, C: had 131 GB free (22 December 2026). Hence the fixed 120 GB
-      # beside the share, which is for a disk of its real size
+      # fill. WSL's is a virtual 1 TB, whatever the real drive under it can
+      # hold: hence the fixed 120 GB beside the share, which is for a disk
+      # of its real size
       - alert: HakiNodeDiskFilling
         expr: |
           max(container_fs_usage_bytes{id="/", device=~"/dev/(sd|vd|nvme).+"}) > 120e9
