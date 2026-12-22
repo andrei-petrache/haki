@@ -498,6 +498,141 @@ button.workout-card::after {
   }
 }
 
+/*
+ * A light anime touch, only where something was done: an aura and a burst
+ * of speed lines when the ring closes or a workout is saved, and a bold
+ * ink stroke over an empty list. All drawn here, behind or beside the text,
+ * never under it; only transform and opacity move, once, and with reduced
+ * motion nothing moves at all.
+ */
+.ring.reached {
+  isolation: isolate;
+}
+
+/* The aura: a warm halo around the ring, clear in the middle */
+.ring.reached::before,
+.ring.reached::after,
+.session-summary::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.ring.reached::before {
+  inset: -10%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 66%,
+    rgb(255 122 76 / 34%) 80%,
+    rgb(201 58 46 / 14%) 90%,
+    transparent
+  );
+}
+
+/* Speed lines: thin rays in a band just outside the ring */
+.ring.reached::after {
+  inset: -14%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 154 92 / 70%) 0 1.4deg, transparent 1.4deg 11deg);
+  mask: radial-gradient(circle closest-side, transparent 78%, #000 84%, #000 92%, transparent);
+  opacity: 0;
+}
+
+/* After a workout: the same rays from the top corner, away from the text */
+.session-summary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.session-summary::before {
+  top: -9rem;
+  right: -9rem;
+  width: 18rem;
+  height: 18rem;
+  background: repeating-conic-gradient(rgb(255 154 92 / 55%) 0 1.2deg, transparent 1.2deg 10deg);
+  mask: radial-gradient(circle closest-side, transparent 30%, #000 50%, transparent);
+  opacity: 0.35;
+}
+
+/* An empty list: one bold brush stroke above the line that says so */
+.empty::before {
+  content: '';
+  display: block;
+  width: 3.5rem;
+  height: 1.25rem;
+  margin: 0 auto 0.6rem;
+  background: var(--accent-fill);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 20'%3E%3Cpath d='M2 15C12 6 30 2 50 4c3 .3 4.5 1.6 3 2.6C40 5 22 8 4 17.5c-1.6.8-3-.9-2-2.5z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring.reached::before {
+    animation: aura-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .ring.reached::after {
+    animation: speed-lines 1.1s ease-out 0.15s both;
+  }
+
+  .session-summary::before {
+    animation: speed-lines-corner 1.2s ease-out both;
+  }
+}
+
+@keyframes aura-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes speed-lines {
+  from {
+    opacity: 0;
+    transform: scale(0.9) rotate(0deg);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.12) rotate(6deg);
+  }
+}
+
+@keyframes speed-lines-corner {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  40% {
+    opacity: 0.7;
+  }
+
+  to {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+}
+
 /* The summary after a new workout: each total a tile, each exercise a
    tile against last time; up in the action red, down muted */
 .summary-stats > div {

@@ -1,6 +1,6 @@
 import type { MealType } from './api'
 
-/** Sunrise, sun, moon and apple: the meal at a glance, beside its name. */
+/** Sunrise, sun, moon and apple, in a bold ink line: the meal at a glance, beside its name. */
 const PATHS: Record<MealType, string> = {
   breakfast: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M9.5 6 12 3.5 14.5 6M4.5 11l1.6 1.6M19.5 11l-1.6 1.6',
   lunch:
@@ -19,7 +19,7 @@ export function MealIcon({ meal }: { meal: MealType }) {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="2.25"
         strokeLinecap="round"
         strokeLinejoin="round"
       >

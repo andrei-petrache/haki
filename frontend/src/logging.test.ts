@@ -10,6 +10,7 @@ import {
   rescaledKcal,
   startGrams,
   stepGrams,
+  targetReached,
 } from './logging'
 
 describe('mealForHour', () => {
@@ -79,6 +80,20 @@ describe('headline', () => {
     expect(headline({ totals, calories_remaining: 0 })).toEqual({ kind: 'left', kcal: 0 })
     expect(headline({ totals, calories_remaining: -120 })).toEqual({ kind: 'over', kcal: 120 })
     expect(headline({ totals, calories_remaining: null })).toEqual({ kind: 'eaten', kcal: 1511 })
+  })
+})
+
+describe('targetReached', () => {
+  it('is the target eaten and at most a tenth past it', () => {
+    expect(targetReached(1999, 2000)).toBe(false)
+    expect(targetReached(2000, 2000)).toBe(true)
+    expect(targetReached(2200, 2000)).toBe(true)
+    expect(targetReached(2201, 2000)).toBe(false)
+  })
+
+  it('is never true without a target', () => {
+    expect(targetReached(2000, null)).toBe(false)
+    expect(targetReached(0, 0)).toBe(false)
   })
 })
 

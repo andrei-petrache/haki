@@ -213,7 +213,7 @@ test('the headline: kcal left under the target, kcal over past it, and red only 
   await page.reload()
   const summary = page.locator('section.summary')
   await expect(summary.locator('.calories')).toContainText('kcal left')
-  await expect(summary.locator('.ring')).not.toHaveClass(/over/)
+  await expect(summary.locator('.ring')).not.toHaveClass(/over|reached/)
   await expect(summary).toContainText('eaten · of 2,000 kcal')
   await page.screenshot({ path: `${SHOTS}/32-under-target-phone.png`, fullPage: true })
 
@@ -231,7 +231,15 @@ test('the headline: kcal left under the target, kcal over past it, and red only 
   await expect(summary.locator('.calories')).toContainText('kcal over')
   await expect(summary.locator('.big')).toHaveText(Math.round(over).toLocaleString('en-US'))
   await expect(summary.locator('.ring')).toHaveClass(/over/)
+  await expect(summary.locator('.ring')).not.toHaveClass(/reached/)
   await page.screenshot({ path: `${SHOTS}/33-over-target-phone.png`, fullPage: true })
+
+  // A target just under what was eaten: the ring closes and lights up, once
+  const eaten = (body as { totals: { calories: number } }).totals.calories
+  expect((await api(page, 'PUT', '/auth/me/target', { daily_calorie_target: Math.floor(eaten) })).status).toBe(200)
+  await page.reload()
+  await expect(summary.locator('.ring')).toHaveClass(/reached/)
+  await page.screenshot({ path: `${SHOTS}/34-target-reached-phone.png`, fullPage: true })
 })
 
 test('only the open meal in full; the others on a line, a tap opens one', async () => {
