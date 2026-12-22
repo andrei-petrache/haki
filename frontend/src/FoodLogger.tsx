@@ -5,7 +5,7 @@ import {
   fetchCatalogSources,
   searchFoods,
 } from './api'
-import type { EntryPortion, Food, FoodSearchResult, MealEntry, MealType, MealEntryInput, Portion } from './api'
+import type { EntryPortion, Food, FoodSearchResult, MealEntry, MealType, MealEntryInput, Portion, SavedMeal } from './api'
 import { catalogLanguage, sourceLabel } from './catalog'
 import { foodPicks } from './foodPicks'
 import { FoodIcon } from './FoodIcon'
@@ -151,6 +151,9 @@ export default function FoodLogger({
   meal,
   foods,
   recent,
+  saved = [],
+  loggingSaved = false,
+  onLogSaved,
   onMealChange,
   onLogged,
   logEntry,
@@ -160,6 +163,10 @@ export default function FoodLogger({
   meal: MealType
   foods: Food[]
   recent: Food[]
+  // Saved meals, each logged whole in one tap into the chosen meal
+  saved?: SavedMeal[]
+  loggingSaved?: boolean
+  onLogSaved?: (meal: SavedMeal) => void
   onMealChange: (meal: MealType) => void
   onLogged: (entry: MealEntry, name: string) => void
   // Logs now, or (with no answer) keeps it on this device: Today's outbox
@@ -350,10 +357,35 @@ export default function FoodLogger({
         />
       </label>
 
-      {/* One row, scrolled sideways: favourites, then recent foods, 8 at most.
-          Hidden while searching, so results start right under the field. */}
-      {query === '' && chips.length > 0 && (
+      {/* One row, scrolled sideways: saved meals, then favourites and recent
+          foods (8 at most). Hidden while searching, so results start right
+          under the field. */}
+      {query === '' && (chips.length > 0 || saved.length > 0) && (
         <div className="chip-row">
+          {saved.length > 0 && onLogSaved && (
+            <div className="chip-group" role="group" aria-label={t('saved.title')}>
+              {saved.map((meal) => {
+                const kcal = formatKcal(meal.totals.calories)
+                return (
+                  <button
+                    key={`saved-${meal.id}`}
+                    type="button"
+                    className="chip saved-chip"
+                    aria-label={t('saved.chipLog', {
+                      name: meal.name,
+                      items: t('today.items', { count: meal.items.length }),
+                      kcal,
+                    })}
+                    disabled={busy || loggingSaved}
+                    onClick={() => onLogSaved(meal)}
+                  >
+                    <span className="chip-name">{meal.name}</span>
+                    <span className="chip-grams"> {kcal} kcal</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
           {favouriteChips.length > 0 && (
             <div className="chip-group" role="group" aria-label={t('today.favouriteFoods')}>
               {favouriteChips.map(chip)}

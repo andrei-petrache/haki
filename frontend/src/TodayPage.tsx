@@ -4,6 +4,9 @@ import { EstimateTag } from './Estimate'
 import {
   MEAL_TYPES,
   copyMeal,
+  fetchSavedMeals,
+  logSavedMeal,
+  deleteSavedMeal,
   createEntry,
   createQuickEntry,
   deleteMealEntry,
@@ -15,11 +18,21 @@ import {
   fetchRecentFoods,
   fetchSummary,
 } from './api'
-import type { DailySummary, Food, MealEntry, MealEntryInput, MealEntryUpdate, MealType, QuickEntryInput } from './api'
+import type {
+  DailySummary,
+  Food,
+  MealEntry,
+  MealEntryInput,
+  MealEntryUpdate,
+  MealType,
+  QuickEntryInput,
+  SavedMeal,
+} from './api'
 import EntryEdit from './EntryEdit'
 import { EmptyBowl } from './InkArt'
 import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
+import { SaveMealForm } from './SavedMeals'
 import NextProgramDay from './NextProgramDay'
 import { MealIcon } from './MealIcon'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour, targetReached } from './logging'
@@ -422,6 +435,7 @@ function EntryList({
   onSave,
   onDelete,
   onCopied,
+  onSavedMeal,
 }: {
   token: string
   day: string
@@ -438,9 +452,12 @@ function EntryList({
   onSave: (entry: MealEntry & { grams: number }, change: MealEntryUpdate) => Promise<void>
   onDelete: (entry: MealEntry) => void
   onCopied: (message: string) => void
+  onSavedMeal: (saved: SavedMeal) => void
 }) {
   const { t, locale } = useI18n()
+  // One form at a time under a meal's title: copy it, or save it by a name
   const [copying, setCopying] = useState<MealType | null>(null)
+  const [saving, setSaving] = useState<MealType | null>(null)
   if (data.entries.length === 0) {
     return (
       <>
@@ -494,15 +511,36 @@ function EntryList({
                 }}
                 onClose={() => setCopying(null)}
               />
+            ) : saving === meal ? (
+              <SaveMealForm
+                token={token}
+                day={day}
+                meal={meal}
+                onSaved={(saved) => {
+                  setSaving(null)
+                  onSavedMeal(saved)
+                }}
+                onClose={() => setSaving(null)}
+              />
             ) : (
-              <button
-                type="button"
-                className="link"
-                aria-label={t('today.copyTitle', { meal: t(MEAL_LABELS[meal]) })}
-                onClick={() => setCopying(meal)}
-              >
-                {t('today.copyOpen')}
-              </button>
+              <div className="meal-actions">
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={t('today.copyTitle', { meal: t(MEAL_LABELS[meal]) })}
+                  onClick={() => setCopying(meal)}
+                >
+                  {t('today.copyOpen')}
+                </button>
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={t('saved.formTitle', { meal: t(MEAL_LABELS[meal]) })}
+                  onClick={() => setSaving(meal)}
+                >
+                  {t('saved.open')}
+                </button>
+              </div>
             )}
             <ul className="rows">
               {entries.map((entry) => {
@@ -605,6 +643,9 @@ export default function TodayPage({
   const [day, setDay] = useState(localDateString)
   const [foods, setFoods] = useState<Food[] | null>(null)
   const [recent, setRecent] = useState<Food[]>([])
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([])
+  // A saved meal being logged: its chips wait, so one tap logs it once
+  const [loggingSaved, setLoggingSaved] = useState(false)
   const [data, setData] = useState<DayData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [deletingKey, setDeletingKey] = useState<string | null>(null)
@@ -758,6 +799,54 @@ export default function TodayPage({
       cancelled = true
     }
   }, [token, version, day])
+
+  // Reloaded after every change too: a saved meal shows its foods as they are now
+  useEffect(() => {
+    let cancelled = false
+    fetchSavedMeals(token)
+      .then((list) => {
+        if (!cancelled) setSavedMeals(list)
+      })
+      // Only a shortcut, as the recent foods: the rest of the page works without it
+      .catch(() => {
+        if (!cancelled) setSavedMeals([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, version])
+
+  /**
+   * Log a saved meal into the chosen meal of the shown day, all of it or
+   * nothing. The message offers Undo, which deletes the entries it made.
+   */
+  async function handleLogSaved(saved: SavedMeal) {
+    setLoggingSaved(true)
+    try {
+      const entries = await logSavedMeal(token, saved.id, { eaten_on: day, meal_type: meal }, newKey())
+      reload()
+      setToast({
+        id: Date.now(),
+        text: t('saved.logged', {
+          name: saved.name,
+          meal: t(MEAL_LABELS[meal]),
+          items: t('today.items', { count: entries.length }),
+        }),
+        undo: async () => {
+          try {
+            await Promise.all(entries.map((entry) => deleteMealEntry(token, entry)))
+          } catch (err) {
+            setError(describeError(err))
+          }
+          reload()
+        },
+      })
+    } catch (err) {
+      setError(describeError(err))
+    } finally {
+      setLoggingSaved(false)
+    }
+  }
 
   useEffect(() => {
     // If the day changes before the answer arrives, ignore the stale answer
@@ -950,6 +1039,9 @@ export default function TodayPage({
             meal={meal}
             foods={foods}
             recent={recent}
+            saved={savedMeals}
+            loggingSaved={loggingSaved}
+            onLogSaved={(saved) => void handleLogSaved(saved)}
             onMealChange={setMeal}
             logEntry={logEntry}
             onLogged={(entry, name) => {
@@ -999,6 +1091,25 @@ export default function TodayPage({
               setNotice(message)
               // The shown day changes when copied onto it; recents either way
               reload()
+            }}
+            onSavedMeal={(saved) => {
+              reload()
+              setToast({
+                id: Date.now(),
+                text: t('saved.saved', {
+                  name: saved.name,
+                  items: t('today.items', { count: saved.items.length }),
+                  kcal: formatKcal(saved.totals.calories),
+                }),
+                undo: async () => {
+                  try {
+                    await deleteSavedMeal(token, saved.id)
+                  } catch (err) {
+                    setError(describeError(err))
+                  }
+                  reload()
+                },
+              })
             }}
           />
         )}

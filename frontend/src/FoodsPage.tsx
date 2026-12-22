@@ -18,6 +18,7 @@ import { formatDecimal } from './format'
 import { displayName, matchesFilter } from './logging'
 import { useI18n } from './i18n/context'
 import type { MessageKey } from './i18n/i18n'
+import { SavedMealsCard } from './SavedMeals'
 import Toast from './Toast'
 import type { ToastMessage } from './Toast'
 import { WIDE, useMediaQuery } from './useMediaQuery'
@@ -425,6 +426,19 @@ export default function FoodsPage({ token }: { token: string }) {
     <CatalogFoodPicker token={token} onAdded={reload} embedded initialText={catalogText} onText={setCatalogText} />
   )
 
+  const savedMeals = (
+    <SavedMealsCard
+      token={token}
+      version={version}
+      onToast={(message) => {
+        // A food deletion still waiting goes now: its Undo is replaced
+        void commitDelete()
+        toastSeq.current += 1
+        setToast({ id: toastSeq.current, ...message })
+      }}
+    />
+  )
+
   return (
     <div className={wide ? 'page foods-layout' : 'page'}>
       <section className="card foods-card">
@@ -549,7 +563,10 @@ export default function FoodsPage({ token }: { token: string }) {
           </ul>
         )}
       </section>
-      {wide && (
+      {/* The saved meals: under the list on a phone; on a computer under
+          what is open, in the column that stays in view */}
+      {wide ? (
+        <div className="foods-side">
         <aside className="card foods-detail" aria-labelledby="foods-detail-title">
           {editing ? (
             <>
@@ -580,6 +597,10 @@ export default function FoodsPage({ token }: { token: string }) {
             </>
           )}
         </aside>
+        {savedMeals}
+        </div>
+      ) : (
+        savedMeals
       )}
       <Toast message={toast} onDone={toastDone} />
     </div>

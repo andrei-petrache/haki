@@ -715,6 +715,25 @@ button.quick-open {
   flex-basis: 100%;
 }
 
+/* Under an open meal's title: Copy… and Save as meal…, wrapping on a phone */
+.meal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+/* Save a meal by a name (Today), or rename one (Foods): one field across */
+.save-meal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.save-meal-form input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .meal h3 .muted {
   font-weight: 400;
 }
@@ -1454,6 +1473,11 @@ button.chip[aria-pressed='true'] .chip-grams {
   max-width: 16rem;
 }
 
+/* A saved meal: several foods in one tap, told apart by its steel edge */
+.chip-row button.chip.saved-chip {
+  border-color: var(--steel);
+}
+
 .profile-target p {
   margin: 0 0 0.25rem;
 }
@@ -1824,6 +1848,57 @@ button.food-open:hover:not(:disabled) {
 .foods-card .actions button.secondary[aria-expanded='true'] {
   border-color: var(--steel);
   background: var(--selected);
+}
+
+/* A computer: what is open, then the saved meals, in the column beside
+   the list that stays in view (and scrolls by itself when it is long) */
+.foods-side {
+  position: sticky;
+  top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+}
+
+.foods-side > .card {
+  margin: 0;
+}
+
+.foods-side > .foods-detail {
+  position: static;
+  max-height: none;
+  overflow-y: visible;
+}
+
+.saved-meals .card-head h2:focus {
+  outline: none;
+}
+
+.saved-list > li.saved-open {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-field);
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--steel);
+}
+
+.saved-detail {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding-bottom: 0.25rem;
+}
+
+.saved-detail > p {
+  margin: 0;
+}
+
+.saved-detail > button.link {
+  align-self: flex-start;
 }
 
 /* Direction A: a day as words outside Today's header (the workout

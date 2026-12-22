@@ -512,6 +512,71 @@ export function copyMeal(token: string, copy: MealCopy): Promise<MealEntry[]> {
   return request<MealEntry[]>('/entries/copy', json('POST', copy), token)
 }
 
+/**
+ * One food or quick item (quick: true) of a saved meal, with the fields the
+ * entry that logging it makes would have. A food's name and nutrients come
+ * from the food, so they follow its edits.
+ */
+export type SavedMealItem = Nutrients & {
+  food_id: number | null
+  food_name: string
+  grams: number | null
+  quick?: boolean
+  portion?: EntryPortion | null
+  catalog_name?: string | null
+  catalog_name_ro?: string | null
+  estimated?: boolean
+}
+
+/** A named group of foods and quick items, logged again in one request. */
+export type SavedMeal = { id: number; name: string; items: SavedMealItem[]; totals: Nutrients }
+
+/** The whole of a saved meal, as POST creates it and PUT replaces it. */
+export type SavedMealInput = {
+  name: string
+  foods: { food_id: number; grams: number; portion?: EntryPortion | null }[]
+  quick_items: { name: string; calories: number; protein: number; carbs: number; fat: number }[]
+}
+
+/** The user's saved meals, by name. */
+export function fetchSavedMeals(token: string): Promise<SavedMeal[]> {
+  return request<SavedMeal[]>('/saved-meals', {}, token)
+}
+
+/** Save what one meal of one day holds. 409 meal_empty, saved_meal_name_taken, too_many_saved_meals. */
+export function saveMealFromDay(
+  token: string,
+  body: { name: string; from_day: string; from_meal: MealType },
+): Promise<SavedMeal> {
+  return request<SavedMeal>('/saved-meals/from-meal', json('POST', body), token)
+}
+
+export function createSavedMeal(token: string, meal: SavedMealInput): Promise<SavedMeal> {
+  return request<SavedMeal>('/saved-meals', json('POST', meal), token)
+}
+
+/** Replace a saved meal's name and items; what was logged from it stays. */
+export function replaceSavedMeal(token: string, id: number, meal: SavedMealInput): Promise<SavedMeal> {
+  return request<SavedMeal>(`/saved-meals/${id}`, json('PUT', meal), token)
+}
+
+export function deleteSavedMeal(token: string, id: number): Promise<void> {
+  return request<void>(`/saved-meals/${id}`, { method: 'DELETE' }, token)
+}
+
+/**
+ * Log everything in a saved meal into one meal of one day, all or nothing;
+ * the new entries come back. With the same key a resend makes nothing new.
+ */
+export function logSavedMeal(
+  token: string,
+  id: number,
+  into: { eaten_on: string; meal_type: MealType },
+  key?: string,
+): Promise<MealEntry[]> {
+  return request<MealEntry[]>(`/saved-meals/${id}/log`, withKey(json('POST', into), key), token)
+}
+
 export function createQuickEntry(token: string, entry: QuickEntryInput, key?: string): Promise<MealEntry> {
   return request<MealEntry>('/entries/quick', withKey(json('POST', entry), key), token)
 }
