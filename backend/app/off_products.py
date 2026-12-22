@@ -1,7 +1,7 @@
 """What we keep of an Open Food Facts product, and what we change in it.
 
-Apart from the live lookup (app/barcode.py), so that an import of Open Food
-Facts' export can clean a product the same way.
+Shared by the live lookup (app/barcode.py) and the import of Open Food Facts'
+export (app/off_import.py), so a product comes out the same either way.
 
 The table is not a plain copy, so it is offered under the ODbL too (share-
 alike; docs/legal/README.md, section 4). What to_row changes:
@@ -18,7 +18,7 @@ alike; docs/legal/README.md, section 4). What to_row changes:
 Values no food could have (negative, or too high) are stored as given and
 left out only of the answer.
 
-Needs no settings: an import runs without the JWT secret, so never import
+Needs no settings: the import runs without the JWT secret, so never import
 app.config or app.db here.
 """
 
@@ -87,7 +87,9 @@ def unix_time(value: Any) -> int | None:
     return int(seconds)
 
 
-def to_row(gtin: str, product: dict[str, Any], now: datetime) -> OffProduct:
+def to_row(
+    gtin: str, product: dict[str, Any], now: datetime, from_export: bool = False
+) -> OffProduct:
     """What Open Food Facts gave, cut to what the columns can hold: a product
     they could not store would fail every lookup of it. The module's docstring
     lists every change made here, and the legal texts rely on it."""
@@ -111,6 +113,8 @@ def to_row(gtin: str, product: dict[str, Any], now: datetime) -> OffProduct:
         fat_per_100g=number(nutriments.get("fat_100g")),
         off_last_modified=unix_time(product.get("last_modified_t")),
         fetched_at=now,
+        # Always set: a lookup that refreshes an imported row clears the mark
+        from_export=from_export,
     )
 
 
