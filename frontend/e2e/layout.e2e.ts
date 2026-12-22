@@ -52,7 +52,7 @@ test('on a phone: five tabs in a bar at the bottom, Log out in Profile', async (
   await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(1)
   // Profile in cards: Log out with the account at the top, deleting the
   // account last and apart; the language's choice shows whole
-  const cards = page.locator('.profile > section')
+  const cards = page.locator('.profile .profile-col > section')
   await expect(cards.first().getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
   await expect(cards.last()).toHaveClass(/danger-zone/)
   const language = page.getByLabel('Language')
