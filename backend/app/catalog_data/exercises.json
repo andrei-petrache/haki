@@ -16,7 +16,6 @@
       "name_ro": "Împins la piept cu bara",
       "synonyms": [
         "bench press",
-        "barbell bench press",
         "flat bench press",
         "bench",
         "piept",
@@ -25,7 +24,9 @@
         "împins la piept",
         "împins piept",
         "împins la bancă",
-        "împins cu bara"
+        "împins cu bara",
+        "chest",
+        "press"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -107,7 +108,9 @@
       "name_ro": "Împins înclinat cu gantere",
       "synonyms": [
         "incline dumbbell bench press",
-        "împins cu gantere la înclinat"
+        "împins cu gantere la înclinat",
+        "incline db press",
+        "db incline press"
       ],
       "category": "strength",
       "equipment": "dumbbell",
@@ -242,7 +245,9 @@
         "crossover",
         "cable chest fly",
         "high to low cable fly",
-        "fluturări la cabluri"
+        "fluturări la cabluri",
+        "cable flys",
+        "cable flyes"
       ],
       "category": "strength",
       "equipment": "cable",
@@ -275,7 +280,7 @@
       "category": "strength",
       "equipment": "machine",
       "level": "beginner",
-      "force": "pull",
+      "force": "push",
       "mechanic": "isolation",
       "primary_muscles": [
         "chest"
@@ -295,7 +300,9 @@
       "synonyms": [
         "push up",
         "push ups",
-        "flotare"
+        "flotare",
+        "press up",
+        "press ups"
       ],
       "category": "strength",
       "equipment": "body only",
@@ -381,7 +388,8 @@
       "synonyms": [
         "front squat",
         "barbell front squat",
-        "genuflexiuni frontale"
+        "genuflexiuni frontale",
+        "front squats"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -408,7 +416,8 @@
       "synonyms": [
         "kettlebell squat",
         "dumbbell goblet squat",
-        "genuflexiuni cu kettlebell"
+        "genuflexiuni cu kettlebell",
+        "goblet squats"
       ],
       "category": "strength",
       "equipment": "kettlebells",
@@ -463,7 +472,8 @@
       "name_ro": "Genuflexiuni la aparatul Smith",
       "synonyms": [
         "smith squat",
-        "genuflexiuni la smith"
+        "genuflexiuni la smith",
+        "genuflexiuni smith"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -493,7 +503,8 @@
         "machine leg press",
         "presă",
         "presă picioare",
-        "presă la 45 de grade"
+        "presă la 45 de grade",
+        "leg presses"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -522,7 +533,9 @@
         "quad extension",
         "extensii picioare",
         "extensii cvadriceps",
-        "extensii la aparat"
+        "extensii la aparat",
+        "quads",
+        "cvadriceps"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -549,7 +562,9 @@
         "hamstring curl",
         "prone leg curl",
         "flexii femurali",
-        "flexii picioare"
+        "flexii picioare",
+        "hamstrings",
+        "femurali"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -593,7 +608,8 @@
       "synonyms": [
         "lunge",
         "lunges",
-        "fandări"
+        "fandări",
+        "fandare"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -649,7 +665,7 @@
         "fandări fără greutate"
       ],
       "category": "strength",
-      "equipment": null,
+      "equipment": "body only",
       "level": "beginner",
       "force": "push",
       "mechanic": "compound",
@@ -677,7 +693,8 @@
         "dumbbell bulgarian split squat",
         "genuflexiuni bulgărești",
         "genuflexiuni bulgărești cu gantere",
-        "bulgărești"
+        "bulgărești",
+        "bss"
       ],
       "category": "strength",
       "equipment": "dumbbell",
@@ -703,7 +720,9 @@
       "synonyms": [
         "hip thrust",
         "hip thrusts",
-        "fesieri"
+        "fesieri",
+        "glutes",
+        "ridicări de bazin cu bara"
       ],
       "category": "powerlifting",
       "equipment": "barbell",
@@ -754,7 +773,10 @@
         "machine calf raise",
         "ridicări pe vârfuri",
         "ridicări pe vârfuri la aparat",
-        "gambe"
+        "gambe",
+        "calf",
+        "calves",
+        "gamba"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -834,7 +856,9 @@
         "rdl",
         "barbell rdl",
         "barbell romanian deadlift",
-        "îndreptări românești cu bara"
+        "îndreptări românești cu bara",
+        "rdls",
+        "romanian deadlifts"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -890,7 +914,8 @@
         "stiff leg deadlift",
         "stiff legged deadlift",
         "straight leg deadlift",
-        "îndreptări cu picioarele întinse"
+        "îndreptări cu picioarele întinse",
+        "sldl"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -943,7 +968,8 @@
       "name": "Good Morning",
       "name_ro": "Good morning cu bara",
       "synonyms": [
-        "barbell good morning"
+        "barbell good morning",
+        "good mornings"
       ],
       "category": "powerlifting",
       "equipment": "barbell",
@@ -973,7 +999,9 @@
         "hyperextension",
         "extensii de spate",
         "extensii lombare",
-        "extensii pentru spate"
+        "extensii pentru spate",
+        "lombari",
+        "lower back"
       ],
       "category": "strength",
       "equipment": "other",
@@ -1058,7 +1086,12 @@
         "lat pull down",
         "helcometru",
         "tras la helcometru",
-        "tracțiuni la helcometru"
+        "tracțiuni la helcometru",
+        "lats",
+        "pull down",
+        "spate",
+        "tras la piept",
+        "lat pulldowns"
       ],
       "category": "strength",
       "equipment": "cable",
@@ -1114,7 +1147,8 @@
         "rows",
         "bent over row",
         "ramat",
-        "ramat din aplecat"
+        "ramat din aplecat",
+        "barbell rows"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -1142,7 +1176,8 @@
         "dumbbell row",
         "single arm dumbbell row",
         "ramat cu gantera",
-        "ramat cu gantere"
+        "ramat cu gantere",
+        "dumbbell rows"
       ],
       "category": "strength",
       "equipment": "dumbbell",
@@ -1173,7 +1208,8 @@
         "low row",
         "ramat la scripete",
         "ramat la cablu",
-        "ramat din șezut"
+        "ramat din șezut",
+        "cable rows"
       ],
       "category": "strength",
       "equipment": "cable",
@@ -1200,7 +1236,8 @@
       "synonyms": [
         "t bar row",
         "landmine row",
-        "ramat t"
+        "ramat t",
+        "t bar rows"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -1229,7 +1266,7 @@
         "tracțiuni australiene"
       ],
       "category": "strength",
-      "equipment": null,
+      "equipment": "body only",
       "level": "beginner",
       "force": "pull",
       "mechanic": "compound",
@@ -1280,7 +1317,9 @@
         "shrugs",
         "ridicări din umeri",
         "ridicări de umeri",
-        "trapez cu bara"
+        "trapez cu bara",
+        "traps",
+        "trapez"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -1414,7 +1453,8 @@
         "machine shoulder press",
         "shoulder press machine",
         "presă pentru umeri",
-        "umeri la aparat"
+        "umeri la aparat",
+        "presă umeri"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -1468,7 +1508,7 @@
       "category": "strength",
       "equipment": "cable",
       "level": "beginner",
-      "force": "pull",
+      "force": "push",
       "mechanic": "isolation",
       "primary_muscles": [
         "shoulders"
@@ -1541,7 +1581,9 @@
       "synonyms": [
         "face pulls",
         "rope face pull",
-        "cable face pull"
+        "cable face pull",
+        "facepull",
+        "facepulls"
       ],
       "category": "strength",
       "equipment": "cable",
@@ -1598,7 +1640,9 @@
         "flexii biceps",
         "flexii cu bara",
         "biceps cu bara",
-        "biceps"
+        "biceps",
+        "biceps curls",
+        "barbell curls"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -1624,7 +1668,8 @@
         "dumbbell curl",
         "dumbbell biceps curl",
         "flexii cu gantere",
-        "biceps cu gantere"
+        "biceps cu gantere",
+        "dumbbell curls"
       ],
       "category": "strength",
       "equipment": "dumbbell",
@@ -1677,7 +1722,8 @@
         "barbell preacher curl",
         "scott curl",
         "banca scott",
-        "biceps la banca scott"
+        "biceps la banca scott",
+        "preacher curls"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -1755,7 +1801,9 @@
         "triceps la scripete",
         "triceps la helcometru",
         "triceps la cablu",
-        "triceps"
+        "triceps",
+        "triceps extension",
+        "extensii triceps"
       ],
       "category": "strength",
       "equipment": "cable",
@@ -1807,7 +1855,9 @@
         "lying triceps extension",
         "french press",
         "extensii franceze",
-        "franceze"
+        "franceze",
+        "triceps franceză",
+        "franceza"
       ],
       "category": "strength",
       "equipment": "e-z curl bar",
@@ -1833,7 +1883,8 @@
         "overhead triceps extension",
         "dumbbell overhead triceps extension",
         "seated dumbbell triceps extension",
-        "triceps deasupra capului"
+        "triceps deasupra capului",
+        "overhead extension"
       ],
       "category": "strength",
       "equipment": "dumbbell",
@@ -1911,7 +1962,8 @@
         "front plank",
         "forearm plank",
         "plank pe coate",
-        "scândura"
+        "scândura",
+        "planks"
       ],
       "category": "strength",
       "equipment": "body only",
@@ -1935,7 +1987,8 @@
         "crunch",
         "ab crunch",
         "abdomene",
-        "abdomen"
+        "abdomen",
+        "abs"
       ],
       "category": "strength",
       "equipment": "body only",
@@ -1958,7 +2011,8 @@
       "synonyms": [
         "kneeling cable crunch",
         "rope crunch",
-        "abdomene la cablu"
+        "abdomene la cablu",
+        "cable crunches"
       ],
       "category": "strength",
       "equipment": "cable",
@@ -2083,7 +2137,7 @@
         "alpinistul"
       ],
       "category": "plyometrics",
-      "equipment": null,
+      "equipment": "body only",
       "level": "beginner",
       "force": "pull",
       "mechanic": "compound",
@@ -2103,7 +2157,10 @@
       "ref": "Power_Clean",
       "name": "Power Clean",
       "name_ro": "Power clean",
-      "synonyms": [],
+      "synonyms": [
+        "clean",
+        "cleans"
+      ],
       "category": "strength",
       "equipment": "barbell",
       "level": "intermediate",
@@ -2138,7 +2195,8 @@
         "swing",
         "swings",
         "swing cu kettlebell",
-        "balansări cu kettlebell"
+        "balansări cu kettlebell",
+        "kb swing"
       ],
       "category": "strength",
       "equipment": "kettlebells",
@@ -2684,7 +2742,7 @@
       "equipment": "dumbbell",
       "level": "beginner",
       "force": "push",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "chest"
       ],
@@ -2705,7 +2763,7 @@
       "equipment": "dumbbell",
       "level": "beginner",
       "force": "push",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "chest"
       ],
@@ -2816,7 +2874,7 @@
       "equipment": "bands",
       "level": "beginner",
       "force": "push",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "chest"
       ],
@@ -2862,7 +2920,7 @@
         "flotări declinate"
       ],
       "category": "strength",
-      "equipment": null,
+      "equipment": "body only",
       "level": "beginner",
       "force": "push",
       "mechanic": "compound",
@@ -3029,7 +3087,7 @@
     {
       "ref": "Box_Squat",
       "name": "Barbell Box Squat",
-      "name_ro": "Genuflexiuni la ladă cu bara",
+      "name_ro": "Genuflexiuni cu bara, pe ladă",
       "synonyms": [
         "box squat"
       ],
@@ -3194,7 +3252,8 @@
       ],
       "secondary_muscles": [
         "calves",
-        "glutes"
+        "glutes",
+        "hamstrings"
       ],
       "image_refs": [
         "Front_Squats_With_Two_Kettlebells/0.jpg",
@@ -3311,18 +3370,14 @@
         "genuflexiuni sissy"
       ],
       "category": "strength",
-      "equipment": "barbell",
+      "equipment": "other",
       "level": "expert",
       "force": "push",
       "mechanic": "compound",
       "primary_muscles": [
         "quadriceps"
       ],
-      "secondary_muscles": [
-        "calves",
-        "glutes",
-        "hamstrings"
-      ],
+      "secondary_muscles": [],
       "image_refs": [
         "Weighted_Sissy_Squat/0.jpg",
         "Weighted_Sissy_Squat/1.jpg"
@@ -3593,7 +3648,7 @@
       "name_ro": "Flexii pentru femurali cu bandă elastică",
       "synonyms": [],
       "category": "strength",
-      "equipment": "other",
+      "equipment": "bands",
       "level": "beginner",
       "force": "pull",
       "mechanic": "isolation",
@@ -3616,7 +3671,7 @@
         "flexii nordice"
       ],
       "category": "strength",
-      "equipment": null,
+      "equipment": "body only",
       "level": "intermediate",
       "force": "pull",
       "mechanic": "isolation",
@@ -3814,7 +3869,9 @@
       "synonyms": [
         "bodyweight glute bridge",
         "hip raise",
-        "podul"
+        "podul",
+        "ridicări de bazin",
+        "glute bridges"
       ],
       "category": "strength",
       "equipment": "body only",
@@ -3889,7 +3946,7 @@
       "equipment": "body only",
       "level": "beginner",
       "force": "push",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "glutes"
       ],
@@ -3936,7 +3993,7 @@
       "equipment": "bands",
       "level": "beginner",
       "force": "push",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "glutes"
       ],
@@ -3981,11 +4038,12 @@
       "force": "push",
       "mechanic": "compound",
       "primary_muscles": [
-        "glutes"
+        "quadriceps"
       ],
       "secondary_muscles": [
-        "hamstrings",
-        "quadriceps"
+        "calves",
+        "glutes",
+        "hamstrings"
       ],
       "image_refs": [
         "Step-up_with_Knee_Raise/0.jpg",
@@ -4001,7 +4059,7 @@
       "equipment": "machine",
       "level": "intermediate",
       "force": "pull",
-      "mechanic": null,
+      "mechanic": "isolation",
       "primary_muscles": [
         "glutes"
       ],
@@ -4023,7 +4081,9 @@
         "abductor machine",
         "abductor",
         "abducții",
-        "abductori la aparat"
+        "abductori la aparat",
+        "abductors",
+        "abductori"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -4044,13 +4104,17 @@
     {
       "ref": "Thigh_Adductor",
       "name": "Hip Adduction Machine",
-      "name_ro": "Adducții la aparat",
+      "name_ro": "Aducții la aparat",
       "synonyms": [
         "hip adduction",
         "adductor machine",
         "adductor",
         "adducții",
-        "adductori la aparat"
+        "adductori la aparat",
+        "adductors",
+        "aducții",
+        "aductori",
+        "aductori la aparat"
       ],
       "category": "strength",
       "equipment": "machine",
@@ -4069,8 +4133,10 @@
     {
       "ref": "Cable_Hip_Adduction",
       "name": "Cable Hip Adduction",
-      "name_ro": "Adducții la scripete",
-      "synonyms": [],
+      "name_ro": "Aducții la scripete",
+      "synonyms": [
+        "adducții la scripete"
+      ],
       "category": "strength",
       "equipment": "cable",
       "level": "beginner",
@@ -4088,8 +4154,10 @@
     {
       "ref": "Band_Hip_Adductions",
       "name": "Band Hip Adduction",
-      "name_ro": "Adducții cu bandă elastică",
-      "synonyms": [],
+      "name_ro": "Aducții cu bandă elastică",
+      "synonyms": [
+        "adducții cu bandă elastică"
+      ],
       "category": "strength",
       "equipment": "bands",
       "level": "beginner",
@@ -4229,7 +4297,7 @@
     {
       "ref": "Donkey_Calf_Raises",
       "name": "Donkey Calf Raise",
-      "name_ro": "Ridicări pe vârfuri donkey",
+      "name_ro": "Ridicări pe vârfuri din aplecat (donkey)",
       "synonyms": [],
       "category": "strength",
       "equipment": "other",
@@ -4295,7 +4363,7 @@
         "tracțiuni asistate"
       ],
       "category": "strength",
-      "equipment": "other",
+      "equipment": "bands",
       "level": "beginner",
       "force": null,
       "mechanic": "compound",
@@ -4343,7 +4411,7 @@
       "name_ro": "Tracțiuni scapulare",
       "synonyms": [],
       "category": "strength",
-      "equipment": null,
+      "equipment": "body only",
       "level": "beginner",
       "force": "pull",
       "mechanic": "isolation",
@@ -4657,7 +4725,7 @@
       "equipment": "barbell",
       "level": "beginner",
       "force": "pull",
-      "mechanic": "isolation",
+      "mechanic": "compound",
       "primary_muscles": [
         "middle back"
       ],
@@ -5518,7 +5586,7 @@
     {
       "ref": "Band_Pull_Apart",
       "name": "Band Pull-Apart",
-      "name_ro": "Band pull-apart",
+      "name_ro": "Depărtări cu bandă elastică (pull-apart)",
       "synonyms": [
         "banded pull apart",
         "depărtări cu bandă elastică"
@@ -5706,7 +5774,7 @@
       "equipment": "bands",
       "level": "beginner",
       "force": "pull",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "shoulders"
       ],
@@ -5728,7 +5796,7 @@
       "equipment": "cable",
       "level": "beginner",
       "force": "pull",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "shoulders"
       ],
@@ -5796,7 +5864,9 @@
       "primary_muscles": [
         "biceps"
       ],
-      "secondary_muscles": [],
+      "secondary_muscles": [
+        "forearms"
+      ],
       "image_refs": [
         "Wide-Grip_Standing_Barbell_Curl/0.jpg",
         "Wide-Grip_Standing_Barbell_Curl/1.jpg"
@@ -5903,7 +5973,9 @@
       "primary_muscles": [
         "biceps"
       ],
-      "secondary_muscles": [],
+      "secondary_muscles": [
+        "forearms"
+      ],
       "image_refs": [
         "Standing_One-Arm_Cable_Curl/0.jpg",
         "Standing_One-Arm_Cable_Curl/1.jpg"
@@ -5920,11 +5992,13 @@
       "equipment": "cable",
       "level": "intermediate",
       "force": "pull",
-      "mechanic": "compound",
+      "mechanic": "isolation",
       "primary_muscles": [
         "biceps"
       ],
-      "secondary_muscles": [],
+      "secondary_muscles": [
+        "forearms"
+      ],
       "image_refs": [
         "High_Cable_Curls/0.jpg",
         "High_Cable_Curls/1.jpg"
@@ -5988,7 +6062,9 @@
       "primary_muscles": [
         "biceps"
       ],
-      "secondary_muscles": [],
+      "secondary_muscles": [
+        "forearms"
+      ],
       "image_refs": [
         "One_Arm_Dumbbell_Preacher_Curl/0.jpg",
         "One_Arm_Dumbbell_Preacher_Curl/1.jpg"
@@ -6028,7 +6104,9 @@
       "primary_muscles": [
         "biceps"
       ],
-      "secondary_muscles": [],
+      "secondary_muscles": [
+        "forearms"
+      ],
       "image_refs": [
         "Spider_Curl/0.jpg",
         "Spider_Curl/1.jpg"
@@ -6178,10 +6256,10 @@
       "force": "pull",
       "mechanic": "isolation",
       "primary_muscles": [
-        "biceps"
+        "forearms"
       ],
       "secondary_muscles": [
-        "forearms"
+        "biceps"
       ],
       "image_refs": [
         "Reverse_Barbell_Curl/0.jpg",
@@ -6199,10 +6277,10 @@
       "force": "pull",
       "mechanic": "isolation",
       "primary_muscles": [
-        "biceps"
+        "forearms"
       ],
       "secondary_muscles": [
-        "forearms"
+        "biceps"
       ],
       "image_refs": [
         "Standing_Dumbbell_Reverse_Curl/0.jpg",
@@ -6220,10 +6298,10 @@
       "force": "pull",
       "mechanic": "isolation",
       "primary_muscles": [
-        "biceps"
+        "forearms"
       ],
       "secondary_muscles": [
-        "forearms"
+        "biceps"
       ],
       "image_refs": [
         "Reverse_Cable_Curl/0.jpg",
@@ -6238,7 +6316,8 @@
         "wrist curl",
         "wrist curls",
         "antebrațe",
-        "flexii antebrațe"
+        "flexii antebrațe",
+        "forearms"
       ],
       "category": "strength",
       "equipment": "barbell",
@@ -6736,7 +6815,7 @@
       "name_ro": "Extensii franceze pe banca declinată",
       "synonyms": [],
       "category": "strength",
-      "equipment": "barbell",
+      "equipment": "e-z curl bar",
       "level": "beginner",
       "force": "push",
       "mechanic": "isolation",
@@ -6878,7 +6957,9 @@
       "ref": "Reverse_Crunch",
       "name": "Reverse Crunch",
       "name_ro": "Abdomene inverse",
-      "synonyms": [],
+      "synonyms": [
+        "reverse crunches"
+      ],
       "category": "strength",
       "equipment": "body only",
       "level": "beginner",
@@ -6998,7 +7079,7 @@
       "name_ro": "Abdomene cu greutate",
       "synonyms": [],
       "category": "strength",
-      "equipment": "medicine ball",
+      "equipment": "other",
       "level": "beginner",
       "force": "pull",
       "mechanic": "isolation",
@@ -7034,7 +7115,10 @@
       "ref": "Oblique_Crunches",
       "name": "Oblique Crunch",
       "name_ro": "Abdomene oblice",
-      "synonyms": [],
+      "synonyms": [
+        "obliques",
+        "oblici"
+      ],
       "category": "strength",
       "equipment": "body only",
       "level": "beginner",
@@ -7211,7 +7295,7 @@
     {
       "ref": "Hanging_Pike",
       "name": "Hanging Pike",
-      "name_ro": "Ridicări de picioare la bară, până sus",
+      "name_ro": "Ridicări de picioare până la bară",
       "synonyms": [
         "toes to bar",
         "picioarele la bară"
@@ -7507,14 +7591,14 @@
       "force": "pull",
       "mechanic": "compound",
       "primary_muscles": [
-        "quadriceps"
+        "hamstrings"
       ],
       "secondary_muscles": [
         "calves",
         "forearms",
         "glutes",
-        "hamstrings",
         "lower back",
+        "quadriceps",
         "shoulders",
         "traps"
       ],
@@ -7678,13 +7762,13 @@
       "force": "pull",
       "mechanic": "compound",
       "primary_muscles": [
-        "shoulders"
+        "hamstrings"
       ],
       "secondary_muscles": [
         "calves",
         "glutes",
-        "hamstrings",
         "lower back",
+        "shoulders",
         "traps",
         "triceps"
       ],
@@ -7733,6 +7817,8 @@
         "shoulders"
       ],
       "secondary_muscles": [
+        "glutes",
+        "hamstrings",
         "quadriceps",
         "triceps"
       ],
@@ -7801,7 +7887,8 @@
       "synonyms": [
         "ball slam",
         "med ball slam",
-        "slam ball"
+        "slam ball",
+        "aruncări cu mingea medicinală"
       ],
       "category": "plyometrics",
       "equipment": "medicine ball",
@@ -7811,7 +7898,11 @@
       "primary_muscles": [
         "lats"
       ],
-      "secondary_muscles": [],
+      "secondary_muscles": [
+        "abdominals",
+        "shoulders",
+        "triceps"
+      ],
       "image_refs": [
         "Overhead_Slam/0.jpg",
         "Overhead_Slam/1.jpg"
@@ -7876,7 +7967,10 @@
       "ref": "Tire_Flip",
       "name": "Tire Flip",
       "name_ro": "Răsturnat anvelopa",
-      "synonyms": [],
+      "synonyms": [
+        "cauciuc",
+        "răsturnat cauciucul"
+      ],
       "category": "strongman",
       "equipment": "other",
       "level": "intermediate",
@@ -7953,7 +8047,9 @@
       "ref": "Recumbent_Bike",
       "name": "Recumbent Bike",
       "name_ro": "Bicicletă orizontală",
-      "synonyms": [],
+      "synonyms": [
+        "bicicletă cu spătar"
+      ],
       "category": "cardio",
       "equipment": "machine",
       "level": "beginner",
@@ -7989,11 +8085,11 @@
       "force": null,
       "mechanic": null,
       "primary_muscles": [
-        "quadriceps"
+        "calves"
       ],
       "secondary_muscles": [
-        "calves",
-        "hamstrings"
+        "hamstrings",
+        "quadriceps"
       ],
       "image_refs": [
         "Rope_Jumping/0.jpg",

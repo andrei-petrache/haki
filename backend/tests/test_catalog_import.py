@@ -153,10 +153,10 @@ DASHBOARD_MUSCLES = {
 }
 
 
-def test_every_exercise_counts_under_a_muscle_of_the_dashboard() -> None:
+def test_every_exercise_has_equipment_and_muscles_of_the_dashboard() -> None:
     for item in load_files(DATA_DIR)[1].exercises:
         primary, secondary = set(item.primary_muscles), set(item.secondary_muscles)
-        assert primary, item.ref
+        assert primary and item.equipment, item.ref
         assert primary | secondary <= DASHBOARD_MUSCLES, item.ref
         assert not primary & secondary, item.ref
 
@@ -199,7 +199,8 @@ PRIMARY_MUSCLE = {
     "glutes": ["Barbell_Hip_Thrust", "Sumo_Deadlift", "One-Legged_Cable_Kickback"],
     "abductors": ["Thigh_Abductor"],
     "adductors": ["Thigh_Adductor"],
-    "calves": ["Standing_Calf_Raises", "Seated_Calf_Raise"],
+    "calves": ["Standing_Calf_Raises", "Seated_Calf_Raise", "Rope_Jumping"],
+    "forearms": ["Reverse_Barbell_Curl"],
     "lower back": ["Barbell_Deadlift", "Hyperextensions_Back_Extensions"],
     "lats": [
         "Pullups",
