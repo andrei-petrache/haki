@@ -83,6 +83,7 @@ function ExerciseBlock({
   errors,
   onChange,
   onRemove,
+  onRemoveSet,
   unit,
   last,
   record,
@@ -99,6 +100,7 @@ function ExerciseBlock({
   errors: FormErrors
   onChange: (item: ExerciseFields) => void
   onRemove: () => void
+  onRemoveSet: (setIndex: number) => void
   unit: WeightUnit
   /** What the history says about last time, ready to show; null for nothing */
   last: string | null
@@ -123,6 +125,8 @@ function ExerciseBlock({
   const [struck, setStruck] = useState<number | null>(null)
 
   function setSet(setIndex: number, change: Partial<SetFields>) {
+    // A record that moves while typing is not stamped in again
+    setStruck(null)
     onChange({
       ...item,
       sets: item.sets.map((set, i) => (i === setIndex ? { ...set, ...change } : set)),
@@ -220,7 +224,7 @@ function ExerciseBlock({
                 aria-label={t('workouts.removeSet', { set: setIndex + 1, exercise: index + 1 })}
                 onClick={() => {
                   setStruck(null)
-                  onChange({ ...item, sets: item.sets.filter((_, i) => i !== setIndex) })
+                  onRemoveSet(setIndex)
                 }}
               >
                 ×
@@ -484,6 +488,15 @@ export default function WorkoutEditor({
     )
   }
 
+  function removeSet(index: number, setIndex: number) {
+    const item = fields?.exercises[index]
+    if (!item) return
+    // Rows move up, and each keeps its own tick
+    tickFilled.current.clear()
+    setDone((old) => old.map((row, i) => (i === index ? row.filter((_, n) => n !== setIndex) : row)))
+    setExercise(index, { ...item, sets: item.sets.filter((_, n) => n !== setIndex) })
+  }
+
   function removeExercise(index: number) {
     // Rows move up: what a tick filled is no longer known by place
     tickFilled.current.clear()
@@ -664,6 +677,7 @@ export default function WorkoutEditor({
           errors={errors}
           onChange={(changed) => setExercise(index, changed)}
           onRemove={() => removeExercise(index)}
+          onRemoveSet={(setIndex) => removeSet(index, setIndex)}
           unit={weightUnit}
           last={lastText(item)}
           record={recordIndex(item, plans[index], done[index] ?? [])}
