@@ -10,7 +10,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
-from app.foods import credit_for, get_own_food, is_estimated
+from app.foods import credit_for, get_own_food, is_estimated, stored_portion
 from app.locks import lock_account
 from app.models import MEAL_TYPES, Food, MealEntry, QuickEntry, User
 from app.schemas import (
@@ -64,6 +64,7 @@ def to_response(entry: MealEntry) -> MealEntryResponse:
         eaten_on=entry.eaten_on,
         meal_type=entry.meal_type,
         grams=entry.grams,
+        portion=stored_portion(entry),
         **nutrients_for(entry.food, entry.grams).model_dump(),
     )
 
@@ -257,6 +258,7 @@ def create_entry(
         eaten_on=data.eaten_on,
         meal_type=data.meal_type,
         grams=data.grams,
+        portion=data.portion and data.portion.model_dump(),
         client_key=key,
     )
     return to_response(create_once(session, current_user, entry, data, response))
@@ -317,6 +319,7 @@ def copy_meal(
             eaten_on=data.to_day,
             meal_type=data.to_meal,
             grams=entry.grams,
+            portion=entry.portion,
         )
         for entry in session.scalars(query)
     ]
@@ -370,16 +373,17 @@ def update_entry(
     current_user: CurrentUser,
     session: SessionDep,
 ) -> MealEntryResponse:
-    """Change the amount and meal of one of the current user's food
-    entries; its food and day stay. Moving it to a full meal is a 409
-    meal_full. Only food entries: a quick entry's id names no food entry
-    here (ids are separate, see MealEntryResponse)."""
+    """Change the amount (grams, and how they were counted) and meal of one
+    of the current user's food entries; its food and day stay. Moving it to
+    a full meal is a 409 meal_full. Only food entries: a quick entry's id
+    names no food entry here (ids are separate, see MealEntryResponse)."""
     lock_account(session, current_user)
     entry = get_own_entry(session, current_user, entry_id)
     if data.meal_type != entry.meal_type:
         # Moving the entry adds one to the meal it moves to
         check_room(session, current_user, entry.eaten_on, data.meal_type, 1)
     entry.grams = data.grams
+    entry.portion = data.portion and data.portion.model_dump()
     entry.meal_type = data.meal_type
     try:
         session.commit()

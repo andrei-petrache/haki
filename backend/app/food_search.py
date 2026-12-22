@@ -34,7 +34,13 @@ from app.catalog import (
     search_query,
 )
 from app.catalog_search import normalize, query_words, search_text
-from app.foods import credit_for, is_estimated, newest_entries, to_last_logged
+from app.foods import (
+    catalog_portions,
+    credit_for,
+    is_estimated,
+    newest_entries,
+    to_last_logged,
+)
 from app.models import CatalogFood, Food, User
 from app.schemas import (
     CatalogFoodResult,
@@ -246,6 +252,7 @@ def own_matches(
             catalog_name_ro=names[food.id][1],
             estimated=is_estimated(food, items[food.id]),
             source=credit_for(food),
+            portions=catalog_portions(items[food.id]),
         )
         for food in sorted(matched, key=rank)[:limit]
     ]
@@ -292,6 +299,7 @@ def catalog_matches(
             fat_per_100g=item.fat_per_100g,
             source_key=item.source.key,
             estimated=item.source.estimated,
+            portions=catalog_portions(item),
         )
         for item in [*leading, *rest]
     ]

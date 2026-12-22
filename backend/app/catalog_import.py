@@ -45,7 +45,7 @@ from app.catalog_search import search_text, separated_search_text
 from app.db_config import DatabaseSettings
 from app.logs import keep_values_out_of_crashes
 from app.models import CatalogExercise, CatalogFood, CatalogSource
-from app.schemas import MAX_CALORIES_PER_100G
+from app.schemas import MAX_CALORIES_PER_100G, MAX_ENTRY_GRAMS, PORTION_NAME_MAX
 
 logger = logging.getLogger("app.catalog_import")
 
@@ -115,6 +115,27 @@ class SourceData(Strict):
     estimated: bool = False
 
 
+PortionLabel = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=PORTION_NAME_MAX),
+]
+
+
+class PortionData(Strict):
+    """One portion of a food: its names, for one and for several, and grams."""
+
+    name: PortionLabel
+    name_plural: PortionLabel
+    name_ro: PortionLabel
+    name_plural_ro: PortionLabel
+    grams: float = Field(gt=0, le=MAX_ENTRY_GRAMS)
+    # The weight is our own estimate, not the source's; absent means false
+    estimated: bool = False
+    # Where the weight comes from (USDA's own words for the portion), kept in
+    # the file for reviewers and never stored
+    basis: str | None = None
+
+
 class FoodData(Named):
     """Nutrients per 100 g, within the bounds a user's own food has (FoodIn),
     so a copy of any catalog food is a valid food."""
@@ -123,9 +144,20 @@ class FoodData(Named):
     protein_per_100g: float = Field(ge=0, le=100)
     carbs_per_100g: float = Field(ge=0, le=100)
     fat_per_100g: float = Field(ge=0, le=100)
+    # The usual portion first
+    portions: list[PortionData] = Field(default=[], max_length=10)
     # The source's own name for the item (USDA descriptions reach 200
     # characters), kept in the file for reviewers and never stored
     source_description: str | None = None
+
+    @model_validator(mode="after")
+    def unique_portions(self) -> FoodData:
+        # Two portions with one name could not be told apart on screen
+        for names in ("name", "name_ro"):
+            shown = [getattr(portion, names) for portion in self.portions]
+            if len(shown) != len(set(shown)):
+                raise ValueError(f"{self.ref}: two portions with one {names}")
+        return self
 
 
 class ExerciseData(Named):
@@ -412,7 +444,14 @@ def assign_changes(row: Any, values: dict[str, Any]) -> bool:
 
 def item_values(item: FoodData | ExerciseData) -> dict[str, Any]:
     """The columns an item fills, besides its source and ref."""
-    values = item.model_dump(exclude={"ref", "source_description", "synonyms"})
+    values = item.model_dump(
+        exclude={
+            "ref": True,
+            "source_description": True,
+            "synonyms": True,
+            "portions": {"__all__": {"basis"}},
+        }
+    )
     values["search_text"] = item.searched_by()
     return values
 

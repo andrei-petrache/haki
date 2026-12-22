@@ -40,6 +40,7 @@ def test_create_food_returns_it_with_id(
         "estimated": False,
         "barcode": None,
         "source": None,
+        "portions": [],
     }
 
 
@@ -78,6 +79,7 @@ def test_update_food_replaces_fields(
         "estimated": False,
         "barcode": None,
         "source": None,
+        "portions": [],
     }
 
 
@@ -306,7 +308,12 @@ def test_recent_foods_returns_full_foods(
 
     response = client.get("/foods/recent", headers=auth_headers)
 
-    last = {"grams": 100.0, "meal_type": "lunch", "eaten_on": "2026-11-11"}
+    last = {
+        "grams": 100.0,
+        "portion": None,
+        "meal_type": "lunch",
+        "eaten_on": "2026-11-11",
+    }
     assert response.json() == [{**food, "last_logged": last, "usual_meal": "lunch"}]
 
 

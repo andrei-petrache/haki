@@ -40,6 +40,7 @@ def test_quick_add_returns_an_entry_without_a_food(
         "eaten_on": DAY,
         "meal_type": "lunch",
         "grams": None,
+        "portion": None,
         "calories": 450.0,
         "protein": 0.0,
         "carbs": 0.0,

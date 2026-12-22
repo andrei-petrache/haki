@@ -64,6 +64,7 @@ def test_create_entry_returns_computed_nutrients(
         "eaten_on": DAY,
         "meal_type": "breakfast",
         "grams": 150,
+        "portion": None,
         "calories": 195.0,
         "protein": 3.9,
         "carbs": 42.0,

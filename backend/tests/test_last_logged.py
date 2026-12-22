@@ -46,6 +46,7 @@ def test_last_logged_is_the_newest_entry_even_for_an_earlier_day(
 
     assert foods[0]["last_logged"] == {
         "grams": 60.0,
+        "portion": None,
         "meal_type": "snack",
         "eaten_on": "2026-11-11",
     }
@@ -71,6 +72,7 @@ def test_each_food_has_its_own_last_logged_on_every_list(
     everything = client.get("/foods", headers=auth_headers).json()
     assert last_of(everything, "Rice") == {
         "grams": 150.0,
+        "portion": None,
         "meal_type": "dinner",
         "eaten_on": "2026-11-12",
     }
