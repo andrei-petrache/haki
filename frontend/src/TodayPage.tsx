@@ -89,7 +89,7 @@ function SummaryCard({ summary }: { summary: DailySummary }) {
   ]
   const calories = (
     <p className={over ? 'calories over' : 'calories'}>
-      <span className="big">{formatKcal(head.kcal)}</span> {t(label)}
+      <span className={head.kcal >= 10_000 ? 'big long' : 'big'}>{formatKcal(head.kcal)}</span> {t(label)}
     </p>
   )
 
