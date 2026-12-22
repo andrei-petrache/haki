@@ -296,6 +296,8 @@ export const ro: Dictionary = {
   'offline.queued': 'Fără conexiune: {name} e salvat pe acest dispozitiv și pleacă imediat ce revii online.',
   'offline.sent': 'Din nou online: ce ai notat offline e salvat ({count}).',
   'offline.refused': 'Nesalvat: {name} ({message}).',
+  'offline.dismiss': 'Închide',
+  'offline.dismissNamed': 'Închide: {name} nesalvat',
   'offline.pendingTitle': 'Așteaptă conexiunea',
   'offline.pendingNote': 'Salvate pe acest dispozitiv, trimise în ordine când revii online; încă nu sunt în totaluri. Rămân pe acest dispozitiv până sunt trimise, și dacă ieși din cont, și pleacă doar cu contul tău.',
   'log.chipLog': 'Adaugă {name}, {grams} g',

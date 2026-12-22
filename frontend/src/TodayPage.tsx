@@ -22,10 +22,10 @@ import FoodLogger from './FoodLogger'
 import NextProgramDay from './NextProgramDay'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour } from './logging'
 import DayChoice from './DayChoice'
-import { flushOutbox, loadOutbox, logOrQueue, newKey } from './outbox'
+import { dismissRefused, flushOutbox, loadOutbox, loadRefused, logOrQueue, newKey } from './outbox'
 import { renewWhenDue } from './renewal'
 import { tokenSubject } from './session'
-import type { OutboxItem } from './outbox'
+import type { OutboxItem, Refused } from './outbox'
 import Toast from './Toast'
 import type { WeightUnit } from './units'
 import { WeekSummary, WeekView } from './Week'
@@ -578,10 +578,15 @@ export default function TodayPage({
   const [showWeek, setShowWeek] = useState(false)
   // Entries logged with no connection, waiting on this device (outbox.ts)
   const [pending, setPending] = useState<OutboxItem[]>(() => loadOutbox(localStorage).filter((i) => i.owner === userId))
-  const refreshPending = useCallback(
-    () => setPending(loadOutbox(localStorage).filter((i) => i.owner === userId)),
-    [userId],
+  // Those the server refused, shown until dismissed: not the page's error,
+  // which the next load clears
+  const [refused, setRefused] = useState<Refused[]>(() =>
+    loadRefused(localStorage).filter((r) => r.item.owner === userId),
   )
+  const refreshPending = useCallback(() => {
+    setPending(loadOutbox(localStorage).filter((i) => i.owner === userId))
+    setRefused(loadRefused(localStorage).filter((r) => r.item.owner === userId))
+  }, [userId])
   const sendItem = useCallback(
     (item: OutboxItem) =>
       item.kind === 'entry' ? createEntry(token, item.body, item.key) : createQuickEntry(token, item.body, item.key),
@@ -600,9 +605,6 @@ export default function TodayPage({
       if (result.sent > 0) {
         setVersion((v) => v + 1)
         setToast({ id: Date.now(), text: t('offline.sent', { count: String(result.sent) }) })
-      }
-      if (result.refused.length > 0) {
-        setError(result.refused.map((r) => t('offline.refused', { name: r.item.name, message: r.message })).join(' '))
       }
     } finally {
       flushing.current = false
@@ -806,6 +808,26 @@ export default function TodayPage({
       })()}
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error">{error}</p>}
+      {refused.length > 0 && (
+        <ul className="refused" role="alert">
+          {refused.map((r) => (
+            <li key={r.item.key} className="error">
+              {t('offline.refused', { name: r.item.name, message: r.message })}{' '}
+              <button
+                type="button"
+                className="link"
+                aria-label={t('offline.dismissNamed', { name: r.item.name })}
+                onClick={() => {
+                  dismissRefused(localStorage, r.item.key)
+                  refreshPending()
+                }}
+              >
+                {t('offline.dismiss')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {!current && !error && <p className="muted">{t('app.loading')}</p>}
 
       {current && (

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
 import type { MealEntry } from './api'
-import { dropOwner, enqueue, flushOutbox, loadOutbox, logOrQueue, newKey } from './outbox'
+import { dismissRefused, dropOwner, enqueue, flushOutbox, loadOutbox, loadRefused, logOrQueue, newKey } from './outbox'
 import type { OutboxItem } from './outbox'
 
 function store() {
@@ -86,6 +86,23 @@ describe('flushOutbox', () => {
     expect(loadOutbox(s)).toEqual([])
   })
 
+  it('keeps a refused item, with its reason, until it is dismissed', async () => {
+    const s = store()
+    for (const key of ['a', 'b']) enqueue(s, item(key))
+    await flushOutbox(s, 1, () => Promise.reject(new ApiError(422, 'Too many calories')), '1')
+    expect(loadRefused(s).map((r) => [r.item.key, r.message])).toEqual([
+      ['a', 'Too many calories'],
+      ['b', 'Too many calories'],
+    ])
+
+    // A later round adds to them; nothing is sent twice
+    const send = vi.fn(() => Promise.resolve(entry))
+    await flushOutbox(s, 1, send, '1')
+    expect(send).not.toHaveBeenCalled()
+    dismissRefused(s, 'a')
+    expect(loadRefused(s).map((r) => r.item.key)).toEqual(['b'])
+  })
+
   it('stops at a 401 and keeps the items for their owner', async () => {
     const s = store()
     enqueue(s, item('a'))
@@ -105,6 +122,17 @@ describe('dropOwner', () => {
     enqueue(s, item('b', 2))
     dropOwner(s, 1)
     expect(loadOutbox(s).map((i) => i.key)).toEqual(['b'])
+  })
+
+  it("removes that account's refused items too", async () => {
+    const s = store()
+    enqueue(s, item('a', 1))
+    enqueue(s, item('b', 2))
+    const refuse = () => Promise.reject(new ApiError(422, 'no'))
+    await flushOutbox(s, 1, refuse, '1')
+    await flushOutbox(s, 2, refuse, '2')
+    dropOwner(s, 1)
+    expect(loadRefused(s).map((r) => r.item.key)).toEqual(['b'])
   })
 })
 
