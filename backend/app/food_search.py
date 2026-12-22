@@ -6,7 +6,7 @@ catalog's rules: every word of the query, in either name, case and
 diacritics ignored ("branza" finds "Brânză").
 
 Inside each origin, names that start with the query come first (see
-name_tier): "egg" lists "Egg" and "Egg, whole" before "Egg noodles" and
+name_tier): "egg" lists "Egg" and "Egg, fried" before "Egg noodles" and
 "Eggplant", and those before "Boiled egg". Within a tier each origin keeps
 its own order.
 """
@@ -58,22 +58,25 @@ SearchQuery = Annotated[str, Query(min_length=1, max_length=100)]
 # never hide the catalog
 SearchLimit = Annotated[int, Query(ge=1, le=50)]
 
-# How well a name matches the query, best first: it is the query; it is that
-# food, of some kind ("Egg, whole"); it starts with the query's words ("Egg
-# noodles"); it starts with its letters ("Eggplant"); it only contains the
-# words somewhere ("Boiled egg")
-EXACT, THE_FOOD, STARTS_WITH_WORDS, STARTS_WITH, OTHER = range(5)
+# How well a name matches the query, best first: it is the query; it has the
+# query as a synonym, which the catalog gives to the plain foods people mean
+# by it ("Egg, whole, hard-boiled" for "egg"); it is that food, of some kind
+# ("Egg, fried"); it starts with the query's words ("Egg noodles"); it starts
+# with its letters ("Eggplant"); it only contains the words somewhere
+# ("Boiled egg")
+EXACT, SYNONYM, THE_FOOD, STARTS_WITH_WORDS, STARTS_WITH, OTHER = range(6)
 
 
 def name_tier(query: str, *names: str | None, searched: str = "") -> int:
     """The best tier of any of `names` for a normalized query, both
     compared the way search_text is (case and diacritics ignored).
 
-    A name is "the food, of some kind" when the query is all it says before
-    its first comma, or is a synonym in `searched`, the catalog row's
-    search_text: "Mere cu coajă" for "măr", which "Mărar" starts with.
+    Synonyms are read from `searched`, the catalog row's search_text: "măr"
+    finds "Mere cu coajă" before "Mărar", which starts with it. A name is
+    "the food, of some kind" when the query is all it says before its first
+    comma.
     """
-    best = THE_FOOD if whole_name(query) in searched else OTHER
+    best = SYNONYM if whole_name(query) in searched else OTHER
     for name in names:
         text = normalize(name) if name else ""
         if text == query:
