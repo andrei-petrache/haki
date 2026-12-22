@@ -20,6 +20,8 @@
 # docker job built). They only get this run's tag as a second name, and only
 # that name is removed at the end.
 #
+# HAKI_E2E_CONFIG=<file> runs another Playwright config of e2e/ (tour.sh).
+#
 # Needs: docker with compose, and `npm ci` done in frontend/ (Playwright's
 # test runner comes from node_modules).
 set -euo pipefail
@@ -107,6 +109,6 @@ compose up -d --no-build --wait --wait-timeout 300 db migrate backend frontend m
 # image (an upsert from the data files it ships); migrate has the database
 # settings and nothing else
 compose run --rm --no-deps migrate python -m app.catalog_import
-compose run --rm e2e
+compose run --rm e2e npx --no-install playwright test -c "e2e/${HAKI_E2E_CONFIG:-playwright.config.ts}"
 
 echo "Screenshots: $out/screenshots"

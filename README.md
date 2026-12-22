@@ -7,6 +7,14 @@ Romanian. It began as an end-to-end DevOps learning project and is heading
 for a private beta. What was built, what I learned and why: see the
 [learning journal](docs/journal/README.md).
 
+<p>
+  <img src="docs/tour/today.png" width="240" alt="Today: calories left, macros and the day's meals">
+  <img src="docs/tour/workout.png" width="240" alt="A workout: exercises, sets, reps and weights">
+  <img src="docs/tour/search.png" width="240" alt="Food search in Haki's catalog">
+</p>
+
+All the screens: [a tour of the app](docs/tour.md).
+
 ## Stack
 
 - **Backend:** FastAPI (Python), SQLAlchemy, Alembic, PostgreSQL
@@ -19,9 +27,12 @@ for a private beta. What was built, what I learned and why: see the
 - **GitOps:** ArgoCD keeps staging in line with `main`: a merged change
   deploys itself, in order, and a failed migration stops it. Prod moves only
   through an approved promotion
-- **Observability:** Prometheus, Grafana and tested alert rules, for staging
-- **Coming next:** a private beta (off-site backups, public access, alerts
-  that reach a person, real e-mail), then blue-green deploys, then Terraform
+- **Observability:** Prometheus, Grafana, tested alert rules for staging and
+  prod, and Alertmanager to pass them on
+- **Backups:** prod's database every night, with an encrypted copy off the PC
+  ready to be switched on
+- **Coming next:** a private beta (public access, the off-site copy and
+  the alert messages switched on, real e-mail), then blue-green deploys, then Terraform
   on AWS (see the [plan](docs/journal/plan.md))
 
 ## Configuration
