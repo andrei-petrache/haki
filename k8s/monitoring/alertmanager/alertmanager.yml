@@ -14,6 +14,12 @@ route:
     - matchers: [severity="critical"]
       repeat_interval: 4h
 
+# Two missed nights say more than one: one message, not two
+inhibit_rules:
+  - source_matchers: [alertname="HakiProdBackupMissing"]
+    target_matchers: [alertname="HakiProdBackupOld"]
+    equal: [environment]
+
 receivers:
   - name: telegram
     telegram_configs:

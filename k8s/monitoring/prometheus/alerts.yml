@@ -66,8 +66,7 @@ groups:
 
       # The nightly backup's last success, from the CronJob's own status, is
       # more than 26 hours old. Before the first success, the CronJob's age
-      # counts. A CronJob that is gone altogether fires too; a run that fails
-      # has its own alert below, at once.
+      # counts. A run that fails has its own alert below, at once.
       # The 5 hours are for a late run. After a night with the PC off it
       # starts with the PC, if startingDeadlineSeconds still allows it (23
       # hours; with the 1 hour that prod has until its next promotion, the
@@ -81,18 +80,39 @@ groups:
             or
             kube_cronjob_created{namespace="haki", cronjob="haki-backup"}
           ) > 26 * 3600
+        for: 5h
+        labels:
+          severity: critical
+        annotations:
+          summary: Prod has had no successful backup for more than 26 hours
+          description: "The last good run of the CronJob haki-backup is more than 26 hours old. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
+
+      # The 5 hours above start again with every new Prometheus pod and after
+      # every hour or more with the PC off, so on a PC that is on for less
+      # than 5 hours a day they never pass. After two missed nights 30 minutes
+      # do: enough for the run that starts with the PC (15 minutes at most,
+      # activeDeadlineSeconds). A CronJob that is gone fires here too: no late
+      # run will come. While this fires, Alertmanager holds HakiProdBackupOld
+      # back (../alertmanager/alertmanager.yml)
+      - alert: HakiProdBackupMissing
+        expr: |
+          time() - (
+            kube_cronjob_status_last_successful_time{namespace="haki", cronjob="haki-backup"}
+            or
+            kube_cronjob_created{namespace="haki", cronjob="haki-backup"}
+          ) > 50 * 3600
           or
           (
             absent(kube_cronjob_created{environment="prod", namespace="haki", cronjob="haki-backup"})
             and on ()
             up{job="kube-state-metrics"} == 1
           )
-        for: 5h
+        for: 30m
         labels:
           severity: critical
         annotations:
-          summary: Prod has had no successful backup for more than 26 hours
-          description: "The last good run of the CronJob haki-backup is more than 26 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
+          summary: Prod has had no successful backup for two days
+          description: "The last good run of the CronJob haki-backup is more than 50 hours old, or the CronJob is gone. kubectl -n haki get cronjob,jobs; run one now: kubectl -n haki create job --from=cronjob/haki-backup haki-backup-manual (k8s/README.md, Nightly backups)."
 
       # The newest backup copied off the PC, from the Lease that the copy
       # renews with that backup's own time. No Lease, no alert: the copy is
