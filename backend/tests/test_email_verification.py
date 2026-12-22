@@ -5,7 +5,7 @@ import smtplib
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from inspect import signature
-from typing import Any
+from typing import Any, Self
 
 import pytest
 from fastapi.testclient import TestClient
@@ -183,6 +183,35 @@ def test_a_mail_failure_never_fails_signup_or_reaches_the_log(
     assert type(error).__name__ in record.getMessage()
     assert EMAIL not in caplog.text
     assert "#token=" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("refused_by", "last"), [("the connection", 202), ("the server", 429)]
+)
+def test_only_a_mail_that_surely_did_not_go_out_is_not_counted(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, refused_by: str, last: int
+) -> None:
+    class Refusing:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            if refused_by == "the connection":
+                raise ConnectionRefusedError
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *exc: object) -> None: ...
+
+        def send_message(self, message: Any) -> None:
+            # Perhaps after the server took it
+            raise TimeoutError
+
+    monkeypatch.setattr(settings, "mail_backend", "smtp")
+    monkeypatch.setattr(smtplib, "SMTP", Refusing)
+    headers = register_and_login(client, EMAIL)
+
+    answers = [ask(client, headers).status_code for _ in range(3)]
+
+    assert answers == [202, 202, last]
 
 
 def test_only_the_hash_of_the_token_is_stored(

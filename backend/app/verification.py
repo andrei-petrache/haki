@@ -23,12 +23,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import BackgroundTasks, Depends, Request
-from sqlalchemy import delete, select
+from sqlalchemy import Connection, Engine, delete, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.erasures import utc
-from app.mail import deliver, send_verification
+from app.mail import MailServerUnreachable, deliver, send_verification
 from app.models import EmailSend, EmailVerificationToken, User
 
 TOKEN_LIFETIME = timedelta(hours=24)
@@ -101,7 +101,7 @@ def forget_old_sends(session: Session, now: datetime) -> None:
 
 def issue_token(session: Session, user: User, now: datetime) -> str:
     """A new token for the user, locked by the caller; it replaces the one
-    before. Counts one link sent to the address."""
+    before."""
     tokens = EmailVerificationToken
     session.execute(delete(tokens).where(tokens.user_id == user.id))
     token = secrets.token_urlsafe(32)
@@ -113,7 +113,6 @@ def issue_token(session: Session, user: User, now: datetime) -> str:
             expires_at=now + TOKEN_LIFETIME,
         )
     )
-    session.add(EmailSend(address_hash=address_hash(user.email), sent_at=now))
     return token
 
 
@@ -129,6 +128,19 @@ def mail_language(language: str | None, accept_language: str | None) -> str:
         return language
     first = (accept_language or "").split(",")[0].split(";")[0].strip().lower()
     return "ro" if first.split("-")[0] == "ro" else "en"
+
+
+def send_counted(
+    bind: Engine | Connection, send_id: int, to: str, link: str, language: str
+) -> None:
+    """Send the link counted in the EmailSend row `send_id`."""
+    try:
+        send_verification(to, link, language)
+    except MailServerUnreachable:
+        # Not sent, so not counted: an outage must not use up the limit
+        with Session(bind=bind) as session, session.begin():
+            session.execute(delete(EmailSend).where(EmailSend.id == send_id))
+        raise
 
 
 class LinkSender:
@@ -164,8 +176,12 @@ class LinkSender:
         to = locked.email
         language = mail_language(locked.language, self._accept_language)
         link = verification_link(issue_token(session, locked, now))
+        counted = EmailSend(address_hash=address_hash(to), sent_at=now)
+        session.add(counted)
+        session.flush()
+        job = (session.get_bind(), counted.id, to, link, language)
         session.commit()
-        self._background.add_task(deliver, send_verification, to, link, language)
+        self._background.add_task(deliver, send_counted, *job)
         return 0
 
 

@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.auth import SessionDep, issued_for, token_for
 from app.config import settings
 from app.errors import ApiError, ErrorCode
-from app.mail import deliver, send_password_reset
+from app.mail import MailServerUnreachable, deliver, send_password_reset
 from app.models import PasswordResetRequest, User
 from app.schemas import (
     AcceptedResponse,
@@ -94,12 +94,22 @@ def send_reset_link(bind: Engine | Connection, user_id: int | None) -> None:
         to = user.email
         token = create_reset_token(user.id, password_stamp(user.password_changed_at))
         allowed = (recent or 0) < MAX_REQUESTS_PER_HOUR
+        request = PasswordResetRequest(user_id=user.id, created_at=now)
         if allowed:
-            session.add(PasswordResetRequest(user_id=user.id, created_at=now))
+            session.add(request)
+            session.flush()
+        request_id = request.id
         session.commit()
     # Outside the session: a slow mail server holds no database connection
     if allowed:
-        send_password_reset(to, reset_link(token))
+        try:
+            send_password_reset(to, reset_link(token))
+        except MailServerUnreachable:
+            # Not sent, so not counted: an outage must not use up the limit
+            with Session(bind=bind) as session, session.begin():
+                sent = PasswordResetRequest.id == request_id
+                session.execute(delete(PasswordResetRequest).where(sent))
+            raise
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED, response_model=AcceptedResponse)
