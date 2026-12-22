@@ -213,7 +213,7 @@ test('the headline: kcal left under the target, kcal over past it, and red only 
   await page.reload()
   const summary = page.locator('section.summary')
   await expect(summary.locator('.calories')).toContainText('kcal left')
-  await expect(summary.getByRole('progressbar')).not.toHaveClass(/over/)
+  await expect(summary.locator('.ring')).not.toHaveClass(/over/)
   await expect(summary).toContainText('eaten · of 2,000 kcal')
   await page.screenshot({ path: `${SHOTS}/32-under-target-phone.png`, fullPage: true })
 
@@ -230,7 +230,7 @@ test('the headline: kcal left under the target, kcal over past it, and red only 
   const over = -(body as { calories_remaining: number }).calories_remaining
   await expect(summary.locator('.calories')).toContainText('kcal over')
   await expect(summary.locator('.big')).toHaveText(Math.round(over).toLocaleString('en-US'))
-  await expect(summary.getByRole('progressbar')).toHaveClass(/over/)
+  await expect(summary.locator('.ring')).toHaveClass(/over/)
   await page.screenshot({ path: `${SHOTS}/33-over-target-phone.png`, fullPage: true })
 })
 
