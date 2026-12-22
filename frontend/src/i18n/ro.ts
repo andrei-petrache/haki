@@ -475,7 +475,7 @@ export const ro: Dictionary = {
   'error.food_name_taken': 'Ai deja un aliment cu acest nume.',
   'portions.title': 'Porții',
   'portions.note': 'Dă un nume unei cantități pe care o mănânci des, de pildă o felie din pâinea ta, și gramele ei: pe Azi o numeri în loc s-o cântărești.',
-  'portions.name': 'Numele porției',
+  'portions.name': 'Porția',
   'portions.namePlaceholder': 'felie',
   'portions.grams': 'Grame',
   'portions.add': 'Adaugă porția',

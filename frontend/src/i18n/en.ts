@@ -470,7 +470,7 @@ export const en = {
   'error.food_name_taken': 'You already have a food with this name.',
   'portions.title': 'Portions',
   'portions.note': 'Name an amount you often eat, such as a slice of your bread, and its grams: on Today you then count it instead of weighing.',
-  'portions.name': 'Portion name',
+  'portions.name': 'Portion',
   'portions.namePlaceholder': 'slice',
   'portions.grams': 'Grams',
   'portions.add': 'Add portion',

@@ -65,8 +65,8 @@ describe('amounts', () => {
     expect(startAmount([], { grams: 150, portion: entryPortion(egg, 3) })).toEqual({ portion: null, count: 0, grams: 150 })
   })
 
-  it('starts at one usual portion, else 100 g', () => {
-    expect(startAmount([egg, slice], null)).toEqual({ portion: egg, count: 1, grams: 50 })
+  it('starts a food never logged at 100 g, portions or not', () => {
+    expect(startAmount([egg, slice], null)).toEqual({ portion: null, count: 0, grams: 100 })
 
     expect(startAmount([], undefined)).toEqual({ portion: null, count: 0, grams: 100 })
   })

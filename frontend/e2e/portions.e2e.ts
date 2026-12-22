@@ -1,6 +1,6 @@
 /**
- * Portions: "2 eggs" instead of 100 g. A catalog food with portions starts
- * at one of its usual portion, the stepper counts whole ones, the entry
+ * Portions: "2 eggs" instead of 100 g. A food never logged starts at 100 g,
+ * its portions one tap away; the stepper counts whole ones, the entry
  * remembers how it was counted and its chip logs it the same way again.
  * On Foods the user names portions of their own; the catalog's are listed.
  */
@@ -45,9 +45,11 @@ test('Today: counted in eggs, the entry remembers it, the chip logs it again', a
   const egg = logger.locator('li.result', { hasText: EGG }).first()
   await egg.locator('.result-head').click()
 
-  // One egg to start, in its own unit; the grams said beside
+  // 100 g to start, as before; one tap and it is one egg, the grams said beside
   const unit = egg.getByRole('group', { name: `Count ${EGG} in` })
-  await expect(unit.getByRole('button', { name: 'egg', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(unit.getByRole('button', { name: 'g', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(egg.getByLabel(`Grams of ${EGG}`)).toHaveValue('100')
+  await unit.getByRole('button', { name: 'egg', exact: true }).click()
   const count = egg.getByLabel(`How many eggs of ${EGG}`)
   await expect(count).toHaveValue('1')
   await egg.getByRole('button', { name: `More of ${EGG}` }).click()
@@ -76,6 +78,8 @@ test('switching to grams logs no portion', async () => {
   await logger.getByPlaceholder('Search a food').fill('hard-boiled egg')
   const egg = logger.locator('li.result', { hasText: EGG }).first()
   await egg.locator('.result-head').click()
+  // As last time, in eggs; back to grams and what is typed is grams
+  await expect(egg.getByLabel(`How many eggs of ${EGG}`)).toHaveValue('2')
   await egg.getByRole('group', { name: `Count ${EGG} in` }).getByRole('button', { name: 'g', exact: true }).click()
   await egg.getByLabel(`Grams of ${EGG}`).fill('60')
   await egg.getByRole('button', { name: /^Add \d+ kcal$/ }).click()
@@ -90,20 +94,20 @@ test('Foods: a portion of the user\'s own, a name taken, changed and deleted', a
   const portions = page.locator('.food-list li.food-editing section.food-portions')
   await expect(portions).toContainText('From the catalog: 1 egg = 50 g')
 
-  await portions.getByLabel('Portion name').fill('half')
-  await portions.getByLabel('Grams').fill('25')
+  await portions.getByLabel('Portion', { exact: true }).fill('half')
+  await portions.getByLabel('Grams', { exact: true }).fill('25')
   await portions.getByRole('button', { name: 'Add portion' }).click()
   await expect(portions).toContainText('1 × half = 25 g')
 
-  await portions.getByLabel('Portion name').fill('half')
-  await portions.getByLabel('Grams').fill('20')
+  await portions.getByLabel('Portion', { exact: true }).fill('half')
+  await portions.getByLabel('Grams', { exact: true }).fill('20')
   await portions.getByRole('button', { name: 'Add portion' }).click()
   await expect(portions).toContainText('This food already has a portion with this name.')
   await page.screenshot({ path: `${SHOTS}/91-portions-foods-phone.png`, fullPage: true })
 
   await portions.getByRole('button', { name: 'Change half' }).click()
   const form = portions.locator('form.portion-form').first()
-  await form.getByLabel('Grams').fill('26')
+  await form.getByLabel('Grams', { exact: true }).fill('26')
   await form.getByRole('button', { name: 'Save' }).click()
   await expect(portions).toContainText('1 × half = 26 g')
 

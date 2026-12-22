@@ -32,8 +32,8 @@ function candidateKey(c: Candidate): string {
 
 /**
  * The stepper and Add for one food: in grams (by 10 g) or, for a food with
- * portions, in whole portions ("2 eggs"), as last time, else one of the
- * usual portion, else 100 g. Add says how many kcal it logs.
+ * portions, in whole portions ("2 eggs") one tap away. It starts as last
+ * time, else at 100 g. Add says how many kcal it logs.
  */
 function LogRow({
   candidate,

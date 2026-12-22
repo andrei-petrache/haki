@@ -71,7 +71,8 @@ export type Amount = { portion: Portion | null; count: number; grams: number }
 
 /**
  * Where a food's amount starts: as last time (in its portion when that
- * portion is still there), else one of its usual portion, else 100 g.
+ * portion is still there), else 100 g, its portions one tap away. Never a
+ * portion unasked: the catalog's first can be an ounce or a cup.
  */
 export function startAmount(
   portions: Portion[],
@@ -82,7 +83,6 @@ export function startAmount(
     if (portion && last.portion) return { portion, count: last.portion.count, grams: last.grams }
     return { portion: null, count: 0, grams: last.grams }
   }
-  if (portions.length > 0) return { portion: portions[0], count: 1, grams: gramsFor(portions[0], 1) }
   return { portion: null, count: 0, grams: 100 }
 }
 
