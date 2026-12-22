@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/andrei-petrache/haki/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andrei-petrache/haki/actions/workflows/ci.yml)
 
+**[Citește în română: ce face Haki și cum se folosește](README.ro.md)**
+
 A fitness and nutrition tracker: food and training in one app, in English and
 Romanian. It began as an end-to-end DevOps learning project and is heading
 for a private beta. What was built, what I learned and why: see the
@@ -15,6 +17,41 @@ for a private beta. What was built, what I learned and why: see the
 
 All the screens: [a tour of the app](docs/tour.md). How it all works, step by
 step: [the project explained](docs/summary.md).
+
+## What it does
+
+As of 22 December 2026. Haki is not public yet: it runs on one PC, as an
+approved version (prod) and a trial copy that gets changes first (staging).
+
+- **Today:** calories left, macros, and meals logged from a search, from recent
+  foods, by copying a meal or as plain calories. Works offline and sends the
+  meals later.
+- **Foods:** your own, or from Haki's catalog of USDA foods and Romanian dishes
+  (our estimates, marked as such), with favorites.
+- **Workouts:** sets, reps and weights, with last time's numbers, new records, a
+  rest timer and a summary at the end.
+- **Programs:** training days planned ahead; a workout starts from one.
+- **Week:** calories against the target, training volume by muscle.
+- **Profile:** target, language, kg or lb, password, data export, account
+  deletion.
+
+On staging only: body weight with a trend and an adaptive calorie target,
+password reset (without real e-mail) and a larger catalog (1,194 foods, 247 in
+prod). Still without screens: named portions, saved meals, barcode scan, a
+weekly training goal, invitations and e-mail verification.
+
+## How to use it
+
+Start it with Docker Compose ([below](#run-the-full-stack-in-containers)), or
+open a copy that runs in the cluster:
+
+```bash
+kubectl --context kind-haki -n haki-staging port-forward svc/haki-frontend 8082:8080
+# then http://127.0.0.1:8082; Ctrl+C ends it
+```
+
+Make an account, answer the setup questions, log a food on Today, then a
+workout. An account can be deleted from Profile.
 
 ## Stack
 
