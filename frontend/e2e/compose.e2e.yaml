@@ -41,6 +41,13 @@ services:
   frontend:
     image: haki-frontend:${E2E_TAG:?}
     ports: !reset []
+    environment:
+      # Nginx takes the client's address from X-Forwarded-For, so each test
+      # account has a login/signup budget of its own (signUp in helpers.ts)
+      # instead of waiting for one shared by the whole run. Trusting every
+      # address is safe only here: no port of this stack is on the host.
+      # check-rate-limit.sh tests the limit itself, and who may set the header.
+      REAL_IP_FROM: "0.0.0.0/0"
 
   # Playwright and its browsers, pinned to the exact version in package.json
   # (@playwright/test) and to the image's digest. Runs the tests from the
