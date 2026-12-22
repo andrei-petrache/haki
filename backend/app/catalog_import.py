@@ -144,11 +144,22 @@ class FoodData(Named):
     protein_per_100g: float = Field(ge=0, le=100)
     carbs_per_100g: float = Field(ge=0, le=100)
     fat_per_100g: float = Field(ge=0, le=100)
+    # What else people search it by, in either language: "măr" for "Mere".
+    # Stored only as a part of search_text, and never shown
+    synonyms: list[Name] = Field(default=[], max_length=15)
     # The usual portion first
     portions: list[PortionData] = Field(default=[], max_length=10)
     # The source's own name for the item (USDA descriptions reach 200
     # characters), kept in the file for reviewers and never stored
     source_description: str | None = None
+
+    def searched_by(self) -> str:
+        # The names stay first and unseparated: the ranking reads their start
+        # (app.food_search.ranked_ids)
+        names = search_text(self.name, self.name_ro)
+        if not self.synonyms:
+            return names
+        return names.rstrip() + separated_search_text(*self.synonyms)
 
     @model_validator(mode="after")
     def unique_portions(self) -> FoodData:

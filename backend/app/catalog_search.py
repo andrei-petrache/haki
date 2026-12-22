@@ -31,8 +31,8 @@ def search_text(*names: str | None) -> str:
     return f" {' '.join(normalize(name) for name in names if name)} "
 
 
-# Between the names of a catalog exercise's search_text. normalize() turns it
-# into a space, so no query can hold one
+# Between the names of a catalog exercise's search_text, and around the synonyms
+# of a food's. normalize() turns it into a space, so no query can hold one
 NAME_SEPARATOR = "|"
 
 
@@ -45,6 +45,12 @@ def separated_search_text(*names: str | None) -> str:
     words = [normalize(name) for name in names if name]
     separator = f" {NAME_SEPARATOR} "
     return f"{separator}{separator.join(words)}{separator}"
+
+
+def whole_name(query: str) -> str:
+    """What separated_search_text holds when one whole name is this normalized
+    query: "| lapte |", which "lapte praf" is not."""
+    return f"{NAME_SEPARATOR} {query} {NAME_SEPARATOR}"
 
 
 def query_words(query: str) -> list[str]:

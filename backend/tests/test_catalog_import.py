@@ -656,6 +656,30 @@ def test_separated_search_text_sets_every_name_apart() -> None:
     assert text == " | pull up | tractiuni | chin up | "
 
 
+def test_a_foods_synonyms_are_searched_and_set_apart(
+    session: Session, data_dir: Path, edit: EditFile
+) -> None:
+    synonyms = ["Pieptu’ găinii", "chicken"]
+    edit("foods.json", lambda d: d["foods"][0].update(synonyms=synonyms))
+
+    import_catalog(session, data_dir)
+
+    chicken = catalog_food(session, "171077")
+    assert chicken.search_text.startswith(" chicken breast skinless raw piept de")
+    assert chicken.search_text.endswith(" crud | pieptu gainii | chicken | ")
+    assert "găinii" not in f"{chicken.name} {chicken.name_ro}"
+
+
+def test_synonyms_count_towards_the_search_texts_length(
+    session: Session, data_dir: Path, edit: EditFile
+) -> None:
+    long = {"name": "a" * 100, "name_ro": "b" * 100, "synonyms": ["c" * 48]}
+    edit("foods.json", lambda d: d["foods"][0].update(long))
+
+    with pytest.raises(BadData, match="at most 250"):
+        import_catalog(session, data_dir)
+
+
 def test_query_words() -> None:
     assert query_words("  Piept, de PUI ") == ["piept", "de", "pui"]
     assert query_words("%_") == []
