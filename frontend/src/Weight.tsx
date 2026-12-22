@@ -145,7 +145,7 @@ function WeightCardBody({
   return (
     <section className="card weight-card" aria-labelledby="weight-title">
       <div className="card-head">
-        <h2 id="weight-title">{t('weight.title')}</h2>
+        <h2 id="weight-title" className="overline">{t('weight.title')}</h2>
         <button type="button" className="link" onClick={onOpen}>
           {t('weight.openTrend')}
         </button>
@@ -290,7 +290,7 @@ export function WeightView({ token, unit, onBack }: { token: string; unit: Weigh
   const points = loaded.kind === 'ok' ? loaded.points : []
 
   return (
-    <div className="page">
+    <div className="page weight-page">
       <section className="card weight-view">
         <button type="button" className="link" onClick={onBack}>
           {t('weight.back')}

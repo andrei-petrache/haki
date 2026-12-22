@@ -51,6 +51,11 @@ h3 {
   color: var(--muted);
 }
 
+/* A number and its unit stay together */
+.nowrap {
+  white-space: nowrap;
+}
+
 /* ---------- Plates ---------- */
 
 .card,
@@ -366,7 +371,7 @@ button.tab[aria-current='page']:hover:not(:disabled) {
     align-items: center;
     gap: 0.25rem;
     padding: 0.8rem 0.25rem;
-    font-size: 1rem;
+    font-size: 0.9rem;
   }
 
   .tab-icon {
@@ -847,6 +852,38 @@ button.workout-card::after {
   .week-page > .card:first-child,
   .week-page > .card:last-child {
     grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Weight ---------- */
+
+/* The chart beside its weigh-ins; drawn larger there, so its text is not */
+@media (min-width: 64rem) {
+  .weight-page {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .weight-page > .card {
+    margin: 0;
+  }
+
+  .weight-page > .card:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .weight-page .weight-chart {
+    max-width: 38rem;
+  }
+
+  .weight-page .weight-chart .tick {
+    font-size: 8px;
+  }
+
+  .weight-page .weight-chart .trend {
+    stroke-width: 1.4;
   }
 }
 

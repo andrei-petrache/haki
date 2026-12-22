@@ -512,7 +512,7 @@ function EntryList({
                 const label = (
                   <>
                     {name}{' '}
-                    <span className="muted">{grams === null ? t('quick.label') : `${formatDecimal(grams)} g`}</span>
+                    <span className="muted nowrap">{grams === null ? t('quick.label') : `${formatDecimal(grams)} g`}</span>
                     {entry.estimated && (
                       <>
                         {' '}
