@@ -123,8 +123,9 @@ test('a meal the server refuses stays on screen, across loads and a reload, unti
   const before = await todayEntries()
   await context.setOffline(true)
   for (const [name, kcal] of [['Tea', '30'], ['Broken', '50']]) {
-    await page.getByRole('button', { name: 'Just kcal' }).click()
+    // The form stays open after an Add, for the next one
     const quick = page.getByRole('form', { name: 'Quick add' })
+    if (!(await quick.isVisible())) await page.getByRole('button', { name: 'Just kcal' }).click()
     await quick.getByLabel('What (optional)').fill(name)
     await quick.getByLabel('Calories (kcal)').fill(kcal)
     await quick.getByRole('button', { name: /^Add/ }).click()
