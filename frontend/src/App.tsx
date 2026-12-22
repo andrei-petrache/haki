@@ -39,6 +39,7 @@ import type { Locale, LocaleChoice, MessageKey } from './i18n/i18n'
 import ProgramsPage from './ProgramsPage'
 import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
+import { clearSummaryShown } from './summaryShown'
 import Onboarding from './Onboarding'
 import { RestBar } from './RestTimer'
 import { renewWhenDue } from './renewal'
@@ -701,6 +702,7 @@ function App({ resetToken }: { resetToken?: string | null }) {
             // Nothing of the account stays on this device
             dropOwner(localStorage, user.id)
             clearDrafts(localStorage, user.id)
+            clearSummaryShown(localStorage, user.id)
             handleLogout()
             setFarewell(true)
           }}
