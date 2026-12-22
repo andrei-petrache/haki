@@ -269,6 +269,18 @@ groups:
           summary: "Prometheus cannot scrape {{ $labels.job }}"
           description: "Target {{ $labels.instance }} of job {{ $labels.job }} has answered nothing for 5 minutes, so the alerts that read it cannot fire. Prometheus, Status, Targets."
 
+      # Alertmanager gave up on a message after 5 minutes of attempts, and
+      # starts again as long as something fires. Seen in Grafana, as it
+      # cannot be sent either; it arrives with the rest once sending works,
+      # and clears 15 minutes later
+      - alert: HakiAlertDeliveryFailing
+        expr: sum(increase(alertmanager_notifications_failed_total{integration="telegram"}[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: Alerts do not reach Telegram
+          description: "Alertmanager has tried for minutes and Telegram has not taken the alerts, so look at them here. The Secret alertmanager-telegram is missing, its token was revoked or mistyped, or the PC has no internet. kubectl -n monitoring logs deploy/alertmanager --tail=5 says which (k8s/README.md, Alerts on Telegram)."
+
       # A container above 90% of its memory limit for 15 minutes is the next
       # OOM kill; Grafana's first version (#113) went into an OOM loop that
       # only a person looking saw

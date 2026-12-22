@@ -539,6 +539,7 @@ What it scrapes, and nothing more (the rest is dropped at scrape time):
 - kube-state-metrics: the state of the pods and workloads, restarts included,
   and when prod's backup last succeeded, for `haki`, `haki-staging` and
   `monitoring` only.
+- Alertmanager: how many messages were sent, and how many failed.
 
 Limits (requests / limits): Prometheus 50m-500m CPU, 192-512 MiB, data in
 an emptyDir of at most 400 MiB kept for 2 days (a new pod starts empty, and
@@ -557,7 +558,7 @@ kubectl -n argocd get application monitoring \
   -o jsonpath='{.status.sync.status} {.status.health.status}{"\n"}'   # Synced Healthy
 ```
 
-Fifteen alert rules, in `k8s/monitoring/prometheus/alerts.yml`. Those that
+Sixteen alert rules, in `k8s/monitoring/prometheus/alerts.yml`. Those that
 name prod's users or prod's data are `critical`, the rest `warning`:
 
 | Alert | Fires when |
@@ -573,6 +574,7 @@ name prod's users or prod's data are `critical`, the rest `warning`:
 | `HakiMemoryNearLimit`, `HakiContainerOOMKilled` | a container above 90% of its limit for 15 minutes; a restart after an OOM kill |
 | `HakiClusterMemoryHigh` | the cluster itself uses more than 40% of WSL's memory (twice the usual), or waits for memory more than 2% of the time, for 5 minutes |
 | `HakiNodeDiskFilling` | the disk with every volume is above 120 GB or 85% for 15 minutes |
+| `HakiAlertDeliveryFailing` | Telegram has not taken a message for 5 minutes (no Secret, a revoked token, no internet): look in Grafana, since it cannot be sent either |
 | `HakiScrapeTargetDown`, `HakiStagingBackendMetricsMissing` | Prometheus cannot read a target, so the other alerts are blind |
 
 The 5 hours of `HakiProdBackupOld` leave a late backup the time to run; one
@@ -643,19 +645,30 @@ day for the rest, and once more when it is over.
 
 Until the Secret below exists, everything is healthy and nothing is sent:
 Alertmanager logs `could not read /etc/telegram/bot-token` when an alert
-fires. The Secret is made by hand, once, like the others:
+fires, and `HakiAlertDeliveryFailing` shows in Grafana. The Secret is made by hand, once, like the others:
 
 1. In Telegram, open a chat with `@BotFather` (the one with the blue check
    mark), send `/newbot` and follow it: any name, and a username that ends in
    `bot`. It answers with the bot's token.
 2. Open the new bot's chat and press Start (a bot cannot write first).
-3. In WSL. The token is typed, not shown, and goes in no file and not into the
-   shell's history:
+3. In WSL. The token is typed, not shown, and goes in no file, not into the
+   shell's history and not on a command line that `ps` shows. First the chat's
+   id:
 
 ```bash
 read -rsp 'Bot token: ' TOKEN; echo
-curl -s "https://api.telegram.org/bot$TOKEN/getUpdates" | grep -o '"chat":{"id":[0-9]*' | sort -u
+printf 'url = "https://api.telegram.org/bot%s/getUpdates"\n' "$TOKEN" | curl -sS -K - |
+  grep -oE '"chat":\{"id":[0-9]+|"description":"[^"]+"|"result":\[\]' | sort -u
+```
+
+   `"chat":{"id":` and a number is what you want. `Unauthorized` or `Not Found`:
+   the token is mistyped, start this step again. `"result":[]`: write anything
+   to the bot (step 2) and run the `printf` line again. Then, in the same
+   terminal, the Secret; the first line removes an earlier one:
+
+```bash
 read -rp 'Chat id, the number above: ' CHAT
+kubectl -n monitoring delete secret alertmanager-telegram --ignore-not-found
 kubectl -n monitoring create secret generic alertmanager-telegram \
   --from-file=bot-token=<(printf %s "$TOKEN") --from-file=chat-id=<(printf %s "$CHAT")
 unset TOKEN CHAT
@@ -673,7 +686,10 @@ kubectl -n monitoring logs deploy/alertmanager --tail=5     # an error here says
 ```
 
 A leaked token lets someone write as the bot and read what is sent to it, no
-more: `/revoke` at `@BotFather`, delete the Secret, make it again.
+more: `/revoke` at `@BotFather`, then step 3 again with the new token.
+
+To stop the messages: `kubectl -n monitoring delete secret alertmanager-telegram`.
+Alerts then show in Grafana only.
 
 Why Telegram (22 December 2026). All three are free:
 
