@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.schemas import (
     AccountSettingsIn,
     CalorieTargetIn,
     LoginRequest,
+    LogoutOthersIn,
     PasswordChangeIn,
     SignupRequest,
     TokenResponse,
@@ -66,11 +67,11 @@ ClaimsDep = Annotated[TokenClaims, Depends(get_token_claims)]
 def issued_for(claims: TokenClaims, user: User) -> bool:
     """Whether a valid token was issued for this very account, as it is now.
 
-    Not after a password change: the stamp moved. Nor when the login is older
-    than the account: a restored or new database hands user ids out again,
-    and a token signed before it would open the account that now has its id.
-    The margin is for the clocks of two pods, and for accounts whose time the
-    database's clock set.
+    Not after a password change or a logout of the other devices: the stamp
+    moved. Nor when the login is older than the account: a restored or new
+    database hands user ids out again, and a token signed before it would
+    open the account that now has its id. The margin is for the clocks of
+    two pods, and for accounts whose time the database's clock set.
     """
     created = as_utc(user.created_at).timestamp()
     return (
@@ -146,6 +147,44 @@ def renew(claims: ClaimsDep, current_user: CurrentUser) -> TokenResponse:
     other request, so outside the login rate limit in Nginx.
     """
     return TokenResponse(access_token=renew_access_token(claims))
+
+
+@router.post("/logout-others", response_model=TokenResponse)
+def logout_others(
+    data: LogoutOthersIn, current_user: CurrentUser, session: SessionDep
+) -> TokenResponse:
+    """End every other session of the account at once, keeping the password.
+    Returns a fresh token, the only one that works from now on, for the
+    device that asked.
+
+    The current password is asked, 403 if it is wrong: with a stolen token
+    alone, a thief could call this in a loop, take each new token and end
+    every session the owner opens before they can change the password.
+    """
+    if not verify_password(data.password, current_user.password_hash):
+        raise wrong_password()
+    now = datetime.now(UTC)
+    # Only if nothing moved the stamp since the token was checked. A password
+    # change that landed in between has ended this session: overwriting its
+    # stamp would let whoever knows the old password survive the change
+    moved = session.execute(
+        update(User)
+        .where(
+            User.id == current_user.id,
+            User.password_changed_at.is_not_distinct_from(
+                current_user.password_changed_at
+            ),
+        )
+        .values(password_changed_at=now)
+        .returning(User.id)
+        .execution_options(synchronize_session=False)
+    ).scalar()
+    session.commit()
+    if moved is None:
+        raise unauthorized(ErrorCode.INVALID_TOKEN)
+    # The password was just given: a new login, as after a password change
+    token = create_access_token(current_user.id, password_stamp(now))
+    return TokenResponse(access_token=token)
 
 
 @router.get("/me", response_model=UserResponse)

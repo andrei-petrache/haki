@@ -46,8 +46,9 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
-    # When the password was last changed; null if never. Every token carries
-    # it (app.security.password_stamp), so a change refuses older tokens.
+    # When the password was last changed or the other devices logged out
+    # (POST /auth/logout-others); null if never. Every token carries it
+    # (app.security.password_stamp), so either one refuses older tokens.
     password_changed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )

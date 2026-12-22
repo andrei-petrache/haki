@@ -100,7 +100,8 @@ def confirm_reset(data: PasswordResetConfirmIn, session: SessionDep) -> TokenRes
     token issued before is refused from now on. Returns a fresh token.
 
     400 for a token that is not a reset token (an access token never resets
-    a password), has expired, or was used up by a password change since.
+    a password), has expired, or was used up since by a password change or
+    by logging out the other devices.
     """
     claims = decode_reset_token(data.token)
     user = None if claims is None else session.get(User, claims.user_id)

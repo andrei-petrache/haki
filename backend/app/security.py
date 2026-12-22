@@ -61,8 +61,8 @@ def as_utc(moment: datetime) -> datetime:
 
 
 def password_stamp(changed_at: datetime | None) -> int | None:
-    """The moment of the last password change, in whole microseconds since
-    the epoch, or None if the password was never changed.
+    """The moment of the last password change, or of logging out the other
+    devices, in whole microseconds since the epoch; None if neither happened.
 
     A token carries it (claim "pwc") and must match the user's current one,
     so a password change refuses every token issued before it. Exact, unlike
