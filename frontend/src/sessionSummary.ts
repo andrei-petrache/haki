@@ -36,6 +36,9 @@ export type SessionTotals = {
 /** When the first and the last set were ticked done, ISO 8601. */
 export type SessionTimes = { first: string; last: string }
 
+/** What the editor knows of the time at Save: the tick times, and how many sets are ticked. */
+export type SessionTiming = { ticks: SessionTimes | null; ticked: number }
+
 /** Weight × reps, summed; rounded to the gram against float noise. */
 export function volumeKg(sets: WorkoutSet[]): number {
   const total = sets.reduce((sum, set) => sum + set.reps * set.weight_kg, 0)
@@ -124,12 +127,13 @@ export function groupSets(sets: WorkoutSet[]): SetGroup[] {
 
 /**
  * Whole minutes from the first set ticked done to the last, or null when
- * that is not known: fewer than two ticks a minute apart, or ticks on
- * another day than the one the workout is saved on (typed in afterwards,
- * or a draft left open overnight).
+ * that is not known: fewer than two sets ticked, ticks less than a minute
+ * apart, or ticks on another day than the one the workout is saved on
+ * (typed in afterwards, or a draft left open overnight).
  */
-export function sessionMinutes(times: SessionTimes | null, performedOn: string): number | null {
-  if (!times) return null
+export function sessionMinutes(timing: SessionTiming, performedOn: string): number | null {
+  const times = timing.ticks
+  if (!times || timing.ticked < 2) return null
   const first = new Date(times.first)
   const last = new Date(times.last)
   if (Number.isNaN(first.getTime()) || Number.isNaN(last.getTime())) return null
