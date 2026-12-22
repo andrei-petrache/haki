@@ -37,3 +37,33 @@ export function ownNamed(own: Exercise[], name: string): Exercise | undefined {
   const key = name.trim().toLowerCase()
   return own.find((exercise) => exercise.name.trim().toLowerCase() === key)
 }
+
+/**
+ * Catalog results sorted out against the user's own exercises: those they
+ * already have (copied from that catalog exercise, or by the same name)
+ * stand for their own, which the search by name alone may have missed: a
+ * copy named "Împins la piept cu bara", found in the catalog by "bench
+ * press". The rest, in the catalog's order.
+ */
+export function sortOutCatalog<T extends { id: number }>(
+  own: Exercise[],
+  items: T[],
+  nameOf: (item: T) => string,
+): { theirs: Exercise[]; others: T[] } {
+  const byCatalog = new Map<number, Exercise>()
+  const byName = new Map<string, Exercise>()
+  for (const exercise of own) {
+    const from = exercise.catalog_exercise_id
+    if (from != null && !byCatalog.has(from)) byCatalog.set(from, exercise)
+    const key = foldName(exercise.name.trim())
+    if (!byName.has(key)) byName.set(key, exercise)
+  }
+  const theirs: Exercise[] = []
+  const others: T[] = []
+  for (const item of items) {
+    const mine = byCatalog.get(item.id) ?? byName.get(foldName(nameOf(item).trim()))
+    if (!mine) others.push(item)
+    else if (!theirs.includes(mine)) theirs.push(mine)
+  }
+  return { theirs, others }
+}
