@@ -44,6 +44,8 @@ async function entriesToday(): Promise<{ food_name: string; meal_type: string; g
 }
 
 async function box(locator: Locator) {
+  // Today's cards are in the page before they show, all together once loaded
+  await expect(locator).toBeVisible()
   const found = await locator.boundingBox()
   expect(found).not.toBeNull()
   return found!
