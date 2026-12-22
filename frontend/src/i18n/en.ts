@@ -24,7 +24,6 @@ export const en = {
   'auth.logInTitle': 'Welcome back',
   'auth.email': 'Email',
   'auth.password': 'Password',
-  'auth.passwordHint': 'At least {n} characters.',
   'auth.wait': 'Please wait…',
   'auth.signUp': 'Sign up',
   'auth.logIn': 'Log in',

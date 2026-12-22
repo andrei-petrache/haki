@@ -54,3 +54,21 @@ test('Profile on a 320 px phone in Romanian: one column, nothing sideways', asyn
   await page.screenshot({ path: `${SHOTS}/98-profile-ro-320.png`, fullPage: true })
   await context.close()
 })
+
+test('the lifter stands beside the login form on a computer, not on a phone', async ({ browser }) => {
+  const visitor = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await visitor.goto('/')
+  await expect(visitor.locator('.login-figure path').first()).toBeAttached()
+  const form = await visitor.locator('.auth-screen .card.hero').boundingBox()
+  const figure = await visitor.locator('.login-figure').boundingBox()
+  expect(form!.x + form!.width).toBeLessThanOrEqual(figure!.x)
+
+  // At the width where it first shows, too
+  await visitor.setViewportSize({ width: 1024, height: 700 })
+  const narrow = await visitor.locator('.auth-screen .card.hero').boundingBox()
+  expect(narrow!.x + narrow!.width).toBeLessThanOrEqual(512)
+
+  await visitor.setViewportSize({ width: 390, height: 844 })
+  await expect(visitor.locator('.login-figure')).toHaveCount(0)
+  await visitor.close()
+})

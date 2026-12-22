@@ -412,6 +412,25 @@ a {
     --page-width: 72rem;
   }
 
+  /* The form on the left half, the lifter on the right */
+  .container.auth-screen:has(> .login-figure) {
+    margin-left: max(3rem, calc(50vw - 32rem));
+  }
+
+  .login-figure {
+    position: fixed;
+    inset: 0 0 0 50vw;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 48%, rgb(var(--crimson-rgb) / 34%), transparent 60%);
+    pointer-events: none;
+  }
+
+  .login-figure svg {
+    width: min(80%, 44rem);
+    height: 80vh;
+  }
+
   .profile {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

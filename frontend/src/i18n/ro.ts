@@ -24,7 +24,6 @@ export const ro: Dictionary = {
   'auth.logInTitle': 'Bine ai revenit',
   'auth.email': 'Email',
   'auth.password': 'Parolă',
-  'auth.passwordHint': 'Cel puțin {n} caractere.',
   'auth.wait': 'O clipă…',
   'auth.signUp': 'Creează contul',
   'auth.logIn': 'Intră',
