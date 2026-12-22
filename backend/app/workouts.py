@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.auth import CurrentUser, SessionDep
 from app.errors import ApiError, ErrorCode
+from app.locks import lock_account
 from app.models import Exercise, User, Workout, WorkoutExercise, WorkoutSet
 from app.schemas import (
     MAX_DB_ID,
@@ -59,7 +60,10 @@ def build_exercises(
 
     All exercises are loaded in one query; any that is missing or another
     user's makes the whole request a 404, as logging another user's food does.
+    They are checked under the account's lock, so none of them is deleted
+    before the commit.
     """
+    lock_account(session, user)
     ids = {item.exercise_id for item in data.exercises}
     query = select(Exercise).where(Exercise.id.in_(ids), Exercise.user_id == user.id)
     own = {exercise.id: exercise for exercise in session.scalars(query)}
@@ -166,6 +170,9 @@ def replace_workout(
     workout_id: IdPath, data: WorkoutIn, current_user: CurrentUser, session: SessionDep
 ) -> WorkoutResponse:
     """Replace everything in one of the current user's workouts."""
+    # Before the workout is loaded: two saves at once would both delete the
+    # rows they loaded and add their own, and the workout would hold both
+    lock_account(session, current_user)
     workout = get_own_workout(session, current_user, workout_id)
     workout.performed_on = data.performed_on
     workout.note = data.note
@@ -181,6 +188,7 @@ def delete_workout(
     workout_id: IdPath, current_user: CurrentUser, session: SessionDep
 ) -> Response:
     """Delete one of the current user's workouts, with its exercises and sets."""
+    lock_account(session, current_user)
     # Nothing in it needs loading: the database deletes it (ON DELETE CASCADE)
     workout = check_own(session.get(Workout, workout_id), current_user)
     session.delete(workout)
