@@ -11,7 +11,7 @@ scheduled yet.
 
 | Source | What | Rows | Licence | Status |
 | --- | --- | --- | --- | --- |
-| USDA SR Legacy | Generic foods, final release 2018 | 7,793 | CC0-1.0 | 138 imported |
+| USDA SR Legacy | Generic foods, final release 2018 | 7,793 | CC0-1.0 | 1,085 imported (138 at first) |
 | USDA Foundation Foods | Generic foods, analysed, updated twice a year | a few hundred | CC0-1.0 | proposed |
 | USDA FNDDS 2021-2023 | Prepared foods and dishes as eaten in the US survey | about 5,400 | CC0-1.0 | proposed |
 | USDA Branded Foods | US packaged products | about 450,000 | CC0-1.0 | not proposed: US products |

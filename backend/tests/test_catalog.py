@@ -109,7 +109,10 @@ def test_search_matches_every_word_in_any_order(
 ) -> None:
     found = search(client, auth_headers, "foods", q="PUI piept crud")
 
-    assert names(found, "name_ro") == ["Piept de pui fără piele, crud"]
+    assert names(found, "name_ro") == [
+        "Piept de pui fără piele, crud",
+        "Piept de pui cu piele, crud",
+    ]
 
 
 def test_search_with_diacritics_finds_the_same(
@@ -133,8 +136,8 @@ def test_matches_at_the_start_of_a_word_come_first(
     assert usda[:4] == [
         "Rice, brown, long-grain, cooked",
         "Rice, brown, long-grain, raw",
-        "Rice, white, long-grain, cooked",
-        "Rice, white, long-grain, raw",
+        "Rice, parboiled, cooked",
+        "Rice, parboiled, raw",
     ]
 
 
