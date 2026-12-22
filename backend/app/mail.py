@@ -79,10 +79,19 @@ def verification_message(to: str, link: str, language: str) -> EmailMessage:
     return message
 
 
+class MailServerUnreachable(Exception):
+    """No connection to the mail server, so the e-mail surely did not go out.
+    After any later error it may have, and must count towards a limit."""
+
+
 def send(message: EmailMessage) -> None:
     """Send through SMTP, with TLS unless the server is local."""
     host, port = settings.smtp_host, settings.smtp_port
-    with smtplib.SMTP(host, port, timeout=10) as smtp:
+    try:
+        connection = smtplib.SMTP(host, port, timeout=10)
+    except OSError as exc:  # smtplib's own errors are OSErrors too
+        raise MailServerUnreachable from exc
+    with connection as smtp:
         if host not in LOCAL_HOSTS:
             smtp.starttls(context=ssl.create_default_context())
         smtp.send_message(message)

@@ -170,6 +170,27 @@ def test_a_failed_mail_changes_no_answer_and_is_logged_without_the_address(
     assert "#token=" not in caplog.text
 
 
+@pytest.mark.parametrize(
+    ("error", "sends"), [(mail.MailServerUnreachable(), 4), (TimeoutError(), 3)]
+)
+def test_only_a_mail_that_surely_did_not_go_out_is_not_counted(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, error: Exception, sends: int
+) -> None:
+    register_and_login(client, EMAIL)
+    tried: list[str] = []
+
+    def fail(to: str, link: str) -> None:
+        tried.append(to)
+        raise error
+
+    monkeypatch.setattr(password_reset, "send_password_reset", fail)
+
+    for _ in range(4):
+        assert ask(client).status_code == 202
+
+    assert len(tried) == sends
+
+
 def test_everything_that_depends_on_the_account_comes_after_the_answer(
     client: TestClient, engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
