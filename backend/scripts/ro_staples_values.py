@@ -15,6 +15,10 @@ each is reached. Every value is an estimate, and the source says so
   are.
 - analogue: the nearest SR Legacy food, with the reason.
 
+Portions, where a weight supports one: USDA's portion of the same or of a
+like food (a cup of soup, a slice of salami), or the recipe's cooked weight
+divided by the pieces it makes. Estimates too, and marked so.
+
     python3 -I scripts/ro_staples_values.py FoodData_Central_sr_legacy_food_csv_2018-04
 
 writes scripts/ro_staples_usda.json (the SR Legacy rows used, so tests and
@@ -29,9 +33,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
+    from scripts.portions import names, read_usda_portions
     from scripts.ro_staples import RO_STAPLES
 except ModuleNotFoundError:  # run as a script from backend/
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from scripts.portions import names, read_usda_portions
     from scripts.ro_staples import RO_STAPLES
 
 BACKEND = Path(__file__).resolve().parent.parent
@@ -167,6 +173,19 @@ USDA = {
     "salami": "172938",
     "salt_pork": "168287",
     "tomatoes_green": "170456",
+    # only for their portions
+    "apple_pie": "175012",
+    "apple_butter": "168816",
+    "beans_baked": "173731",
+    "beans_with_franks": "175184",
+    "bologna_sliced": "173856",
+    "farina_cooked": "173917",
+    "grits_cooked": "171672",
+    "hummus": "172454",
+    "mushroom_soup": "172915",
+    "pretzel": "169064",
+    "rice_cooked": "169757",
+    "vegetable_soup": "174564",
 }
 
 OIL_UPTAKE = (
@@ -1078,6 +1097,97 @@ ANALOGUES: dict[str, tuple[str, str]] = {
     "branza-topita": ("process_cheese", "A processed cheese."),
 }
 
+# ref -> (label, USDA food, USDA's words for the portion, how many of the
+# label they hold), the usual portion first. Labels as in scripts/portions.py
+SOUP_CUP = (("cup", "vegetable_soup", "cup", 1),)
+SPREAD = (("tablespoon", "hummus", "tablespoon", 1),)
+PORTIONS: dict[str, tuple[tuple[str, str, str, float], ...]] = {
+    "ciorba-de-burta": SOUP_CUP,
+    "ciorba-de-perisoare": SOUP_CUP,
+    "ciorba-de-vacuta": SOUP_CUP,
+    "ciorba-de-pui": SOUP_CUP,
+    "ciorba-radauteana": SOUP_CUP,
+    "ciorba-de-fasole": SOUP_CUP,
+    "ciorba-de-fasole-cu-afumatura": SOUP_CUP,
+    "ciorba-de-legume": SOUP_CUP,
+    "ciorba-de-peste": SOUP_CUP,
+    "ciorba-de-miel": SOUP_CUP,
+    "ciorba-de-cartofi": SOUP_CUP,
+    "supa-de-pui-cu-taitei": (("cup", "chicken_noodle_soup", "serving 1 cup", 1),),
+    "supa-de-pui-cu-galuste": (("cup", "chicken_noodle_soup", "serving 1 cup", 1),),
+    "supa-crema-de-legume": (("cup", "mushroom_soup", "serving 1 cup", 1),),
+    "supa-crema-de-ciuperci": (("cup", "mushroom_soup", "serving 1 cup", 1),),
+    "pulpe-de-pui-la-cuptor": (
+        ("thigh", "chicken_leg_roasted", "thigh with skin", 1),
+        ("drumstick", "chicken_leg_roasted", "drumstick with skin", 1),
+    ),
+    "fasole-cu-carnati": (("cup", "beans_with_franks", "cup", 1),),
+    "iahnie-de-fasole": (("cup", "beans_baked", "cup", 1),),
+    "mamaliga": (("cup", "grits_cooked", "cup", 1),),
+    "piure-de-cartofi": (("cup", "mashed_potatoes", "cup", 1),),
+    "cartofi-prajiti": (
+        ("medium serving", "french_fries", "serving medium", 1),
+        ("small serving", "french_fries", "serving small", 1),
+        ("large serving", "french_fries", "serving large", 1),
+    ),
+    "orez-cu-legume": (("cup", "rice_cooked", "cup", 1),),
+    "salata-de-vinete": SPREAD,
+    "zacusca": SPREAD,
+    "fasole-batuta": SPREAD,
+    "salata-de-icre": (("tablespoon", "mayonnaise", "tbsp", 1),),
+    "salata-de-boeuf": (("cup", "potato_salad", "cup", 1),),
+    "salata-orientala": (("cup", "potato_salad", "cup", 1),),
+    "salata-de-cartofi": (("cup", "potato_salad", "cup", 1),),
+    "gogonele-murate": (
+        ("medium green tomato", "tomatoes_green", "medium", 1),
+        ("small green tomato", "tomatoes_green", "small", 1),
+    ),
+    "carnati-afumati": (
+        ("sausage", "smoked_sausage", 'link (4" long x 1-1/8" dia)', 1),
+    ),
+    "salam-de-sibiu": (("slice", "salami", 'slice (3-1/8" dia x 1/16" thick)', 1),),
+    "parizer": (("slice", "bologna_sliced", 'slice (4" dia x 1/8" thick)', 1),),
+    "crenvursti": (("frankfurter", "frankfurter", "serving (1 hot dog)", 1),),
+    "kaizer": (("slice", "bacon", "slice raw", 1),),
+    "sunca-presata": (("slice", "ham_sliced", "slice", 1),),
+    "pastrama-de-oaie": (("slice", "pastrami", "slice (1 oz)", 1),),
+    "caltabos": (("slice", "braunschweiger", 'slice (2-1/2" dia x 1/4" thick)', 1),),
+    "toba": (("slice", "headcheese", 'slice (1 oz) (4" x 4" x 3/32" thick)', 1),),
+    "pate-de-ficat": (("tablespoon", "pate", "tbsp", 1),),
+    "telemea-de-vaca": (("piece", "feta", "wedge (1.33 oz)", 1),),
+    "telemea-de-oaie": (("piece", "feta", "wedge (1.33 oz)", 1),),
+    "urda": (("cup", "ricotta", "cup", 1),),
+    # A cup holds 16 tablespoons
+    "branza-de-vaci": (
+        ("tablespoon", "cottage_creamed", "cup, small curd (not packed)", 16),
+        ("cup", "cottage_creamed", "cup, small curd (not packed)", 1),
+    ),
+    "branza-topita": (("slice", "process_cheese", "slice (3/4 oz)", 1),),
+    "covrigi": (
+        ("medium pretzel", "pretzel", "medium", 1),
+        ("small pretzel", "pretzel", "small", 1),
+    ),
+    "placinta-cu-mere": (("slice", "apple_pie", 'piece (1/8 of 9" dia)', 1),),
+    "gogosi": (
+        ("doughnut", "doughnuts_yeast", 'doughnut medium (approx 3-3/4" dia)', 1),
+    ),
+    "chec": (("slice", "pound_cake", "loaf 1/6 of the loaf", 1),),
+    "orez-cu-lapte": (("cup", "rice_pudding", "cup", 1),),
+    "gris-cu-lapte": (("cup", "farina_cooked", "cup", 1),),
+    "dulceata-de-visine": (("tablespoon", "jam", "tbsp", 1),),
+    "magiun-de-prune": (("tablespoon", "apple_butter", "tbsp", 1),),
+}
+
+# ref -> the label and how many of it the recipe makes, with why
+PIECES: dict[str, tuple[str, float, str]] = {
+    "oua-umplute": ("egg half", 24, "600 g of eggs, 50 g each, halved"),
+    "ardei-umpluti": (
+        "stuffed pepper",
+        800 / 119,
+        "800 g of peppers, 119 g each (USDA's medium), with their sauce",
+    ),
+}
+
 PER_100G = ("calories_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g")
 KEYS = ("kcal", "protein", "carbs", "fat")
 
@@ -1126,6 +1236,28 @@ def from_food(name: str, usda: dict[str, dict], prefix: str) -> tuple[dict, str]
     return values, f"{prefix}: {row['description']} [{USDA[name]}]."
 
 
+def portions_of(ref: str, usda: dict[str, dict]) -> list[dict]:
+    """An item's portions, as in the catalog files, each an estimate."""
+    portions = []
+    for label, food, words, holds in PORTIONS.get(ref, ()):
+        row = usda[USDA[food]]
+        grams = row["portions"][words] / holds
+        basis = f"USDA, {row['description']}: {words}"
+        if holds != 1:
+            basis += f" / {holds:g}"
+        portions.append((label, grams, basis))
+    if ref in PIECES:
+        label, pieces, why = PIECES[ref]
+        recipe = RECIPES[ref]
+        cooked = sum(grams for _, grams in recipe.ingredients) * recipe.yield_factor
+        basis = f"Recipe: {cooked:.0f} g / {pieces:.3g} pieces ({why})"
+        portions.append((label, cooked / pieces, basis))
+    return [
+        {**names(label), "grams": round(grams, 1), "estimated": True, "basis": basis}
+        for label, grams, basis in portions
+    ]
+
+
 def compute(usda: dict[str, dict]) -> list[dict]:
     """The catalog items, in the list's order, from the SR Legacy rows."""
     items = []
@@ -1144,6 +1276,7 @@ def compute(usda: dict[str, dict]) -> list[dict]:
                 "name": name,
                 "name_ro": name_ro,
                 **{field: round(value, 1) for field, value in values.items()},
+                "portions": portions_of(ref, usda),
                 "source_description": description,
             }
         )
@@ -1159,7 +1292,8 @@ def read_snapshot(path: Path = SNAPSHOT) -> dict[str, dict]:
 
 
 def snapshot_from_csv(directory: Path) -> dict[str, dict]:
-    """The SR Legacy rows this file uses: description and four nutrients."""
+    """The SR Legacy rows this file uses: description, four nutrients, and
+    the portions it uses."""
     wanted = set(USDA.values())
     rows: dict[str, dict] = {}
     with open(directory / "food.csv", newline="", encoding="utf-8") as f:
@@ -1175,6 +1309,11 @@ def snapshot_from_csv(directory: Path) -> dict[str, dict]:
     missing = wanted - set(rows)
     if missing:
         raise SystemExit(f"not in SR Legacy: {sorted(missing)}")
+    weights = read_usda_portions(directory)
+    for portions in PORTIONS.values():
+        for _, food, words, _ in portions:
+            used = rows[USDA[food]].setdefault("portions", {})
+            used[words] = weights[USDA[food]][words]
     return dict(sorted(rows.items()))
 
 

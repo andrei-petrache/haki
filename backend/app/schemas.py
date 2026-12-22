@@ -279,10 +279,41 @@ class FoodIn(BaseModel):
 # calories at 900.
 
 
+class PortionNames(BaseModel):
+    """What a portion is called, for one and for several.
+
+    Catalog portions have all four names; the client picks one by language
+    and number, and adds what grammar needs, e.g. "20 de ouă".
+    """
+
+    name: str
+    name_plural: str | None = None
+    name_ro: str | None = None
+    name_plural_ro: str | None = None
+
+
+class PortionResponse(PortionNames):
+    """A named amount of a food, e.g. 1 slice = 29 g."""
+
+    grams: float
+    # The weight is Haki's own estimate, not USDA's. On the portion, because
+    # a food copied from an estimate stops being one once it is edited, and
+    # its portions do not
+    estimated: bool = False
+
+
+class EntryPortion(PortionNames):
+    """How an entry's grams were counted, e.g. 2 x "egg"."""
+
+    count: float
+
+
 class LastLogged(BaseModel):
     """How the user last logged a food: enough to log it again in one tap."""
 
     grams: float
+    # Null when it was logged in grams
+    portion: EntryPortion | None = None
     meal_type: str
     eaten_on: date
 
@@ -313,6 +344,8 @@ class FoodResponse(BaseModel):
     # show with it, also once edited (app.foods.credit_for); null for others
     barcode: str | None = None
     source: SourceCredit | None = None
+    # The usual portion first; empty for a food without any
+    portions: list[PortionResponse] = []
 
 
 class RecentFoodResponse(FoodResponse):
@@ -344,6 +377,7 @@ class OwnFoodResult(BaseModel):
     # As on FoodResponse
     estimated: bool = False
     source: SourceCredit | None = None
+    portions: list[PortionResponse] = []
 
 
 class CatalogFoodResult(BaseModel):
@@ -363,6 +397,8 @@ class CatalogFoodResult(BaseModel):
     # The source's values are Haki's own estimates. Here too, so the tag never
     # depends on a second request
     estimated: bool = False
+    # The usual portion first; empty for a food without any
+    portions: list[PortionResponse] = []
 
 
 FoodSearchResult = Annotated[
@@ -415,6 +451,7 @@ class CatalogFoodResponse(BaseModel):
     protein_per_100g: float
     carbs_per_100g: float
     fat_per_100g: float
+    portions: list[PortionResponse] = []
     source: CatalogSourceResponse
 
 
@@ -637,7 +674,26 @@ class WorkoutStartIn(BaseModel):
 
 
 # Grams of a food in one entry, when it is logged and when it is edited
-EntryGrams = Annotated[float, Field(gt=0, le=5000)]
+MAX_ENTRY_GRAMS = 5000
+EntryGrams = Annotated[float, Field(gt=0, le=MAX_ENTRY_GRAMS)]
+PORTION_NAME_MAX = 50
+PortionName = Annotated[
+    PlainText,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=PORTION_NAME_MAX),
+]
+
+
+class EntryPortionIn(BaseModel):
+    """How the grams were counted: the number, and the portion's names as the
+    API gave them. Only shown back: the grams are sent too, and nutrition is
+    computed from them alone. So an entry queued offline is never refused
+    because its portion was changed or deleted meanwhile."""
+
+    count: float = Field(gt=0, le=1000)
+    name: PortionName
+    name_plural: PortionName | None = None
+    name_ro: PortionName | None = None
+    name_plural_ro: PortionName | None = None
 
 
 class MealEntryIn(BaseModel):
@@ -645,14 +701,17 @@ class MealEntryIn(BaseModel):
     eaten_on: date
     meal_type: MealType
     grams: EntryGrams
+    portion: EntryPortionIn | None = None
 
 
 class MealEntryUpdateIn(BaseModel):
     """A logged food's new amount and meal. Its food and day stay as they
-    are: other fields in the body are ignored."""
+    are: other fields in the body are ignored. Without a portion the entry
+    is in grams from now on, so "2 eggs" never stays next to other grams."""
 
     grams: EntryGrams
     meal_type: MealType
+    portion: EntryPortionIn | None = None
 
 
 QuickName = Annotated[
@@ -726,6 +785,9 @@ class MealEntryResponse(Nutrients):
     eaten_on: date
     meal_type: MealType
     grams: float | None
+    # How the grams were counted, e.g. 2 x "egg"; null when typed in grams,
+    # and for a quick entry
+    portion: EntryPortion | None = None
     quick: bool = False
     # As on a food: the catalog's names of the entry's food, null for a food
     # typed in by hand and for a quick entry

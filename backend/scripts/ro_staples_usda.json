@@ -67,7 +67,10 @@
     "kcal": 393.0,
     "protein": 13.66,
     "carbs": 0.0,
-    "fat": 37.13
+    "fat": 37.13,
+    "portions": {
+      "slice raw": 28.0
+    }
   },
   "168287": {
     "description": "Pork, cured, salt pork, raw",
@@ -95,7 +98,10 @@
     "kcal": 113.0,
     "protein": 1.86,
     "carbs": 16.81,
-    "fat": 4.22
+    "fat": 4.22,
+    "portions": {
+      "cup": 210.0
+    }
   },
   "168558": {
     "description": "Pickles, cucumber, dill or kosher dill",
@@ -116,7 +122,20 @@
     "kcal": 108.0,
     "protein": 3.23,
     "carbs": 18.39,
-    "fat": 2.15
+    "fat": 2.15,
+    "portions": {
+      "cup": 172.0
+    }
+  },
+  "168816": {
+    "description": "Fruit butters, apple",
+    "kcal": 173.0,
+    "protein": 0.39,
+    "carbs": 42.47,
+    "fat": 0.3,
+    "portions": {
+      "tbsp": 17.0
+    }
   },
   "168867": {
     "description": "Cornmeal, degermed, enriched, yellow",
@@ -138,6 +157,17 @@
     "protein": 10.33,
     "carbs": 76.31,
     "fat": 0.98
+  },
+  "169064": {
+    "description": "Pretzels, soft",
+    "kcal": 338.0,
+    "protein": 8.2,
+    "carbs": 69.39,
+    "fat": 3.1,
+    "portions": {
+      "medium": 115.0,
+      "small": 62.0
+    }
   },
   "169228": {
     "description": "Eggplant, raw",
@@ -165,7 +195,10 @@
     "kcal": 143.0,
     "protein": 2.68,
     "carbs": 11.17,
-    "fat": 8.2
+    "fat": 8.2,
+    "portions": {
+      "cup": 250.0
+    }
   },
   "169279": {
     "description": "Sauerkraut, canned, solids and liquids",
@@ -193,7 +226,10 @@
     "kcal": 278.0,
     "protein": 0.37,
     "carbs": 68.86,
-    "fat": 0.07
+    "fat": 0.07,
+    "portions": {
+      "tbsp": 20.0
+    }
   },
   "169655": {
     "description": "Sugars, granulated",
@@ -215,6 +251,16 @@
     "protein": 10.69,
     "carbs": 75.36,
     "fat": 1.99
+  },
+  "169757": {
+    "description": "Rice, white, long-grain, regular, unenriched, cooked without salt",
+    "kcal": 130.0,
+    "protein": 2.69,
+    "carbs": 28.17,
+    "fat": 0.28,
+    "portions": {
+      "cup": 158.0
+    }
   },
   "169949": {
     "description": "Plums, raw",
@@ -298,7 +344,10 @@
     "kcal": 147.0,
     "protein": 21.8,
     "carbs": 0.36,
-    "fat": 5.82
+    "fat": 5.82,
+    "portions": {
+      "slice (1 oz)": 28.0
+    }
   },
   "170393": {
     "description": "Carrots, raw",
@@ -340,7 +389,11 @@
     "kcal": 23.0,
     "protein": 1.2,
     "carbs": 5.1,
-    "fat": 0.2
+    "fat": 0.2,
+    "portions": {
+      "medium": 123.0,
+      "small": 91.0
+    }
   },
   "170457": {
     "description": "Tomatoes, red, ripe, raw, year round average",
@@ -375,21 +428,32 @@
     "kcal": 312.0,
     "protein": 3.43,
     "carbs": 41.44,
-    "fat": 14.73
+    "fat": 14.73,
+    "portions": {
+      "serving medium": 117.0,
+      "serving small": 71.0,
+      "serving large": 154.0
+    }
   },
   "170853": {
     "description": "Cheese, pasteurized process, American, fortified with vitamin D",
     "kcal": 366.0,
     "protein": 18.13,
     "carbs": 4.78,
-    "fat": 30.71
+    "fat": 30.71,
+    "portions": {
+      "slice (3/4 oz)": 21.0
+    }
   },
   "171009": {
     "description": "Salad dressing, mayonnaise, regular",
     "kcal": 680.0,
     "protein": 0.96,
     "carbs": 0.57,
-    "fat": 74.85
+    "fat": 74.85,
+    "portions": {
+      "tbsp": 13.8
+    }
   },
   "171025": {
     "description": "Oil, sunflower, linoleic, (approx. 65%)",
@@ -424,7 +488,10 @@
     "kcal": 138.0,
     "protein": 11.39,
     "carbs": 5.14,
-    "fat": 7.91
+    "fat": 7.91,
+    "portions": {
+      "cup": 246.0
+    }
   },
   "171249": {
     "description": "Cheese, romano",
@@ -480,14 +547,30 @@
     "kcal": 327.0,
     "protein": 14.5,
     "carbs": 3.1,
-    "fat": 28.5
+    "fat": 28.5,
+    "portions": {
+      "slice (2-1/2\" dia x 1/4\" thick)": 18.0
+    }
   },
   "171630": {
     "description": "Headcheese, pork",
     "kcal": 157.0,
     "protein": 13.83,
     "carbs": 0.0,
-    "fat": 10.9
+    "fat": 10.9,
+    "portions": {
+      "slice (1 oz) (4\" x 4\" x 3/32\" thick)": 28.0
+    }
+  },
+  "171672": {
+    "description": "Cereals, corn grits, yellow, regular and quick, enriched, cooked with water, without salt",
+    "kcal": 65.0,
+    "protein": 1.23,
+    "carbs": 13.86,
+    "fat": 0.39,
+    "portions": {
+      "cup": 233.0
+    }
   },
   "171688": {
     "description": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
@@ -515,7 +598,10 @@
     "kcal": 98.0,
     "protein": 11.12,
     "carbs": 3.38,
-    "fat": 4.3
+    "fat": 4.3,
+    "portions": {
+      "cup, small curd (not packed)": 225.0
+    }
   },
   "172223": {
     "description": "Cheese, fresh, queso fresco",
@@ -552,6 +638,16 @@
     "carbs": 0.17,
     "fat": 15.95
   },
+  "172454": {
+    "description": "Hummus, home prepared",
+    "kcal": 177.0,
+    "protein": 4.86,
+    "carbs": 20.12,
+    "fat": 8.59,
+    "portions": {
+      "tablespoon": 15.0
+    }
+  },
   "172531": {
     "description": "Lamb, variety meats and by-products, liver, raw",
     "kcal": 139.0,
@@ -564,14 +660,20 @@
     "kcal": 353.0,
     "protein": 5.0,
     "carbs": 53.64,
-    "fat": 13.96
+    "fat": 13.96,
+    "portions": {
+      "loaf 1/6 of the loaf": 61.0
+    }
   },
   "172758": {
     "description": "Doughnuts, yeast-leavened, glazed, enriched (includes honey buns)",
     "kcal": 421.0,
     "protein": 6.14,
     "carbs": 47.93,
-    "fat": 22.7
+    "fat": 22.7,
+    "portions": {
+      "doughnut medium (approx 3-3/4\" dia)": 64.0
+    }
   },
   "172791": {
     "description": "Phyllo dough",
@@ -585,21 +687,40 @@
     "kcal": 24.0,
     "protein": 1.16,
     "carbs": 2.97,
-    "fat": 0.76
+    "fat": 0.76,
+    "portions": {
+      "serving 1 cup": 248.0
+    }
+  },
+  "172915": {
+    "description": "Soup, cream of mushroom, canned, prepared with equal volume water",
+    "kcal": 39.0,
+    "protein": 0.66,
+    "carbs": 3.33,
+    "fat": 2.59,
+    "portions": {
+      "serving 1 cup": 248.0
+    }
   },
   "172930": {
     "description": "Pate, liver, not specified, canned",
     "kcal": 319.0,
     "protein": 14.2,
     "carbs": 1.5,
-    "fat": 28.0
+    "fat": 28.0,
+    "portions": {
+      "tbsp": 13.0
+    }
   },
   "172938": {
     "description": "Salami, dry or hard, pork",
     "kcal": 407.0,
     "protein": 22.58,
     "carbs": 1.6,
-    "fat": 33.72
+    "fat": 33.72,
+    "portions": {
+      "slice (3-1/8\" dia x 1/16\" thick)": 10.0
+    }
   },
   "172954": {
     "description": "Sausage, Polish, pork and beef, smoked",
@@ -613,7 +734,10 @@
     "kcal": 290.0,
     "protein": 10.26,
     "carbs": 4.17,
-    "fat": 25.76
+    "fat": 25.76,
+    "portions": {
+      "serving (1 hot dog)": 52.0
+    }
   },
   "173410": {
     "description": "Butter, salted",
@@ -627,7 +751,10 @@
     "kcal": 265.0,
     "protein": 14.21,
     "carbs": 3.88,
-    "fat": 21.49
+    "fat": 21.49,
+    "portions": {
+      "wedge (1.33 oz)": 38.0
+    }
   },
   "173424": {
     "description": "Egg, whole, cooked, hard-boiled",
@@ -641,7 +768,11 @@
     "kcal": 184.0,
     "protein": 24.03,
     "carbs": 0.0,
-    "fat": 8.99
+    "fat": 8.99,
+    "portions": {
+      "thigh with skin": 133.0,
+      "drumstick with skin": 91.0
+    }
   },
   "173627": {
     "description": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw",
@@ -657,12 +788,45 @@
     "carbs": 0.0,
     "fat": 0.0
   },
+  "173731": {
+    "description": "Beans, baked, home prepared",
+    "kcal": 155.0,
+    "protein": 5.54,
+    "carbs": 21.63,
+    "fat": 5.15,
+    "portions": {
+      "cup": 253.0
+    }
+  },
+  "173856": {
+    "description": "Bologna, pork",
+    "kcal": 247.0,
+    "protein": 15.3,
+    "carbs": 0.73,
+    "fat": 19.87,
+    "portions": {
+      "slice (4\" dia x 1/8\" thick)": 23.0
+    }
+  },
   "173864": {
     "description": "Ham, sliced, regular (approximately 11% fat)",
     "kcal": 164.0,
     "protein": 16.6,
     "carbs": 3.63,
-    "fat": 8.8
+    "fat": 8.8,
+    "portions": {
+      "slice": 28.0
+    }
+  },
+  "173917": {
+    "description": "Cereals, farina, enriched, cooked with water, with salt",
+    "kcal": 53.0,
+    "protein": 1.82,
+    "carbs": 10.92,
+    "fat": 0.34,
+    "portions": {
+      "cup": 233.0
+    }
   },
   "173954": {
     "description": "Cherries, sour, red, raw",
@@ -699,12 +863,25 @@
     "carbs": 0.0,
     "fat": 13.49
   },
+  "174564": {
+    "description": "Soup, vegetarian vegetable, canned, prepared with equal volume water",
+    "kcal": 28.0,
+    "protein": 0.86,
+    "carbs": 4.89,
+    "fat": 0.79,
+    "portions": {
+      "cup": 241.0
+    }
+  },
   "174584": {
     "description": "Sausage, smoked link sausage, pork",
     "kcal": 309.0,
     "protein": 11.98,
     "carbs": 0.94,
-    "fat": 28.23
+    "fat": 28.23,
+    "portions": {
+      "link (4\" long x 1-1/8\" dia)": 68.0
+    }
   },
   "174915": {
     "description": "Bread, pita, white, enriched",
@@ -734,6 +911,16 @@
     "carbs": 68.9,
     "fat": 18.8
   },
+  "175012": {
+    "description": "Pie, apple, prepared from recipe",
+    "kcal": 265.0,
+    "protein": 2.4,
+    "carbs": 37.1,
+    "fat": 12.5,
+    "portions": {
+      "piece (1/8 of 9\" dia)": 155.0
+    }
+  },
   "175043": {
     "description": "Leavening agents, yeast, baker's, active dry",
     "kcal": 325.0,
@@ -747,6 +934,16 @@
     "protein": 22.32,
     "carbs": 1.5,
     "fat": 6.42
+  },
+  "175184": {
+    "description": "Beans, baked, canned, with franks",
+    "kcal": 142.0,
+    "protein": 6.75,
+    "carbs": 15.39,
+    "fat": 6.57,
+    "portions": {
+      "cup": 259.0
+    }
   },
   "175202": {
     "description": "Beans, white, mature seeds, raw",

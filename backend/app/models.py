@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -24,6 +25,11 @@ MEAL_TYPES = ("breakfast", "lunch", "dinner", "snack")
 # A list of strings: JSONB in PostgreSQL, which a GIN index can search with
 # @> ("contains"); plain JSON elsewhere (the tests' SQLite)
 StringList = JSON().with_variant(JSONB(), "postgresql")
+# A list of objects, or one object; None is stored as SQL NULL, not JSON null
+JsonList = StringList
+JsonObject = JSON(none_as_null=True).with_variant(
+    JSONB(none_as_null=True), "postgresql"
+)
 
 
 class Base(DeclarativeBase):
@@ -406,6 +412,13 @@ class CatalogFood(Base):
     protein_per_100g: Mapped[float]
     carbs_per_100g: Mapped[float]
     fat_per_100g: Mapped[float]
+    # Named amounts, e.g. 1 slice = 29 g, the usual one first; the shape is
+    # app.schemas.PortionResponse. In the row, not a table of their own: they
+    # are only ever read and imported with their food. The server default
+    # fills existing rows and the previous version's import.
+    portions: Mapped[list[dict[str, Any]]] = mapped_column(
+        JsonList, default=list, server_default="[]"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -586,6 +599,11 @@ class MealEntry(Base):
     # queue whose answer got lost) returns this entry instead of a second
     # one; null when the client sent none (app/entries.py)
     client_key: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
+    # How the user counted the grams, e.g. 2 x "egg" (app.schemas.EntryPortion);
+    # null when they typed grams. A copy of the portion's names, not a
+    # reference, so changing or deleting a portion never changes an entry.
+    # `grams` stays the amount eaten: nothing is computed from this.
+    portion: Mapped[dict[str, Any] | None] = mapped_column(JsonObject, default=None)
 
     food: Mapped[Food] = relationship()
 

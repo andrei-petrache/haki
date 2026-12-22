@@ -13,7 +13,8 @@ Not run by CI or in the image: the JSON files are committed and reviewed.
 Foods: a Romanian name only where the USDA food is the same food. Values
 per 100 g: energy in kcal (nutrient 208), protein (203), carbohydrate by
 difference (205), total fat (204). Every value must pass a user food's
-bounds (app/schemas.py FoodIn), e.g. lard (171401) at 902 kcal.
+bounds (app/schemas.py FoodIn), e.g. lard (171401) at 902 kcal. Portions
+come from the same dataset (scripts/portions.py).
 
 Exercises: names and labels only; free-exercise-db's instructions and
 images are not imported (their origin is not stated), only image paths. The
@@ -24,6 +25,12 @@ import csv
 import json
 import sys
 from pathlib import Path
+
+try:
+    from scripts.portions import PORTIONS, portion, read_usda_portions
+except ModuleNotFoundError:  # run as a script from backend/
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from scripts.portions import PORTIONS, portion, read_usda_portions
 
 # USDA nutrient ids in nutrient.csv (not the old SR numbers)
 NUTRIENTS = {"1008": "kcal", "1003": "protein", "1005": "carbs", "1004": "fat"}
@@ -1642,10 +1649,12 @@ def exercise_item(e: dict, name: str, name_ro: str) -> dict:
 
 def main() -> None:
     usda = read_usda(Path(sys.argv[1]))
+    usda_portions = read_usda_portions(Path(sys.argv[1]))
     fedb = {e["id"]: e for e in json.loads(Path(sys.argv[2]).read_text())}
     out = Path(sys.argv[3])
 
     assert len({f[0] for f in FOODS}) == len(FOODS), "duplicate fdc id"
+    assert set(PORTIONS) <= {f[0] for f in FOODS}, "portions of no food"
     foods = []
     for ref, name, name_ro in FOODS:
         item = usda[ref]
@@ -1659,6 +1668,9 @@ def main() -> None:
                 "protein_per_100g": item["protein"],
                 "carbs_per_100g": item["carbs"],
                 "fat_per_100g": item["fat"],
+                "portions": [
+                    portion(spec, usda_portions[ref]) for spec in PORTIONS.get(ref, ())
+                ],
                 "source_description": item["description"],
             }
         )

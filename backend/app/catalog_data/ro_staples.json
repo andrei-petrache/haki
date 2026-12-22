@@ -19,6 +19,17 @@
       "protein_per_100g": 2.6,
       "carbs_per_100g": 2.0,
       "fat_per_100g": 2.1,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 500 g Beef, variety meats and by-products, tripe, raw [170599], 2000 g Beverages, water, tap, drinking [173647], 150 g Carrots, raw [170393], 100 g Parsnips, raw [170417], 80 g Celery, raw [169988], 100 g Onions, raw [170000], 200 g Cream, sour, cultured [171257], 60 g Egg, whole, raw, fresh [171287], 20 g Garlic, raw [169230], 30 g Vinegar, distilled [172237]. Cooked weight 0.92 x raw (2981 g of 3240 g)."
     },
     {
@@ -29,6 +40,17 @@
       "protein_per_100g": 2.3,
       "carbs_per_100g": 3.2,
       "fat_per_100g": 2.9,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 300 g Pork, fresh, ground, raw [167902], 40 g Rice, white, long-grain, regular, raw, enriched [168877], 50 g Egg, whole, raw, fresh [171287], 150 g Onions, raw [170000], 150 g Carrots, raw [170393], 80 g Parsnips, raw [170417], 100 g Peppers, sweet, red, raw [170108], 40 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 2200 g Beverages, water, tap, drinking [173647], 40 g Lemon juice, raw [167747], 15 g Parsley, fresh [170416], 15 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.92 x raw (2926 g of 3180 g)."
     },
     {
@@ -39,6 +61,17 @@
       "protein_per_100g": 2.8,
       "carbs_per_100g": 3.7,
       "fat_per_100g": 1.1,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 400 g Beef, chuck, clod roast, separable lean only, trimmed to 1/4\" fat, all grades, raw [174018], 2200 g Beverages, water, tap, drinking [173647], 150 g Carrots, raw [170393], 100 g Parsnips, raw [170417], 80 g Celery, raw [169988], 150 g Onions, raw [170000], 300 g Potatoes, flesh and skin, raw [170026], 100 g Peppers, sweet, red, raw [170108], 100 g Beans, snap, green, raw [169961], 40 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Lemon juice, raw [167747], 15 g Oil, sunflower, linoleic, (approx. 65%) [171025], 15 g Parsley, fresh [170416]. Cooked weight 0.92 x raw (3395 g of 3690 g)."
     },
     {
@@ -49,6 +82,17 @@
       "protein_per_100g": 3.2,
       "carbs_per_100g": 3.2,
       "fat_per_100g": 2.3,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 500 g Chicken, broilers or fryers, meat and skin, raw [171447], 2200 g Beverages, water, tap, drinking [173647], 150 g Carrots, raw [170393], 100 g Parsnips, raw [170417], 80 g Celery, raw [169988], 150 g Onions, raw [170000], 250 g Potatoes, flesh and skin, raw [170026], 100 g Peppers, sweet, red, raw [170108], 30 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Lemon juice, raw [167747], 15 g Parsley, fresh [170416]. Cooked weight 0.92 x raw (3326 g of 3615 g)."
     },
     {
@@ -59,6 +103,17 @@
       "protein_per_100g": 4.0,
       "carbs_per_100g": 2.0,
       "fat_per_100g": 4.4,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 600 g Chicken, broilers or fryers, meat and skin, raw [171447], 2200 g Beverages, water, tap, drinking [173647], 150 g Carrots, raw [170393], 100 g Parsnips, raw [170417], 60 g Celery, raw [169988], 120 g Onions, raw [170000], 250 g Cream, sour, cultured [171257], 60 g Egg, whole, raw, fresh [171287], 25 g Garlic, raw [169230], 30 g Vinegar, distilled [172237]. Cooked weight 0.92 x raw (3307 g of 3595 g)."
     },
     {
@@ -69,6 +124,17 @@
       "protein_per_100g": 2.7,
       "carbs_per_100g": 8.0,
       "fat_per_100g": 1.2,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 300 g Beans, white, mature seeds, raw [175202], 2300 g Beverages, water, tap, drinking [173647], 150 g Onions, raw [170000], 120 g Carrots, raw [170393], 60 g Parsnips, raw [170417], 80 g Peppers, sweet, red, raw [170108], 40 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 30 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Vinegar, distilled [172237], 10 g Dill weed, fresh [172233]. Cooked weight 0.92 x raw (2861 g of 3110 g)."
     },
     {
@@ -79,6 +145,17 @@
       "protein_per_100g": 3.8,
       "carbs_per_100g": 7.6,
       "fat_per_100g": 2.4,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 300 g Beans, white, mature seeds, raw [175202], 2300 g Beverages, water, tap, drinking [173647], 150 g Pork, cured, ham, boneless, extra lean and regular, unheated [168295], 100 g Pork, cured, bacon, unprepared [168277], 150 g Onions, raw [170000], 120 g Carrots, raw [170393], 60 g Parsnips, raw [170417], 80 g Peppers, sweet, red, raw [170108], 40 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 20 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Vinegar, distilled [172237], 10 g Dill weed, fresh [172233]. Cooked weight 0.92 x raw (3082 g of 3350 g)."
     },
     {
@@ -89,6 +166,17 @@
       "protein_per_100g": 0.8,
       "carbs_per_100g": 4.7,
       "fat_per_100g": 0.9,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 2000 g Beverages, water, tap, drinking [173647], 300 g Potatoes, flesh and skin, raw [170026], 150 g Carrots, raw [170393], 100 g Parsnips, raw [170417], 80 g Celery, raw [169988], 150 g Onions, raw [170000], 100 g Peppers, sweet, red, raw [170108], 150 g Beans, snap, green, raw [169961], 100 g Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program) [170016], 150 g Cauliflower, raw [169986], 150 g Tomatoes, red, ripe, raw, year round average [170457], 30 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 25 g Oil, sunflower, linoleic, (approx. 65%) [171025], 40 g Lemon juice, raw [167747], 15 g Parsley, fresh [170416]. Cooked weight 0.92 x raw (3257 g of 3540 g)."
     },
     {
@@ -99,6 +187,17 @@
       "protein_per_100g": 3.7,
       "carbs_per_100g": 2.9,
       "fat_per_100g": 1.1,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 600 g Fish, carp, raw [171952], 2000 g Beverages, water, tap, drinking [173647], 150 g Onions, raw [170000], 120 g Carrots, raw [170393], 80 g Parsnips, raw [170417], 100 g Peppers, sweet, red, raw [170108], 200 g Tomatoes, red, ripe, raw, year round average [170457], 200 g Potatoes, flesh and skin, raw [170026], 40 g Lemon juice, raw [167747], 15 g Parsley, fresh [170416]. Cooked weight 0.92 x raw (3225 g of 3505 g)."
     },
     {
@@ -109,6 +208,17 @@
       "protein_per_100g": 3.5,
       "carbs_per_100g": 2.8,
       "fat_per_100g": 3.5,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 500 g Lamb, leg, shank half, separable lean and fat, trimmed to 1/4\" fat, choice, raw [174315], 2200 g Beverages, water, tap, drinking [173647], 150 g Onions, spring or scallions (includes tops and bulb), raw [170005], 80 g Onions, raw [170000], 120 g Carrots, raw [170393], 60 g Parsnips, raw [170417], 80 g Peppers, sweet, red, raw [170108], 40 g Rice, white, long-grain, regular, raw, enriched [168877], 200 g Cream, sour, cultured [171257], 60 g Egg, whole, raw, fresh [171287], 40 g Lemon juice, raw [167747], 20 g Dill weed, fresh [172233]. Cooked weight 0.92 x raw (3266 g of 3550 g)."
     },
     {
@@ -119,6 +229,17 @@
       "protein_per_100g": 0.7,
       "carbs_per_100g": 5.1,
       "fat_per_100g": 2.1,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 241.0,
+          "estimated": true,
+          "basis": "USDA, Soup, vegetarian vegetable, canned, prepared with equal volume water: cup"
+        }
+      ],
       "source_description": "Recipe: 600 g Potatoes, flesh and skin, raw [170026], 2000 g Beverages, water, tap, drinking [173647], 150 g Onions, raw [170000], 120 g Carrots, raw [170393], 80 g Peppers, sweet, red, raw [170108], 30 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 30 g Oil, sunflower, linoleic, (approx. 65%) [171025], 150 g Cream, sour, cultured [171257], 30 g Lemon juice, raw [167747], 15 g Parsley, fresh [170416]. Cooked weight 0.92 x raw (2949 g of 3205 g)."
     },
     {
@@ -129,6 +250,17 @@
       "protein_per_100g": 1.2,
       "carbs_per_100g": 3.0,
       "fat_per_100g": 0.8,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 248.0,
+          "estimated": true,
+          "basis": "USDA, Soup, chicken noodle, canned, prepared with equal volume water: serving 1 cup"
+        }
+      ],
       "source_description": "USDA dish: Soup, chicken noodle, canned, prepared with equal volume water [172909]."
     },
     {
@@ -139,6 +271,17 @@
       "protein_per_100g": 3.9,
       "carbs_per_100g": 4.1,
       "fat_per_100g": 3.4,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 248.0,
+          "estimated": true,
+          "basis": "USDA, Soup, chicken noodle, canned, prepared with equal volume water: serving 1 cup"
+        }
+      ],
       "source_description": "Recipe: 500 g Chicken, broilers or fryers, meat and skin, raw [171447], 2300 g Beverages, water, tap, drinking [173647], 150 g Carrots, raw [170393], 100 g Parsnips, raw [170417], 80 g Celery, raw [169988], 100 g Onions, raw [170000], 120 g Semolina, enriched [169715], 100 g Egg, whole, raw, fresh [171287], 20 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.92 x raw (3192 g of 3470 g)."
     },
     {
@@ -149,6 +292,17 @@
       "protein_per_100g": 0.8,
       "carbs_per_100g": 5.0,
       "fat_per_100g": 2.1,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 248.0,
+          "estimated": true,
+          "basis": "USDA, Soup, cream of mushroom, canned, prepared with equal volume water: serving 1 cup"
+        }
+      ],
       "source_description": "Recipe: 300 g Potatoes, flesh and skin, raw [170026], 300 g Carrots, raw [170393], 300 g Squash, summer, zucchini, includes skin, raw [169291], 150 g Onions, raw [170000], 100 g Celery, raw [169988], 30 g Butter, salted [173410], 100 g Cream, sour, cultured [171257], 1200 g Beverages, water, tap, drinking [173647]. Cooked weight 0.9 x raw (2232 g of 2480 g)."
     },
     {
@@ -159,6 +313,17 @@
       "protein_per_100g": 1.6,
       "carbs_per_100g": 4.8,
       "fat_per_100g": 3.7,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 248.0,
+          "estimated": true,
+          "basis": "USDA, Soup, cream of mushroom, canned, prepared with equal volume water: serving 1 cup"
+        }
+      ],
       "source_description": "Recipe: 600 g Mushrooms, white, raw [169251], 150 g Onions, raw [170000], 200 g Potatoes, flesh and skin, raw [170026], 40 g Butter, salted [173410], 200 g Cream, sour, cultured [171257], 20 g Wheat flour, white, all-purpose, enriched, bleached [168894], 1000 g Beverages, water, tap, drinking [173647], 10 g Garlic, raw [169230]. Cooked weight 0.9 x raw (1998 g of 2220 g)."
     },
     {
@@ -169,6 +334,7 @@
       "protein_per_100g": 7.8,
       "carbs_per_100g": 8.5,
       "fat_per_100g": 11.4,
+      "portions": [],
       "source_description": "Recipe: 500 g Pork, fresh, ground, raw [167902], 100 g Rice, white, long-grain, regular, raw, enriched [168877], 150 g Onions, raw [170000], 400 g Sauerkraut, canned, solids and liquids [169279], 50 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 100 g Pork, cured, bacon, unprepared [168277], 20 g Oil, sunflower, linoleic, (approx. 65%) [171025], 600 g Beverages, water, tap, drinking [173647], 3 g Spices, paprika [171329], 10 g Dill weed, fresh [172233]. Cooked weight 0.75 x raw (1450 g of 1933 g)."
     },
     {
@@ -179,6 +345,7 @@
       "protein_per_100g": 8.8,
       "carbs_per_100g": 11.3,
       "fat_per_100g": 10.6,
+      "portions": [],
       "source_description": "Recipe: 300 g Pork, fresh, ground, raw [167902], 200 g Beef, ground, 80% lean meat / 20% fat, raw [174036], 100 g Rice, white, long-grain, regular, raw, enriched [168877], 150 g Onions, raw [170000], 200 g Grape leaves, raw [168575], 40 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 20 g Oil, sunflower, linoleic, (approx. 65%) [171025], 600 g Beverages, water, tap, drinking [173647], 15 g Dill weed, fresh [172233]. Cooked weight 0.75 x raw (1219 g of 1625 g)."
     },
     {
@@ -189,6 +356,7 @@
       "protein_per_100g": 19.5,
       "carbs_per_100g": 1.8,
       "fat_per_100g": 22.8,
+      "portions": [],
       "source_description": "Recipe: 600 g Beef, ground, 80% lean meat / 20% fat, raw [174036], 200 g Pork, fresh, ground, raw [167902], 30 g Garlic, raw [169230], 120 g Beverages, water, tap, drinking [173647], 5 g Spices, paprika [171329]. Cooked weight 0.75 x raw (716 g of 955 g). Grilled: a quarter of the raw weight lost, water and dripping fat."
     },
     {
@@ -199,6 +367,7 @@
       "protein_per_100g": 12.5,
       "carbs_per_100g": 13.5,
       "fat_per_100g": 23.7,
+      "portions": [],
       "source_description": "Recipe: 500 g Pork, fresh, ground, raw [167902], 200 g Potatoes, flesh and skin, raw [170026], 100 g Onions, raw [170000], 100 g Egg, whole, raw, fresh [171287], 80 g Bread, white, commercially prepared (includes soft bread crumbs) [174924], 50 g Wheat flour, white, all-purpose, enriched, bleached [168894], 15 g Parsley, fresh [170416], 10 g Dill weed, fresh [172233], 100 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.8 x raw (924 g of 1155 g). Fried: the oil it absorbs is our assumption, about 10% of the coated raw weight (USDA's retention factors give no oil uptake). Each 5 points of oil uptake more or less move it by about 50 kcal/100 g."
     },
     {
@@ -209,6 +378,7 @@
       "protein_per_100g": 13.3,
       "carbs_per_100g": 15.2,
       "fat_per_100g": 24.3,
+      "portions": [],
       "source_description": "Recipe: 300 g Pork, fresh, ground, raw [167902], 200 g Beef, ground, 80% lean meat / 20% fat, raw [174036], 150 g Potatoes, flesh and skin, raw [170026], 100 g Onions, raw [170000], 100 g Egg, whole, raw, fresh [171287], 80 g Bread, white, commercially prepared (includes soft bread crumbs) [174924], 80 g Bread, crumbs, dry, grated, plain [174928], 10 g Garlic, raw [169230], 15 g Parsley, fresh [170416], 100 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.8 x raw (908 g of 1135 g). Fried: the oil it absorbs is our assumption, about 10% of the coated raw weight (USDA's retention factors give no oil uptake). Each 5 points of oil uptake more or less move it by about 50 kcal/100 g."
     },
     {
@@ -219,6 +389,7 @@
       "protein_per_100g": 20.6,
       "carbs_per_100g": 16.1,
       "fat_per_100g": 14.8,
+      "portions": [],
       "source_description": "Recipe: 600 g Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw [171077], 100 g Egg, whole, raw, fresh [171287], 60 g Wheat flour, white, all-purpose, enriched, bleached [168894], 120 g Bread, crumbs, dry, grated, plain [174928], 90 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.85 x raw (824 g of 970 g). Fried: the oil it absorbs is our assumption, about 10% of the coated raw weight (USDA's retention factors give no oil uptake). Each 5 points of oil uptake more or less move it by about 47 kcal/100 g."
     },
     {
@@ -229,6 +400,7 @@
       "protein_per_100g": 19.3,
       "carbs_per_100g": 16.1,
       "fat_per_100g": 19.5,
+      "portions": [],
       "source_description": "Recipe: 600 g Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, raw [168238], 100 g Egg, whole, raw, fresh [171287], 60 g Wheat flour, white, all-purpose, enriched, bleached [168894], 120 g Bread, crumbs, dry, grated, plain [174928], 90 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.85 x raw (824 g of 970 g). Fried: the oil it absorbs is our assumption, about 10% of the coated raw weight (USDA's retention factors give no oil uptake). Each 5 points of oil uptake more or less move it by about 47 kcal/100 g."
     },
     {
@@ -239,6 +411,7 @@
       "protein_per_100g": 13.9,
       "carbs_per_100g": 2.4,
       "fat_per_100g": 21.2,
+      "portions": [],
       "source_description": "Recipe: 600 g Pork, fresh, shoulder, whole, separable lean and fat, raw [167843], 250 g Sausage, smoked link sausage, pork [174584], 100 g Onions, raw [170000], 20 g Garlic, raw [169230], 30 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 30 g Lard [171401], 200 g Beverages, water, tap, drinking [173647]. Cooked weight 0.8 x raw (984 g of 1230 g)."
     },
     {
@@ -249,6 +422,7 @@
       "protein_per_100g": 9.2,
       "carbs_per_100g": 4.6,
       "fat_per_100g": 11.8,
+      "portions": [],
       "source_description": "Recipe: 700 g Pork, fresh, shoulder, whole, separable lean and fat, raw [167843], 400 g Onions, raw [170000], 150 g Peppers, sweet, red, raw [170108], 60 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 15 g Garlic, raw [169230], 400 g Beverages, water, tap, drinking [173647], 5 g Spices, paprika [171329]. Cooked weight 0.8 x raw (1416 g of 1770 g)."
     },
     {
@@ -259,6 +433,7 @@
       "protein_per_100g": 13.6,
       "carbs_per_100g": 4.2,
       "fat_per_100g": 15.8,
+      "portions": [],
       "source_description": "Recipe: 1000 g Chicken, broilers or fryers, leg, meat and skin, raw [172378], 80 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Garlic, raw [169230], 30 g Wheat flour, white, all-purpose, enriched, bleached [168894], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 400 g Beverages, water, tap, drinking [173647]. Cooked weight 0.8 x raw (1272 g of 1590 g)."
     },
     {
@@ -269,6 +444,7 @@
       "protein_per_100g": 10.7,
       "carbs_per_100g": 4.5,
       "fat_per_100g": 14.5,
+      "portions": [],
       "source_description": "Recipe: 1000 g Chicken, broilers or fryers, leg, meat and skin, raw [172378], 300 g Onions, raw [170000], 200 g Peppers, sweet, red, raw [170108], 200 g Cream, sour, cultured [171257], 20 g Wheat flour, white, all-purpose, enriched, bleached [168894], 15 g Spices, paprika [171329], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 300 g Beverages, water, tap, drinking [173647]. Cooked weight 0.8 x raw (1660 g of 2075 g)."
     },
     {
@@ -279,6 +455,7 @@
       "protein_per_100g": 12.5,
       "carbs_per_100g": 5.5,
       "fat_per_100g": 7.1,
+      "portions": [],
       "source_description": "Recipe: 500 g Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw [171077], 300 g Chicken, broilers or fryers, dark meat, thigh, meat only, raw [173627], 50 g Butter, salted [173410], 60 g Wheat flour, white, all-purpose, enriched, bleached [168894], 500 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 150 g Cream, sour, cultured [171257], 100 g Onions, raw [170000], 200 g Beverages, water, tap, drinking [173647], 10 g Dill weed, fresh [172233]. Cooked weight 0.85 x raw (1590 g of 1870 g)."
     },
     {
@@ -289,6 +466,7 @@
       "protein_per_100g": 3.9,
       "carbs_per_100g": 8.3,
       "fat_per_100g": 6.9,
+      "portions": [],
       "source_description": "Recipe: 800 g Mushrooms, white, raw [169251], 50 g Butter, salted [173410], 50 g Wheat flour, white, all-purpose, enriched, bleached [168894], 400 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 150 g Cream, sour, cultured [171257], 100 g Onions, raw [170000], 10 g Garlic, raw [169230], 10 g Dill weed, fresh [172233]. Cooked weight 0.8 x raw (1256 g of 1570 g)."
     },
     {
@@ -299,6 +477,7 @@
       "protein_per_100g": 22.7,
       "carbs_per_100g": 0.6,
       "fat_per_100g": 21.7,
+      "portions": [],
       "source_description": "Recipe: 1000 g Pork, fresh, shoulder, whole, separable lean and fat, cooked, roasted [167844], 10 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Garlic, raw [169230]. Cooked weight 1 x raw (1030 g of 1030 g). USDA's roasted shoulder: its cooking loss is USDA's."
     },
     {
@@ -309,6 +488,7 @@
       "protein_per_100g": 25.1,
       "carbs_per_100g": 0.3,
       "fat_per_100g": 17.3,
+      "portions": [],
       "source_description": "Recipe: 1000 g Pork, fresh, shoulder, blade, boston (steaks), separable lean and fat, cooked, broiled [167851], 10 g Oil, sunflower, linoleic, (approx. 65%) [171025], 10 g Garlic, raw [169230]. Cooked weight 1 x raw (1020 g of 1020 g). USDA's broiled shoulder blade steaks, the cut ceafă is."
     },
     {
@@ -319,6 +499,26 @@
       "protein_per_100g": 23.5,
       "carbs_per_100g": 0.6,
       "fat_per_100g": 10.3,
+      "portions": [
+        {
+          "name": "thigh",
+          "name_plural": "thighs",
+          "name_ro": "pulpă superioară",
+          "name_plural_ro": "pulpe superioare",
+          "grams": 133.0,
+          "estimated": true,
+          "basis": "USDA, Chicken, broilers or fryers, leg, meat and skin, cooked, roasted: thigh with skin"
+        },
+        {
+          "name": "drumstick",
+          "name_plural": "drumsticks",
+          "name_ro": "ciocănel",
+          "name_plural_ro": "ciocănele",
+          "grams": 91.0,
+          "estimated": true,
+          "basis": "USDA, Chicken, broilers or fryers, leg, meat and skin, cooked, roasted: drumstick with skin"
+        }
+      ],
       "source_description": "Recipe: 1000 g Chicken, broilers or fryers, leg, meat and skin, cooked, roasted [173617], 15 g Oil, sunflower, linoleic, (approx. 65%) [171025], 10 g Garlic, raw [169230], 5 g Spices, paprika [171329]. Cooked weight 1 x raw (1030 g of 1030 g). USDA's roasted chicken leg, meat and skin."
     },
     {
@@ -329,6 +529,7 @@
       "protein_per_100g": 13.4,
       "carbs_per_100g": 5.7,
       "fat_per_100g": 8.7,
+      "portions": [],
       "source_description": "Recipe: 600 g Chicken, liver, all classes, raw [171060], 400 g Onions, raw [170000], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459]. Cooked weight 0.75 x raw (795 g of 1060 g)."
     },
     {
@@ -339,6 +540,17 @@
       "protein_per_100g": 7.5,
       "carbs_per_100g": 14.5,
       "fat_per_100g": 8.0,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 259.0,
+          "estimated": true,
+          "basis": "USDA, Beans, baked, canned, with franks: cup"
+        }
+      ],
       "source_description": "Recipe: 400 g Beans, white, mature seeds, raw [175202], 1300 g Beverages, water, tap, drinking [173647], 400 g Sausage, smoked link sausage, pork [174584], 250 g Onions, raw [170000], 60 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 15 g Garlic, raw [169230], 5 g Spices, paprika [171329]. Cooked weight 0.8 x raw (1976 g of 2470 g)."
     },
     {
@@ -349,6 +561,17 @@
       "protein_per_100g": 6.0,
       "carbs_per_100g": 17.4,
       "fat_per_100g": 3.8,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 253.0,
+          "estimated": true,
+          "basis": "USDA, Beans, baked, home prepared: cup"
+        }
+      ],
       "source_description": "Recipe: 400 g Beans, white, mature seeds, raw [175202], 1200 g Beverages, water, tap, drinking [173647], 300 g Onions, raw [170000], 100 g Carrots, raw [170393], 60 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 60 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Garlic, raw [169230], 5 g Spices, paprika [171329]. Cooked weight 0.8 x raw (1716 g of 2145 g)."
     },
     {
@@ -359,6 +582,7 @@
       "protein_per_100g": 1.8,
       "carbs_per_100g": 8.9,
       "fat_per_100g": 5.4,
+      "portions": [],
       "source_description": "Recipe: 1200 g Cabbage, raw [169975], 200 g Onions, raw [170000], 60 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 60 g Oil, sunflower, linoleic, (approx. 65%) [171025], 5 g Spices, paprika [171329], 10 g Dill weed, fresh [172233]. Cooked weight 0.75 x raw (1151 g of 1535 g)."
     },
     {
@@ -369,6 +593,7 @@
       "protein_per_100g": 6.9,
       "carbs_per_100g": 5.9,
       "fat_per_100g": 8.8,
+      "portions": [],
       "source_description": "Recipe: 1000 g Cabbage, raw [169975], 500 g Pork, fresh, shoulder, whole, separable lean and fat, raw [167843], 200 g Onions, raw [170000], 60 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 200 g Beverages, water, tap, drinking [173647]. Cooked weight 0.75 x raw (1500 g of 2000 g)."
     },
     {
@@ -379,6 +604,7 @@
       "protein_per_100g": 7.8,
       "carbs_per_100g": 13.2,
       "fat_per_100g": 9.9,
+      "portions": [],
       "source_description": "Recipe: 1000 g Potatoes, flesh and skin, raw [170026], 300 g Pork, fresh, ground, raw [167902], 200 g Beef, ground, 80% lean meat / 20% fat, raw [174036], 200 g Onions, raw [170000], 150 g Egg, whole, raw, fresh [171287], 300 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 30 g Wheat flour, white, all-purpose, enriched, bleached [168894], 50 g Oil, sunflower, linoleic, (approx. 65%) [171025], 40 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459]. Cooked weight 0.8 x raw (1816 g of 2270 g)."
     },
     {
@@ -389,6 +615,7 @@
       "protein_per_100g": 6.7,
       "carbs_per_100g": 6.7,
       "fat_per_100g": 12.2,
+      "portions": [],
       "source_description": "Recipe: 1000 g Eggplant, raw [169228], 300 g Pork, fresh, ground, raw [167902], 200 g Beef, ground, 80% lean meat / 20% fat, raw [174036], 200 g Onions, raw [170000], 300 g Tomatoes, red, ripe, raw, year round average [170457], 100 g Egg, whole, raw, fresh [171287], 200 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 30 g Wheat flour, white, all-purpose, enriched, bleached [168894], 100 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.75 x raw (1822 g of 2430 g)."
     },
     {
@@ -399,6 +626,17 @@
       "protein_per_100g": 5.0,
       "carbs_per_100g": 8.6,
       "fat_per_100g": 6.0,
+      "portions": [
+        {
+          "name": "stuffed pepper",
+          "name_plural": "stuffed peppers",
+          "name_ro": "ardei umplut",
+          "name_plural_ro": "ardei umpluți",
+          "grams": 266.6,
+          "estimated": true,
+          "basis": "Recipe: 1792 g / 6.72 pieces (800 g of peppers, 119 g each (USDA's medium), with their sauce)"
+        }
+      ],
       "source_description": "Recipe: 800 g Peppers, sweet, green, raw [170427], 400 g Pork, fresh, ground, raw [167902], 100 g Rice, white, long-grain, regular, raw, enriched [168877], 150 g Onions, raw [170000], 300 g Tomatoes, red, ripe, raw, year round average [170457], 60 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 20 g Oil, sunflower, linoleic, (approx. 65%) [171025], 400 g Beverages, water, tap, drinking [173647], 10 g Dill weed, fresh [172233]. Cooked weight 0.8 x raw (1792 g of 2240 g)."
     },
     {
@@ -409,6 +647,7 @@
       "protein_per_100g": 8.1,
       "carbs_per_100g": 8.3,
       "fat_per_100g": 7.8,
+      "portions": [],
       "source_description": "Recipe: 800 g Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program) [170016], 600 g Chicken, broilers or fryers, leg, meat and skin, raw [172378], 200 g Onions, raw [170000], 100 g Carrots, raw [170393], 50 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 15 g Dill weed, fresh [172233], 300 g Beverages, water, tap, drinking [173647]. Cooked weight 0.85 x raw (1789 g of 2105 g)."
     },
     {
@@ -419,6 +658,7 @@
       "protein_per_100g": 1.8,
       "carbs_per_100g": 14.1,
       "fat_per_100g": 3.5,
+      "portions": [],
       "source_description": "Recipe: 1200 g Potatoes, flesh and skin, raw [170026], 250 g Onions, raw [170000], 150 g Peppers, sweet, red, raw [170108], 60 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 60 g Oil, sunflower, linoleic, (approx. 65%) [171025], 5 g Spices, paprika [171329], 400 g Beverages, water, tap, drinking [173647], 15 g Parsley, fresh [170416]. Cooked weight 0.85 x raw (1819 g of 2140 g)."
     },
     {
@@ -429,6 +669,7 @@
       "protein_per_100g": 1.6,
       "carbs_per_100g": 9.0,
       "fat_per_100g": 5.1,
+      "portions": [],
       "source_description": "Recipe: 300 g Eggplant, raw [169228], 300 g Squash, summer, zucchini, includes skin, raw [169291], 300 g Peppers, sweet, red, raw [170108], 300 g Potatoes, flesh and skin, raw [170026], 200 g Carrots, raw [170393], 250 g Onions, raw [170000], 200 g Beans, snap, green, raw [169961], 400 g Tomatoes, red, ripe, raw, year round average [170457], 200 g Cauliflower, raw [169986], 100 g Oil, sunflower, linoleic, (approx. 65%) [171025], 40 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459]. Cooked weight 0.8 x raw (2072 g of 2590 g)."
     },
     {
@@ -439,6 +680,7 @@
       "protein_per_100g": 7.1,
       "carbs_per_100g": 15.5,
       "fat_per_100g": 3.7,
+      "portions": [],
       "source_description": "Recipe: 500 g Chicken, broilers or fryers, dark meat, thigh, meat only, raw [173627], 300 g Rice, white, long-grain, regular, raw, enriched [168877], 750 g Beverages, water, tap, drinking [173647], 150 g Onions, raw [170000], 100 g Carrots, raw [170393], 80 g Peppers, sweet, red, raw [170108], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.9 x raw (1728 g of 1920 g)."
     },
     {
@@ -449,6 +691,7 @@
       "protein_per_100g": 13.8,
       "carbs_per_100g": 7.3,
       "fat_per_100g": 8.0,
+      "portions": [],
       "source_description": "Recipe: 400 g Lamb, variety meats and by-products, liver, raw [172531], 200 g Lamb, leg, shank half, separable lean and fat, trimmed to 1/4\" fat, choice, raw [174315], 300 g Onions, spring or scallions (includes tops and bulb), raw [170005], 50 g Dill weed, fresh [172233], 30 g Parsley, fresh [170416], 250 g Egg, whole, raw, fresh [171287], 100 g Bread, white, commercially prepared (includes soft bread crumbs) [174924], 100 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 20 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.85 x raw (1232 g of 1450 g). Lamb liver and meat stand in for the mixed offal."
     },
     {
@@ -459,6 +702,7 @@
       "protein_per_100g": 12.2,
       "carbs_per_100g": 4.5,
       "fat_per_100g": 11.2,
+      "portions": [],
       "source_description": "Recipe: 800 g Lamb, leg, shank half, separable lean and fat, trimmed to 1/4\" fat, choice, raw [174315], 400 g Onions, spring or scallions (includes tops and bulb), raw [170005], 60 g Garlic, raw [169230], 50 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 300 g Beverages, water, tap, drinking [173647], 20 g Dill weed, fresh [172233]. Cooked weight 0.8 x raw (1336 g of 1670 g)."
     },
     {
@@ -469,6 +713,7 @@
       "protein_per_100g": 12.7,
       "carbs_per_100g": 1.8,
       "fat_per_100g": 5.3,
+      "portions": [],
       "source_description": "Recipe: 800 g Fish, carp, cooked, dry heat [174185], 300 g Beverages, water, tap, drinking [173647], 40 g Garlic, raw [169230], 200 g Tomatoes, red, ripe, raw, year round average [170457], 100 g Peppers, sweet, red, raw [170108], 20 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Vinegar, distilled [172237]. Cooked weight 1 x raw (1480 g of 1480 g). USDA's carp cooked by dry heat, with the brine it is served in."
     },
     {
@@ -479,6 +724,7 @@
       "protein_per_100g": 19.4,
       "carbs_per_100g": 7.9,
       "fat_per_100g": 17.5,
+      "portions": [],
       "source_description": "Recipe: 800 g Fish, carp, raw [171952], 80 g Wheat flour, white, all-purpose, enriched, bleached [168894], 90 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.8 x raw (776 g of 970 g). Fried: the oil it absorbs is our assumption, about 10% of the coated raw weight (USDA's retention factors give no oil uptake). Each 5 points of oil uptake more or less move it by about 50 kcal/100 g."
     },
     {
@@ -489,6 +735,7 @@
       "protein_per_100g": 10.3,
       "carbs_per_100g": 20.5,
       "fat_per_100g": 9.2,
+      "portions": [],
       "source_description": "Recipe: 300 g Chicken, broilers or fryers, dark meat, thigh, meat only, raw [173627], 200 g Bread, pita, white, enriched [174915], 100 g Cabbage, raw [169975], 80 g Tomatoes, red, ripe, raw, year round average [170457], 60 g Pickles, cucumber, dill or kosher dill [168558], 100 g Fast foods, potato, french fried in vegetable oil [170698], 40 g Salad dressing, mayonnaise, regular [171009], 10 g Garlic, raw [169230], 15 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.9 x raw (814 g of 905 g). USDA's fast-food french fries, as they come in the wrap."
     },
     {
@@ -499,6 +746,17 @@
       "protein_per_100g": 1.5,
       "carbs_per_100g": 17.3,
       "fat_per_100g": 0.4,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 233.0,
+          "estimated": true,
+          "basis": "USDA, Cereals, corn grits, yellow, regular and quick, enriched, cooked with water, without salt: cup"
+        }
+      ],
       "source_description": "Recipe: 250 g Cornmeal, degermed, enriched, yellow [168867], 1000 g Beverages, water, tap, drinking [173647]. Cooked weight 0.92 x raw (1150 g of 1250 g)."
     },
     {
@@ -509,6 +767,7 @@
       "protein_per_100g": 3.3,
       "carbs_per_100g": 13.7,
       "fat_per_100g": 7.0,
+      "portions": [],
       "source_description": "Recipe: 250 g Cornmeal, degermed, enriched, yellow [168867], 1000 g Beverages, water, tap, drinking [173647], 200 g Cheese, feta [173420], 200 g Cream, sour, cultured [171257], 30 g Butter, salted [173410]. Cooked weight 0.94 x raw (1579 g of 1680 g). Feta stands in for telemea (see the telemea analogue)."
     },
     {
@@ -519,6 +778,7 @@
       "protein_per_100g": 4.5,
       "carbs_per_100g": 15.4,
       "fat_per_100g": 6.9,
+      "portions": [],
       "source_description": "Recipe: 200 g Cornmeal, degermed, enriched, yellow [168867], 800 g Beverages, water, tap, drinking [173647], 200 g Cheese, feta [173420], 30 g Butter, salted [173410], 50 g Egg, whole, raw, fresh [171287]. Cooked weight 0.85 x raw (1088 g of 1280 g)."
     },
     {
@@ -529,6 +789,17 @@
       "protein_per_100g": 1.9,
       "carbs_per_100g": 16.8,
       "fat_per_100g": 4.2,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 210.0,
+          "estimated": true,
+          "basis": "USDA, Potatoes, mashed, home-prepared, whole milk and butter added: cup"
+        }
+      ],
       "source_description": "USDA dish: Potatoes, mashed, home-prepared, whole milk and butter added [168555]."
     },
     {
@@ -539,6 +810,35 @@
       "protein_per_100g": 3.4,
       "carbs_per_100g": 41.4,
       "fat_per_100g": 14.7,
+      "portions": [
+        {
+          "name": "medium serving",
+          "name_plural": "medium servings",
+          "name_ro": "porție medie",
+          "name_plural_ro": "porții medii",
+          "grams": 117.0,
+          "estimated": true,
+          "basis": "USDA, Fast foods, potato, french fried in vegetable oil: serving medium"
+        },
+        {
+          "name": "small serving",
+          "name_plural": "small servings",
+          "name_ro": "porție mică",
+          "name_plural_ro": "porții mici",
+          "grams": 71.0,
+          "estimated": true,
+          "basis": "USDA, Fast foods, potato, french fried in vegetable oil: serving small"
+        },
+        {
+          "name": "large serving",
+          "name_plural": "large servings",
+          "name_ro": "porție mare",
+          "name_plural_ro": "porții mari",
+          "grams": 154.0,
+          "estimated": true,
+          "basis": "USDA, Fast foods, potato, french fried in vegetable oil: serving large"
+        }
+      ],
       "source_description": "USDA dish: Fast foods, potato, french fried in vegetable oil [170698]."
     },
     {
@@ -549,6 +849,7 @@
       "protein_per_100g": 3.7,
       "carbs_per_100g": 19.3,
       "fat_per_100g": 10.0,
+      "portions": [],
       "source_description": "Recipe: 1000 g Potatoes, flesh and skin, raw [170026], 150 g Onions, raw [170000], 100 g Pork, cured, bacon, unprepared [168277], 60 g Oil, sunflower, linoleic, (approx. 65%) [171025], 3 g Spices, paprika [171329]. Cooked weight 0.75 x raw (985 g of 1313 g)."
     },
     {
@@ -559,6 +860,17 @@
       "protein_per_100g": 2.3,
       "carbs_per_100g": 20.2,
       "fat_per_100g": 3.1,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 158.0,
+          "estimated": true,
+          "basis": "USDA, Rice, white, long-grain, regular, unenriched, cooked without salt: cup"
+        }
+      ],
       "source_description": "Recipe: 300 g Rice, white, long-grain, regular, raw, enriched [168877], 700 g Beverages, water, tap, drinking [173647], 100 g Carrots, raw [170393], 150 g Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program) [170016], 100 g Peppers, sweet, red, raw [170108], 100 g Onions, raw [170000], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.95 x raw (1416 g of 1490 g)."
     },
     {
@@ -569,6 +881,7 @@
       "protein_per_100g": 2.8,
       "carbs_per_100g": 14.4,
       "fat_per_100g": 13.3,
+      "portions": [],
       "source_description": "Recipe: 100 g Garlic, raw [169230], 100 g Beverages, water, tap, drinking [173647], 30 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 1 x raw (230 g of 230 g)."
     },
     {
@@ -579,6 +892,17 @@
       "protein_per_100g": 1.4,
       "carbs_per_100g": 8.8,
       "fat_per_100g": 16.3,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 15.0,
+          "estimated": true,
+          "basis": "USDA, Hummus, home prepared: tablespoon"
+        }
+      ],
       "source_description": "Recipe: 1000 g Eggplant, raw [169228], 120 g Oil, sunflower, linoleic, (approx. 65%) [171025], 80 g Onions, raw [170000]. Cooked weight 0.625 x raw (750 g of 1200 g). Baked and drained, the aubergine loses about 45% of its weight."
     },
     {
@@ -589,6 +913,17 @@
       "protein_per_100g": 1.8,
       "carbs_per_100g": 10.8,
       "fat_per_100g": 15.8,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 15.0,
+          "estimated": true,
+          "basis": "USDA, Hummus, home prepared: tablespoon"
+        }
+      ],
       "source_description": "Recipe: 1000 g Eggplant, raw [169228], 1000 g Peppers, sweet, red, raw [170108], 300 g Onions, raw [170000], 150 g Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program) [170459], 250 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.6 x raw (1620 g of 2700 g)."
     },
     {
@@ -599,6 +934,17 @@
       "protein_per_100g": 6.1,
       "carbs_per_100g": 3.9,
       "fat_per_100g": 60.1,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 13.8,
+          "estimated": true,
+          "basis": "USDA, Salad dressing, mayonnaise, regular: tbsp"
+        }
+      ],
       "source_description": "Recipe: 150 g Fish, roe, mixed species, raw [175132], 350 g Oil, sunflower, linoleic, (approx. 65%) [171025], 50 g Onions, raw [170000], 20 g Lemon juice, raw [167747], 30 g Bread, white, commercially prepared (includes soft bread crumbs) [174924]. Cooked weight 1 x raw (600 g of 600 g)."
     },
     {
@@ -609,6 +955,17 @@
       "protein_per_100g": 7.9,
       "carbs_per_100g": 21.9,
       "fat_per_100g": 9.7,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 15.0,
+          "estimated": true,
+          "basis": "USDA, Hummus, home prepared: tablespoon"
+        }
+      ],
       "source_description": "Recipe: 750 g Beans, white, mature seeds, cooked, boiled, without salt [175203], 20 g Garlic, raw [169230], 90 g Oil, sunflower, linoleic, (approx. 65%) [171025], 150 g Onions, raw [170000], 3 g Spices, paprika [171329]. Cooked weight 0.95 x raw (962 g of 1013 g). USDA's boiled white beans."
     },
     {
@@ -619,6 +976,17 @@
       "protein_per_100g": 6.3,
       "carbs_per_100g": 8.4,
       "fat_per_100g": 13.0,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 250.0,
+          "estimated": true,
+          "basis": "USDA, Potato salad, home-prepared: cup"
+        }
+      ],
       "source_description": "Recipe: 300 g Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw [171077], 400 g Potatoes, flesh and skin, raw [170026], 200 g Carrots, raw [170393], 100 g Parsnips, raw [170417], 100 g Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program) [170016], 150 g Pickles, cucumber, dill or kosher dill [168558], 100 g Peppers, sweet, red, raw [170108], 250 g Salad dressing, mayonnaise, regular [171009], 15 g Mustard, prepared, yellow [172234], 100 g Egg, whole, raw, fresh [171287]. Cooked weight 0.93 x raw (1595 g of 1715 g)."
     },
     {
@@ -629,6 +997,17 @@
       "protein_per_100g": 3.3,
       "carbs_per_100g": 14.5,
       "fat_per_100g": 5.9,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 250.0,
+          "estimated": true,
+          "basis": "USDA, Potato salad, home-prepared: cup"
+        }
+      ],
       "source_description": "Recipe: 800 g Potatoes, boiled, cooked without skin, flesh, without salt [170440], 200 g Egg, whole, cooked, hard-boiled [173424], 150 g Onions, raw [170000], 50 g Oil, sunflower, linoleic, (approx. 65%) [171025], 10 g Vinegar, distilled [172237], 15 g Parsley, fresh [170416]. Cooked weight 1 x raw (1225 g of 1225 g). USDA's boiled potatoes and hard-boiled eggs."
     },
     {
@@ -639,6 +1018,17 @@
       "protein_per_100g": 2.7,
       "carbs_per_100g": 11.2,
       "fat_per_100g": 8.2,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 250.0,
+          "estimated": true,
+          "basis": "USDA, Potato salad, home-prepared: cup"
+        }
+      ],
       "source_description": "USDA dish: Potato salad, home-prepared [169269]."
     },
     {
@@ -649,6 +1039,7 @@
       "protein_per_100g": 1.2,
       "carbs_per_100g": 5.3,
       "fat_per_100g": 5.5,
+      "portions": [],
       "source_description": "Recipe: 500 g Cabbage, raw [169975], 30 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Vinegar, distilled [172237], 10 g Dill weed, fresh [172233]. Cooked weight 1 x raw (560 g of 560 g)."
     },
     {
@@ -659,6 +1050,7 @@
       "protein_per_100g": 0.8,
       "carbs_per_100g": 4.0,
       "fat_per_100g": 3.3,
+      "portions": [],
       "source_description": "Recipe: 400 g Tomatoes, red, ripe, raw, year round average [170457], 300 g Cucumber, with peel, raw [168409], 50 g Onions, raw [170000], 25 g Oil, sunflower, linoleic, (approx. 65%) [171025], 10 g Vinegar, distilled [172237]. Cooked weight 1 x raw (785 g of 785 g)."
     },
     {
@@ -669,6 +1061,7 @@
       "protein_per_100g": 1.2,
       "carbs_per_100g": 7.3,
       "fat_per_100g": 5.8,
+      "portions": [],
       "source_description": "Recipe: 1000 g Peppers, sweet, red, raw [170108], 50 g Oil, sunflower, linoleic, (approx. 65%) [171025], 50 g Vinegar, distilled [172237], 20 g Garlic, raw [169230], 100 g Beverages, water, tap, drinking [173647]. Cooked weight 0.75 x raw (915 g of 1220 g). Roasted and peeled, the peppers lose about 30% of their weight."
     },
     {
@@ -679,6 +1072,17 @@
       "protein_per_100g": 10.8,
       "carbs_per_100g": 1.1,
       "fat_per_100g": 19.6,
+      "portions": [
+        {
+          "name": "egg half",
+          "name_plural": "egg halves",
+          "name_ro": "jumătate de ou",
+          "name_plural_ro": "jumătăți de ou",
+          "grams": 29.8,
+          "estimated": true,
+          "basis": "Recipe: 715 g / 24 pieces (600 g of eggs, 50 g each, halved)"
+        }
+      ],
       "source_description": "Recipe: 600 g Egg, whole, cooked, hard-boiled [173424], 80 g Salad dressing, mayonnaise, regular [171009], 10 g Mustard, prepared, yellow [172234], 20 g Butter, salted [173410], 5 g Parsley, fresh [170416]. Cooked weight 1 x raw (715 g of 715 g)."
     },
     {
@@ -689,6 +1093,7 @@
       "protein_per_100g": 12.5,
       "carbs_per_100g": 1.7,
       "fat_per_100g": 7.1,
+      "portions": [],
       "source_description": "Recipe: 1000 g Pork, fresh, variety meats and by-products, feet, raw [167859], 300 g Pork, fresh, variety meats and by-products, ears, frozen, raw [167857], 2500 g Beverages, water, tap, drinking [173647], 60 g Garlic, raw [169230], 100 g Carrots, raw [170393], 100 g Onions, raw [170000]. Cooked weight 0.6 x raw (2436 g of 4060 g). Boiled down to the set aspic; the vegetables stay in the count."
     },
     {
@@ -699,6 +1104,7 @@
       "protein_per_100g": 0.5,
       "carbs_per_100g": 2.4,
       "fat_per_100g": 0.3,
+      "portions": [],
       "source_description": "Analogue: Pickles, cucumber, dill or kosher dill [168558]. Mostly cucumbers in brine and vinegar, as dill pickles are."
     },
     {
@@ -709,6 +1115,26 @@
       "protein_per_100g": 1.2,
       "carbs_per_100g": 5.1,
       "fat_per_100g": 0.2,
+      "portions": [
+        {
+          "name": "medium green tomato",
+          "name_plural": "medium green tomatoes",
+          "name_ro": "gogonea medie",
+          "name_plural_ro": "gogonele medii",
+          "grams": 123.0,
+          "estimated": true,
+          "basis": "USDA, Tomatoes, green, raw: medium"
+        },
+        {
+          "name": "small green tomato",
+          "name_plural": "small green tomatoes",
+          "name_ro": "gogonea mică",
+          "name_plural_ro": "gogonele mici",
+          "grams": 91.0,
+          "estimated": true,
+          "basis": "USDA, Tomatoes, green, raw: small"
+        }
+      ],
       "source_description": "Analogue: Tomatoes, green, raw [170456]. Green tomatoes; brining changes little but the salt."
     },
     {
@@ -719,6 +1145,17 @@
       "protein_per_100g": 12.0,
       "carbs_per_100g": 0.9,
       "fat_per_100g": 28.2,
+      "portions": [
+        {
+          "name": "sausage",
+          "name_plural": "sausages",
+          "name_ro": "cârnat",
+          "name_plural_ro": "cârnați",
+          "grams": 68.0,
+          "estimated": true,
+          "basis": "USDA, Sausage, smoked link sausage, pork: link (4\" long x 1-1/8\" dia)"
+        }
+      ],
       "source_description": "Analogue: Sausage, smoked link sausage, pork [174584]. A smoked pork sausage."
     },
     {
@@ -729,6 +1166,7 @@
       "protein_per_100g": 12.1,
       "carbs_per_100g": 2.0,
       "fat_per_100g": 26.6,
+      "portions": [],
       "source_description": "Analogue: Sausage, Polish, pork and beef, smoked [172954]. A smoked, spiced sausage; Pleșcoi's mutton and beef are not in USDA."
     },
     {
@@ -739,6 +1177,17 @@
       "protein_per_100g": 22.6,
       "carbs_per_100g": 1.6,
       "fat_per_100g": 33.7,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 10.0,
+          "estimated": true,
+          "basis": "USDA, Salami, dry or hard, pork: slice (3-1/8\" dia x 1/16\" thick)"
+        }
+      ],
       "source_description": "Analogue: Salami, dry or hard, pork [172938]. A dry-cured pork salami."
     },
     {
@@ -749,6 +1198,17 @@
       "protein_per_100g": 15.2,
       "carbs_per_100g": 5.5,
       "fat_per_100g": 24.6,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 23.0,
+          "estimated": true,
+          "basis": "USDA, Bologna, pork: slice (4\" dia x 1/8\" thick)"
+        }
+      ],
       "source_description": "Analogue: Bologna, beef and pork [172013]. A fine emulsified cooked sausage, as bologna is."
     },
     {
@@ -759,6 +1219,17 @@
       "protein_per_100g": 10.3,
       "carbs_per_100g": 4.2,
       "fat_per_100g": 25.8,
+      "portions": [
+        {
+          "name": "frankfurter",
+          "name_plural": "frankfurters",
+          "name_ro": "crenvurșt",
+          "name_plural_ro": "crenvurști",
+          "grams": 52.0,
+          "estimated": true,
+          "basis": "USDA, Frankfurter, meat: serving (1 hot dog)"
+        }
+      ],
       "source_description": "Analogue: Frankfurter, meat [172968]. Frankfurters."
     },
     {
@@ -769,6 +1240,17 @@
       "protein_per_100g": 13.7,
       "carbs_per_100g": 0.0,
       "fat_per_100g": 37.1,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 28.0,
+          "estimated": true,
+          "basis": "USDA, Pork, cured, bacon, unprepared: slice raw"
+        }
+      ],
       "source_description": "Analogue: Pork, cured, bacon, unprepared [168277]. Smoked cured pork belly, as bacon is."
     },
     {
@@ -779,6 +1261,17 @@
       "protein_per_100g": 16.6,
       "carbs_per_100g": 3.6,
       "fat_per_100g": 8.8,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 28.0,
+          "estimated": true,
+          "basis": "USDA, Ham, sliced, regular (approximately 11% fat): slice"
+        }
+      ],
       "source_description": "Analogue: Ham, sliced, regular (approximately 11% fat) [173864]. Pressed sliced ham, about 11% fat."
     },
     {
@@ -789,6 +1282,17 @@
       "protein_per_100g": 21.8,
       "carbs_per_100g": 0.4,
       "fat_per_100g": 5.8,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 28.0,
+          "estimated": true,
+          "basis": "USDA, Beef, cured, pastrami: slice (1 oz)"
+        }
+      ],
       "source_description": "Analogue: Beef, cured, pastrami [170204]. Cured, spiced, smoked meat; USDA has no mutton pastrami, which is fattier."
     },
     {
@@ -799,6 +1303,7 @@
       "protein_per_100g": 5.0,
       "carbs_per_100g": 0.0,
       "fat_per_100g": 80.5,
+      "portions": [],
       "source_description": "Analogue: Pork, cured, salt pork, raw [168287]. Cured pork fatback."
     },
     {
@@ -809,6 +1314,17 @@
       "protein_per_100g": 14.5,
       "carbs_per_100g": 3.1,
       "fat_per_100g": 28.5,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 18.0,
+          "estimated": true,
+          "basis": "USDA, Braunschweiger (a liver sausage), pork: slice (2-1/2\" dia x 1/4\" thick)"
+        }
+      ],
       "source_description": "Analogue: Braunschweiger (a liver sausage), pork [171621]. A pork liver sausage."
     },
     {
@@ -819,6 +1335,17 @@
       "protein_per_100g": 13.8,
       "carbs_per_100g": 0.0,
       "fat_per_100g": 10.9,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 28.0,
+          "estimated": true,
+          "basis": "USDA, Headcheese, pork: slice (1 oz) (4\" x 4\" x 3/32\" thick)"
+        }
+      ],
       "source_description": "Analogue: Headcheese, pork [171630]. Pork head cheese."
     },
     {
@@ -829,6 +1356,17 @@
       "protein_per_100g": 14.2,
       "carbs_per_100g": 1.5,
       "fat_per_100g": 28.0,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 13.0,
+          "estimated": true,
+          "basis": "USDA, Pate, liver, not specified, canned: tbsp"
+        }
+      ],
       "source_description": "Analogue: Pate, liver, not specified, canned [172930]. A liver pâté."
     },
     {
@@ -839,6 +1377,17 @@
       "protein_per_100g": 14.2,
       "carbs_per_100g": 3.9,
       "fat_per_100g": 21.5,
+      "portions": [
+        {
+          "name": "piece",
+          "name_plural": "pieces",
+          "name_ro": "bucată",
+          "name_plural_ro": "bucăți",
+          "grams": 38.0,
+          "estimated": true,
+          "basis": "USDA, Cheese, feta: wedge (1.33 oz)"
+        }
+      ],
       "source_description": "Analogue: Cheese, feta [173420]. A brined white cheese like feta, 21% fat; makers range widely."
     },
     {
@@ -849,6 +1398,17 @@
       "protein_per_100g": 14.2,
       "carbs_per_100g": 3.9,
       "fat_per_100g": 21.5,
+      "portions": [
+        {
+          "name": "piece",
+          "name_plural": "pieces",
+          "name_ro": "bucată",
+          "name_plural_ro": "bucăți",
+          "grams": 38.0,
+          "estimated": true,
+          "basis": "USDA, Cheese, feta: wedge (1.33 oz)"
+        }
+      ],
       "source_description": "Analogue: Cheese, feta [173420]. A brined white sheep's cheese like feta, 21% fat; makers range widely."
     },
     {
@@ -859,6 +1419,7 @@
       "protein_per_100g": 24.9,
       "carbs_per_100g": 2.2,
       "fat_per_100g": 27.4,
+      "portions": [],
       "source_description": "Analogue: Cheese, gouda [171241]. A semi-hard yellow cheese like gouda, 27% fat."
     },
     {
@@ -869,6 +1430,7 @@
       "protein_per_100g": 31.8,
       "carbs_per_100g": 3.6,
       "fat_per_100g": 26.9,
+      "portions": [],
       "source_description": "Analogue: Cheese, romano [171249]. A strong aged sheep's cheese; romano is the nearest USDA has."
     },
     {
@@ -879,6 +1441,17 @@
       "protein_per_100g": 11.4,
       "carbs_per_100g": 5.1,
       "fat_per_100g": 7.9,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 246.0,
+          "estimated": true,
+          "basis": "USDA, Cheese, ricotta, part skim milk: cup"
+        }
+      ],
       "source_description": "Analogue: Cheese, ricotta, part skim milk [171248]. A whey cheese, as ricotta is."
     },
     {
@@ -889,6 +1462,7 @@
       "protein_per_100g": 18.1,
       "carbs_per_100g": 3.0,
       "fat_per_100g": 23.8,
+      "portions": [],
       "source_description": "Analogue: Cheese, fresh, queso fresco [172223]. A fresh unripened curd cheese."
     },
     {
@@ -899,6 +1473,26 @@
       "protein_per_100g": 11.1,
       "carbs_per_100g": 3.4,
       "fat_per_100g": 4.3,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 14.1,
+          "estimated": true,
+          "basis": "USDA, Cheese, cottage, creamed, large or small curd: cup, small curd (not packed) / 16"
+        },
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 225.0,
+          "estimated": true,
+          "basis": "USDA, Cheese, cottage, creamed, large or small curd: cup, small curd (not packed)"
+        }
+      ],
       "source_description": "Analogue: Cheese, cottage, creamed, large or small curd [172179]. A fresh cow's curd cheese, about 4% fat like creamed cottage cheese."
     },
     {
@@ -909,6 +1503,17 @@
       "protein_per_100g": 18.1,
       "carbs_per_100g": 4.8,
       "fat_per_100g": 30.7,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 21.0,
+          "estimated": true,
+          "basis": "USDA, Cheese, pasteurized process, American, fortified with vitamin D: slice (3/4 oz)"
+        }
+      ],
       "source_description": "Analogue: Cheese, pasteurized process, American, fortified with vitamin D [170853]. A processed cheese."
     },
     {
@@ -919,6 +1524,26 @@
       "protein_per_100g": 7.9,
       "carbs_per_100g": 57.1,
       "fat_per_100g": 3.7,
+      "portions": [
+        {
+          "name": "medium pretzel",
+          "name_plural": "medium pretzels",
+          "name_ro": "covrig mediu",
+          "name_plural_ro": "covrigi medii",
+          "grams": 115.0,
+          "estimated": true,
+          "basis": "USDA, Pretzels, soft: medium"
+        },
+        {
+          "name": "small pretzel",
+          "name_plural": "small pretzels",
+          "name_ro": "covrig mic",
+          "name_plural_ro": "covrigi mici",
+          "grams": 62.0,
+          "estimated": true,
+          "basis": "USDA, Pretzels, soft: small"
+        }
+      ],
       "source_description": "Recipe: 1000 g Wheat flour, white, all-purpose, enriched, bleached [168894], 550 g Beverages, water, tap, drinking [173647], 15 g Leavening agents, yeast, baker's, active dry [175043], 40 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Sugars, granulated [169655]. Cooked weight 0.85 x raw (1381 g of 1625 g)."
     },
     {
@@ -929,6 +1554,7 @@
       "protein_per_100g": 8.7,
       "carbs_per_100g": 29.0,
       "fat_per_100g": 12.0,
+      "portions": [],
       "source_description": "Recipe: 400 g Phyllo dough [172791], 600 g Cheese, cottage, creamed, large or small curd [172179], 150 g Egg, whole, raw, fresh [171287], 120 g Sugars, granulated [169655], 100 g Butter, salted [173410], 50 g Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program) [168165], 100 g Cream, sour, cultured [171257]. Cooked weight 0.9 x raw (1368 g of 1520 g)."
     },
     {
@@ -939,6 +1565,17 @@
       "protein_per_100g": 3.6,
       "carbs_per_100g": 41.2,
       "fat_per_100g": 12.0,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 155.0,
+          "estimated": true,
+          "basis": "USDA, Pie, apple, prepared from recipe: piece (1/8 of 9\" dia)"
+        }
+      ],
       "source_description": "Recipe: 400 g Wheat flour, white, all-purpose, enriched, bleached [168894], 200 g Butter, salted [173410], 150 g Sugars, granulated [169655], 50 g Egg, whole, raw, fresh [171287], 1000 g Apples, raw, with skin (Includes foods for USDA's Food Distribution Program) [171688]. Cooked weight 0.8 x raw (1440 g of 1800 g)."
     },
     {
@@ -949,6 +1586,7 @@
       "protein_per_100g": 9.6,
       "carbs_per_100g": 43.1,
       "fat_per_100g": 16.3,
+      "portions": [],
       "source_description": "Recipe: 500 g Wheat flour, white, all-purpose, enriched, bleached [168894], 250 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 10 g Leavening agents, yeast, baker's, active dry [175043], 10 g Sugars, granulated [169655], 200 g Cheese, feta [173420], 100 g Oil, sunflower, linoleic, (approx. 65%) [171025]. Cooked weight 0.9 x raw (963 g of 1070 g). Fried: the oil it absorbs is our assumption, about 10% of the coated raw weight (USDA's retention factors give no oil uptake). Each 5 points of oil uptake more or less move it by about 45 kcal/100 g."
     },
     {
@@ -959,6 +1597,17 @@
       "protein_per_100g": 6.1,
       "carbs_per_100g": 47.9,
       "fat_per_100g": 22.7,
+      "portions": [
+        {
+          "name": "doughnut",
+          "name_plural": "doughnuts",
+          "name_ro": "gogoașă",
+          "name_plural_ro": "gogoși",
+          "grams": 64.0,
+          "estimated": true,
+          "basis": "USDA, Doughnuts, yeast-leavened, glazed, enriched (includes honey buns): doughnut medium (approx 3-3/4\" dia)"
+        }
+      ],
       "source_description": "USDA dish: Doughnuts, yeast-leavened, glazed, enriched (includes honey buns) [172758]."
     },
     {
@@ -969,6 +1618,7 @@
       "protein_per_100g": 9.3,
       "carbs_per_100g": 54.6,
       "fat_per_100g": 18.8,
+      "portions": [],
       "source_description": "Recipe: 1000 g Wheat flour, white, all-purpose, enriched, bleached [168894], 400 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 450 g Sugars, granulated [169655], 200 g Butter, salted [173410], 300 g Egg, whole, raw, fresh [171287], 30 g Leavening agents, yeast, baker's, active dry [175043], 400 g Nuts, walnuts, english [170187], 30 g Cocoa, dry powder, unsweetened [169593], 100 g Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program) [168165]. Cooked weight 0.88 x raw (2561 g of 2910 g)."
     },
     {
@@ -979,6 +1629,7 @@
       "protein_per_100g": 9.5,
       "carbs_per_100g": 35.2,
       "fat_per_100g": 7.7,
+      "portions": [],
       "source_description": "Recipe: 500 g Wheat flour, white, all-purpose, enriched, bleached [168894], 200 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 300 g Sugars, granulated [169655], 80 g Butter, salted [173410], 300 g Egg, whole, raw, fresh [171287], 15 g Leavening agents, yeast, baker's, active dry [175043], 1000 g Cheese, cottage, creamed, large or small curd [172179], 100 g Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program) [168165], 150 g Cream, sour, cultured [171257]. Cooked weight 0.88 x raw (2328 g of 2645 g)."
     },
     {
@@ -989,6 +1640,7 @@
       "protein_per_100g": 7.6,
       "carbs_per_100g": 29.9,
       "fat_per_100g": 12.9,
+      "portions": [],
       "source_description": "Recipe: 500 g Cheese, cottage, creamed, large or small curd [172179], 100 g Egg, whole, raw, fresh [171287], 200 g Wheat flour, white, all-purpose, enriched, bleached [168894], 50 g Sugars, granulated [169655], 50 g Semolina, enriched [169715], 85 g Oil, sunflower, linoleic, (approx. 65%) [171025], 300 g Cream, sour, cultured [171257], 200 g Jams and preserves [169641]. Cooked weight 0.92 x raw (1366 g of 1485 g). Fried: the oil it absorbs is our assumption, about 10% of the coated raw weight (USDA's retention factors give no oil uptake). Served with sour cream and jam, counted in. Each 5 points of oil uptake more or less move it by about 45 kcal/100 g."
     },
     {
@@ -999,6 +1651,7 @@
       "protein_per_100g": 5.5,
       "carbs_per_100g": 39.3,
       "fat_per_100g": 5.6,
+      "portions": [],
       "source_description": "Recipe: 250 g Wheat flour, white, all-purpose, enriched, bleached [168894], 500 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 150 g Egg, whole, raw, fresh [171287], 30 g Oil, sunflower, linoleic, (approx. 65%) [171025], 20 g Sugars, granulated [169655], 300 g Jams and preserves [169641]. Cooked weight 0.9 x raw (1125 g of 1250 g)."
     },
     {
@@ -1009,6 +1662,7 @@
       "protein_per_100g": 8.4,
       "carbs_per_100g": 25.4,
       "fat_per_100g": 6.1,
+      "portions": [],
       "source_description": "Recipe: 250 g Wheat flour, white, all-purpose, enriched, bleached [168894], 500 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 200 g Egg, whole, raw, fresh [171287], 30 g Oil, sunflower, linoleic, (approx. 65%) [171025], 100 g Sugars, granulated [169655], 500 g Cheese, cottage, creamed, large or small curd [172179], 50 g Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program) [168165]. Cooked weight 0.9 x raw (1467 g of 1630 g)."
     },
     {
@@ -1019,6 +1673,7 @@
       "protein_per_100g": 5.8,
       "carbs_per_100g": 61.5,
       "fat_per_100g": 18.3,
+      "portions": [],
       "source_description": "Recipe: 500 g Wheat flour, white, all-purpose, enriched, bleached [168894], 200 g Butter, salted [173410], 150 g Cream, sour, cultured [171257], 150 g Sugars, granulated [169655], 50 g Egg, whole, raw, fresh [171287], 200 g Jams and preserves [169641]. Cooked weight 0.88 x raw (1100 g of 1250 g)."
     },
     {
@@ -1029,6 +1684,7 @@
       "protein_per_100g": 5.6,
       "carbs_per_100g": 51.6,
       "fat_per_100g": 27.8,
+      "portions": [],
       "source_description": "Recipe: 500 g Cookies, butter, commercially prepared, enriched [174950], 150 g Butter, salted [173410], 150 g Sugars, granulated [169655], 40 g Cocoa, dry powder, unsweetened [169593], 100 g Nuts, walnuts, english [170187], 100 g Milk, whole, 3.25% milkfat, with added vitamin D [171265]. Cooked weight 1 x raw (1040 g of 1040 g)."
     },
     {
@@ -1039,6 +1695,17 @@
       "protein_per_100g": 5.0,
       "carbs_per_100g": 53.6,
       "fat_per_100g": 14.0,
+      "portions": [
+        {
+          "name": "slice",
+          "name_plural": "slices",
+          "name_ro": "felie",
+          "name_plural_ro": "felii",
+          "grams": 61.0,
+          "estimated": true,
+          "basis": "USDA, Cake, pound, commercially prepared, butter (includes fresh and frozen): loaf 1/6 of the loaf"
+        }
+      ],
       "source_description": "USDA dish: Cake, pound, commercially prepared, butter (includes fresh and frozen) [172704]."
     },
     {
@@ -1049,6 +1716,17 @@
       "protein_per_100g": 3.2,
       "carbs_per_100g": 18.4,
       "fat_per_100g": 2.1,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 172.0,
+          "estimated": true,
+          "basis": "USDA, Puddings, rice, ready-to-eat: cup"
+        }
+      ],
       "source_description": "USDA dish: Puddings, rice, ready-to-eat [168782]."
     },
     {
@@ -1059,6 +1737,17 @@
       "protein_per_100g": 4.0,
       "carbs_per_100g": 18.2,
       "fat_per_100g": 4.5,
+      "portions": [
+        {
+          "name": "cup",
+          "name_plural": "cups",
+          "name_ro": "cană",
+          "name_plural_ro": "căni",
+          "grams": 233.0,
+          "estimated": true,
+          "basis": "USDA, Cereals, farina, enriched, cooked with water, with salt: cup"
+        }
+      ],
       "source_description": "Recipe: 100 g Semolina, enriched [169715], 1000 g Milk, whole, 3.25% milkfat, with added vitamin D [171265], 80 g Sugars, granulated [169655], 20 g Butter, salted [173410]. Cooked weight 0.92 x raw (1104 g of 1200 g)."
     },
     {
@@ -1069,6 +1758,7 @@
       "protein_per_100g": 5.1,
       "carbs_per_100g": 40.0,
       "fat_per_100g": 9.4,
+      "portions": [],
       "source_description": "Recipe: 500 g Wheat, soft white [169720], 750 g Beverages, water, tap, drinking [173647], 250 g Nuts, walnuts, english [170187], 250 g Sugars, granulated [169655], 100 g Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program) [168165]. Cooked weight 1 x raw (1850 g of 1850 g). The water the boiled wheat takes up is counted in."
     },
     {
@@ -1079,6 +1769,17 @@
       "protein_per_100g": 0.7,
       "carbs_per_100g": 79.1,
       "fat_per_100g": 0.2,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 20.0,
+          "estimated": true,
+          "basis": "USDA, Jams and preserves: tbsp"
+        }
+      ],
       "source_description": "Recipe: 1000 g Cherries, sour, red, raw [173954], 1000 g Sugars, granulated [169655], 30 g Lemon juice, raw [167747]. Cooked weight 0.7 x raw (1421 g of 2030 g)."
     },
     {
@@ -1089,6 +1790,17 @@
       "protein_per_100g": 2.3,
       "carbs_per_100g": 38.1,
       "fat_per_100g": 0.9,
+      "portions": [
+        {
+          "name": "tablespoon",
+          "name_plural": "tablespoons",
+          "name_ro": "lingură",
+          "name_plural_ro": "linguri",
+          "grams": 17.0,
+          "estimated": true,
+          "basis": "USDA, Fruit butters, apple: tbsp"
+        }
+      ],
       "source_description": "Recipe: 3000 g Plums, raw [169949]. Cooked weight 0.3 x raw (900 g of 3000 g). Plums cooked down to a third of their weight, no sugar added."
     },
     {
@@ -1099,6 +1811,7 @@
       "protein_per_100g": 11.6,
       "carbs_per_100g": 56.0,
       "fat_per_100g": 28.8,
+      "portions": [],
       "source_description": "Recipe: 500 g Seeds, sunflower seed kernels, dried [170562], 400 g Sugars, granulated [169655], 150 g Beverages, water, tap, drinking [173647]. Cooked weight 0.85 x raw (892 g of 1050 g). Sunflower halva; USDA's halva is tahini (sesame)."
     }
   ]

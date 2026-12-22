@@ -16,10 +16,12 @@ from app.locks import lock_account
 from app.models import CatalogFood, Food, MealEntry, User
 from app.schemas import (
     CatalogFoodCopyIn,
+    EntryPortion,
     FoodIn,
     FoodResponse,
     IdPath,
     LastLogged,
+    PortionResponse,
     RecentFoodResponse,
     SourceCredit,
 )
@@ -57,12 +59,20 @@ def newest_entries(
     return {entry.food_id: entry for entry in entries}
 
 
+def stored_portion(entry: MealEntry) -> EntryPortion | None:
+    """How an entry's grams were counted, or None when typed as grams."""
+    return EntryPortion.model_validate(entry.portion) if entry.portion else None
+
+
 def to_last_logged(entry: MealEntry | None) -> LastLogged | None:
     """How an entry logged its food, or None without an entry."""
     if entry is None:
         return None
     return LastLogged(
-        grams=entry.grams, meal_type=entry.meal_type, eaten_on=entry.eaten_on
+        grams=entry.grams,
+        portion=stored_portion(entry),
+        meal_type=entry.meal_type,
+        eaten_on=entry.eaten_on,
     )
 
 
@@ -196,6 +206,13 @@ def gtin_to_keep(
     return gtin
 
 
+def catalog_portions(item: CatalogFood | None) -> list[PortionResponse]:
+    """The portions of the catalog food a food was copied from, if any. Read
+    from the catalog, not copied, so a copy made before the catalog had them
+    has them too."""
+    return [PortionResponse.model_validate(p) for p in item.portions] if item else []
+
+
 def language_for(asked: str | None, user: User) -> str:
     """The language to name a copy in: the one asked for, else the account's,
     else English."""
@@ -206,8 +223,8 @@ def food_responses(
     session: Session, user: User, foods: list[Food]
 ) -> list[FoodResponse]:
     """The foods as responses, each with how it was last logged and, for the
-    ones copied from the catalog, its names there and whether its values are
-    estimates."""
+    ones copied from the catalog, its names and portions there and whether
+    its values are estimates."""
     last = last_logged(session, user, [food.id for food in foods])
     items = catalog_items(session, foods)
     responses = []
@@ -222,6 +239,7 @@ def food_responses(
                     "estimated": is_estimated(food, item),
                     "barcode": off_code(food.off_gtin) if food.off_gtin else None,
                     "source": credit_for(food),
+                    "portions": catalog_portions(item),
                 }
             )
         )

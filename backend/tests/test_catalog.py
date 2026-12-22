@@ -420,6 +420,16 @@ def test_copy_a_catalog_food(
         "estimated": False,
         "barcode": None,
         "source": None,
+        "portions": [
+            {
+                "name": "piece",
+                "name_plural": "pieces",
+                "name_ro": "bucată",
+                "name_plural_ro": "bucăți",
+                "grams": 272.0,
+                "estimated": False,
+            }
+        ],
     }
     own = client.get("/foods", headers=auth_headers).json()
     assert own == [body]
