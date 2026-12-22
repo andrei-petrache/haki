@@ -22,7 +22,7 @@ const NOTE_PREVIEW_LENGTH = 80
 type View =
   | { kind: 'list' }
   | { kind: 'detail'; id: number }
-  // Right after a new workout is saved, once; Done goes on to its detail
+  // Right after a session is first saved, once; Done goes on to its detail
   | { kind: 'summary'; workout: Workout; timing: SessionTiming }
   | { kind: 'new'; draft: WorkoutDraft | null }
   | { kind: 'edit'; workout: Workout; draft: WorkoutDraft | null }
