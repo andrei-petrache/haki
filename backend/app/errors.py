@@ -9,9 +9,9 @@ reuse one.
 
 from enum import StrEnum
 from http import HTTPStatus
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.utils import is_body_allowed_for_status_code
@@ -223,11 +223,27 @@ def http_error(request: Request, exc: Exception) -> Response:
     )
 
 
+def problem_message(problem: dict[str, Any]) -> str:
+    """The problem in English. An e-mail address's own message ends with a
+    reason that quotes characters of the address: that part is left out."""
+    reason = problem.get("ctx", {}).get("reason")
+    message: str = problem["msg"]
+    return message.removesuffix(f": {reason}") if reason else message
+
+
 def validation_error(request: Request, exc: Exception) -> JSONResponse:
-    """FastAPI's 422 handler, with the code added to the body."""
+    """FastAPI's 422 handler, with the code added to the body.
+
+    Each problem says where it is and what is wrong, never what was sent
+    (`input`, `ctx`): that may be a password, or not fit in an answer.
+    """
     assert isinstance(exc, RequestValidationError)
+    problems = [
+        {"type": each["type"], "loc": each["loc"], "msg": problem_message(each)}
+        for each in exc.errors()
+    ]
     return JSONResponse(
-        {"detail": jsonable_encoder(exc.errors()), "code": ErrorCode.VALIDATION_ERROR},
+        {"detail": problems, "code": ErrorCode.VALIDATION_ERROR},
         status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
     )
 

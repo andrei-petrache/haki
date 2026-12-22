@@ -31,6 +31,7 @@ from app.auth import CurrentUser, SessionDep
 from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.models import BodyWeight, Consent, Erasure, TdeeEstimate, User
+from app.schemas import PlainText
 
 Purpose = Literal["health_data"]
 Locale = Literal["en", "ro"]
@@ -123,7 +124,7 @@ class ConsentStatus(BaseModel):
 
 
 class ConsentIn(BaseModel):
-    version: str
+    version: PlainText
     # The language the text was shown in
     locale: Locale
 
