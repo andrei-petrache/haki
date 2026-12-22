@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import MAX_SESSIONS, get_session
 from app.errors import ApiError, ErrorCode
+from app.invitation_codes import check_invitation, use_up_invitation
 from app.models import Erasure, User
 from app.schemas import (
     AccountDeleteIn,
@@ -113,7 +114,15 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
     "/signup", status_code=status.HTTP_201_CREATED, response_model=UserResponse
 )
 def signup(data: SignupRequest, session: SessionDep, links: LinkSenderDep) -> User:
-    """Register a new account."""
+    """Register a new account.
+
+    While INVITATIONS_ENABLED is on, this needs an invitation: 403
+    invitation_required without one, 400 invalid_invitation if it cannot be
+    used. Both come before the e-mail is looked at, so without a valid
+    invitation nobody learns whether an address has an account.
+    """
+    # Before the password: a stranger costs no Argon2 hash
+    check_invitation(session, data.invitation)
     user = User(
         email=data.email.lower(),
         password_hash=hash_password(data.password),
@@ -123,10 +132,14 @@ def signup(data: SignupRequest, session: SessionDep, links: LinkSenderDep) -> Us
     )
     session.add(user)
     try:
-        session.commit()
+        session.flush()
     except IntegrityError:
         session.rollback()
         raise ApiError(ErrorCode.EMAIL_TAKEN) from None
+    # In the same transaction, and after the user, the order in which deleting
+    # an account locks them too: the other way round, the two can deadlock
+    use_up_invitation(session, data.invitation)
+    session.commit()
     session.refresh(user)
     # Nothing while EMAIL_VERIFICATION_ENABLED is off
     links.send(session, user)

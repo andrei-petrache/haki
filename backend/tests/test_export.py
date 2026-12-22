@@ -55,6 +55,7 @@ def test_no_secret_is_exported(client: TestClient) -> None:
     assert "password_hash" not in response.text
     assert "password_changed_at" not in response.text
     assert "token_hash" not in response.text
+    assert "code_hash" not in response.text
     assert set(data["users"][0]) == {
         "id",
         "email",

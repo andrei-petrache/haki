@@ -46,9 +46,13 @@ def client(db: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]
 
 
 def test_no_operation_fails_on_bad_input(
-    client: TestClient, caplog: pytest.LogCaptureFixture
+    client: TestClient,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     headers = register_and_login(client, "bad-input@example.com")
+    # Now: with it on, the account above would have needed an invitation
+    monkeypatch.setattr(settings, "invitations_enabled", True)
 
     found = problems(client, headers)
 

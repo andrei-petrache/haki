@@ -10,6 +10,7 @@ def test_the_flags_follow_the_settings_without_a_login(
 ) -> None:
     monkeypatch.setattr(settings, "password_reset_enabled", on)
     monkeypatch.setattr(settings, "email_verification_enabled", on)
+    monkeypatch.setattr(settings, "invitations_enabled", on)
     monkeypatch.setattr(settings, "body_weight_enabled", not on)
 
     response = client.get("/features")
@@ -18,6 +19,7 @@ def test_the_flags_follow_the_settings_without_a_login(
     assert response.json() == {
         "password_reset": on,
         "email_verification": on,
+        "invitations": on,
         "body_weight": not on,
         "barcode": False,
         "export": True,
