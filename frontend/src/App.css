@@ -2323,3 +2323,8 @@ button.week-summary:hover:not(:disabled) {
 button.link.onboarding-skip {
   align-self: center;
 }
+
+/* A food's portions under its edit form: name, Edit and Delete on one line */
+.food-portions .rows > li:not(:has(> form)) {
+  flex-wrap: nowrap;
+}

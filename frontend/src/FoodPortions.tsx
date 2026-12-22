@@ -120,7 +120,9 @@ export default function FoodPortions({ token, food, onChanged }: { token: string
 
   return (
     <section className="panel food-portions" aria-labelledby={`portions-${food.id}`}>
-      <h3 id={`portions-${food.id}`}>{t('portions.title')}</h3>
+      <h3 id={`portions-${food.id}`} className="overline">
+        {t('portions.title')}
+      </h3>
       <p className="muted small">{t('portions.note')}</p>
       {own.length > 0 && (
         <ul className="rows">
