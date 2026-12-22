@@ -804,6 +804,287 @@ button.workout-card::after {
   padding: 1.1rem;
 }
 
+/* ---------- A workout being logged ---------- */
+
+/* No card around the cards: each exercise is a plate of its own */
+.card.session {
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.card.session::before {
+  display: none;
+}
+
+/* Title, progress and Save stay in reach however long the workout is */
+.session-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.session-head .editor-head {
+  align-items: center;
+}
+
+.session-when {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.session-count {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 600;
+  color: var(--silver);
+}
+
+.session-steps {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+}
+
+button.chip.session-step {
+  display: flex;
+  flex: 1 0 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  max-width: 6rem;
+  min-height: 44px;
+  padding: 0.25rem 0.4rem;
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+.session-step progress {
+  width: 100%;
+  height: 3px;
+  border: 0;
+  appearance: none;
+  background: var(--selected);
+}
+
+.session-step progress::-webkit-progress-bar {
+  background: var(--selected);
+}
+
+.session-step progress::-webkit-progress-value {
+  background: var(--accent-fill);
+}
+
+.session-step progress::-moz-progress-bar {
+  background: var(--accent-fill);
+}
+
+.session-step.complete {
+  color: var(--accent-text);
+}
+
+.session .exercise-block {
+  position: relative;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-top-color: var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.session .exercise-block:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.session .exercise-block.complete {
+  border-left: 3px solid var(--accent-fill);
+}
+
+/* The legend as a line inside the plate, not a gap in its border */
+.session .exercise-block legend {
+  float: left;
+  width: 100%;
+  /* As tall as the remove button beside it, so that covers nothing else */
+  padding: 0;
+  line-height: 44px;
+  font-family: var(--font-num);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.session .exercise-head {
+  clear: both;
+}
+
+.session .remove-block {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+
+.session .exercise-chosen .field-label {
+  display: none;
+}
+
+.session .exercise-chosen strong {
+  font-family: var(--font-num);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.session .movement > .link {
+  padding-block: 0;
+}
+
+.session .last-time {
+  margin: 0 0 0.25rem;
+}
+
+.session .set-row-wrap {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.session .set-row input {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.session .set-row .tick {
+  width: 48px;
+  height: 48px;
+}
+
+.session .set-row .set-remove {
+  border: 0;
+  color: var(--muted);
+  background: none;
+}
+
+.session .set-row.done input {
+  border-color: transparent;
+  background: rgb(var(--crimson-rgb) / 14%);
+}
+
+/* A phone: what is typed and the tick on one line, last time under it */
+@media (min-width: 22.9rem) and (max-width: 40rem) {
+  .session .set-row {
+    grid-template-columns: 1.1rem minmax(0, 1fr) 3.6rem 48px;
+    grid-template-areas:
+      'n weight reps tick'
+      '. last last remove';
+    column-gap: 0.4rem;
+    row-gap: 0;
+  }
+
+  .session .set-row .set-n {
+    line-height: 48px;
+  }
+
+  .session .set-row input {
+    min-height: 48px;
+  }
+
+  .session .set-row .weight-input button.icon {
+    min-height: 48px;
+  }
+
+  .session .set-row-wrap.labelled .set-last {
+    align-self: center;
+  }
+
+  .session .set-row-wrap.labelled .set-last .cell-label {
+    flex-basis: auto;
+    margin: 0;
+  }
+
+  .session .set-remove {
+    justify-self: center;
+  }
+}
+
+/* The rest clock stays on top, the workout's head right under it: at the
+   bottom it would cover the next set's tick */
+.rest-bar {
+  z-index: 6;
+  min-height: 3.75rem;
+  box-sizing: border-box;
+  margin-bottom: 0.25rem;
+  border-color: var(--edge);
+  border-top: 2px solid var(--accent-fill);
+  background: var(--raised);
+}
+
+.rest-clock {
+  font-size: 1.6rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .rest-clock {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 23rem) {
+  .rest-clock {
+    font-size: 1.05rem;
+  }
+
+  .rest-bar button {
+    padding: 0 0.4rem;
+  }
+}
+
+/* What is scrolled or tabbed to stops under what is fixed on top */
+html:has(.session-head) {
+  scroll-padding-top: 10.5rem;
+}
+
+html:has(.session-head):has(.rest-bar) {
+  scroll-padding-top: 14.25rem;
+}
+
+body:has(.rest-bar) .session-head {
+  top: 3.75rem;
+}
+
+/* A phone on its side, or typing on a touch screen (the keyboard takes half
+   of it): the room goes to the sets */
+@media (max-height: 34rem) {
+  .session-head {
+    position: static;
+  }
+
+  html:has(.session-head):has(.session-head) {
+    scroll-padding-top: 4.5rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .session:has(input:focus, textarea:focus) .session-head {
+    position: static;
+  }
+}
+
 /* The drawn movement, under the exercise's name */
 /* In a program's row it takes the line below */
 .plan-list li:has(> .movement) {
