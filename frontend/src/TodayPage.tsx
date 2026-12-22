@@ -836,8 +836,14 @@ export default function TodayPage({
   // The page drawn once, when the day and the foods have both answered (or
   // failed): until then the cards would come one by one, each pushing the
   // ones below down under a thumb about to tap. After that, a new day only
-  // swaps the day's own cards.
-  const ready = (current !== null && foods !== null) || error !== null
+  // swaps the day's own cards. A stalled connection neither answers nor
+  // fails for long: after 3 s the cards show anyway, for logging offline.
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), 3000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  const ready = (current !== null && foods !== null) || error !== null || waited
   const [opened, setOpened] = useState(false)
   // Set while rendering, as React suggests for state that follows other state
   if (ready && !opened) setOpened(true)
