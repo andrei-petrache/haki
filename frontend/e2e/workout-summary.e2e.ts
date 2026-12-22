@@ -2,7 +2,8 @@
  * The summary after a new workout, on a 390 px phone: totals, the time from
  * the first set ticked to the last, each exercise against last time (seeded
  * through the API), its records, and Done on to the workout. An edit saves
- * straight to the workout, without it. The clock is Playwright's, so the
+ * straight to the workout, without it. A workout started from a program on
+ * Today gets it on its first save, and only then. The clock is Playwright's, so the
  * 42 minutes between the ticks pass in an instant and the time is exact.
  */
 import { expect, test } from '@playwright/test'
@@ -12,6 +13,7 @@ import { SHOTS, api, chooseExercise, deleteEverything, signUp } from './helpers'
 test.describe.configure({ mode: 'serial' })
 
 let page: Page
+let benchId: number
 
 // Noon today: the ticks 42 minutes apart stay on the workout's day
 const NOON = new Date()
@@ -48,6 +50,7 @@ test.beforeAll(async ({ browser }) => {
   await page.clock.install({ time: NOON })
   await signUp(page)
   const bench = (await api(page, 'POST', '/exercises', { name: 'E2E Bench' })).body as { id: number }
+  benchId = bench.id
   const pullUp = (await api(page, 'POST', '/exercises', { name: 'E2E Pull-up' })).body as { id: number }
   // Three days ago: 3 x 8 x 57.5 kg on the bench, 2 x 8 pull-ups
   const eight = (weight_kg: number, count: number) => Array.from({ length: count }, () => ({ reps: 8, weight_kg }))
@@ -125,5 +128,46 @@ test('an edit saves straight to the workout, with no summary', async () => {
 
   await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
   await expect(page.locator('.workout-exercise .sets li').nth(2)).toHaveText(/^7 × 60 kg/)
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toHaveCount(0)
+})
+
+test('a workout started from a program: the summary on its first save, not on later ones', async () => {
+  const { status } = await api(page, 'POST', '/programs', {
+    name: 'E2E Push',
+    days: [{ position: 1, name: 'Push', exercises: [{ exercise_id: benchId, sets: 3, reps: 5, weight_kg: 65 }] }],
+  })
+  expect(status).toBe(201)
+  await page.reload()
+  await tab('Today').click()
+  await page.locator('section.next-day').getByRole('button', { name: 'Start workout' }).click()
+  await expect(tab('Workouts')).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: 'Edit' }).click()
+  // The plan is in: the editor can tell the workout still holds only it
+  await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
+  // One set ticked: no time to show
+  await page.getByRole('button', { name: 'Set 1 of exercise 1 done' }).click()
+  await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
+
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  const summary = page.getByRole('region', { name: 'Workout saved' })
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeFocused()
+  await expect(summary.locator('.summary-stats > div', { hasText: 'Sets' }).locator('dd')).toHaveText('3')
+  await expect(summary.locator('.summary-stats > div', { hasText: 'Time' })).toHaveCount(0)
+  // Last time is the workout logged earlier today: 8 x 60 kg at best
+  await expect(summary.locator('.summary-lines li', { hasText: 'E2E Bench' })).toHaveText(
+    'E2E BenchNew record3 × 5 × 65 kglast time 2 × 8 × 60 kg, 7 × 60 kg ↑, above last time',
+  )
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
+
+  // Logged now: a later edit saves straight to the workout
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
+  await block(0).locator('.set-row').nth(2).getByLabel('Reps', { exact: true }).fill('4')
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
+  await expect(page.locator('.workout-exercise .sets li').nth(2)).toHaveText(/^4 × 65 kg/)
   await expect(page.getByRole('heading', { name: 'Workout saved' })).toHaveCount(0)
 })

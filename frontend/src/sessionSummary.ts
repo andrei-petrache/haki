@@ -4,7 +4,7 @@
  * Only from what the app already has (the saved workout and the history of
  * its exercises); nothing here guesses. No React, no fetch.
  */
-import type { Workout, WorkoutSet } from './api'
+import type { ProgramDay, Workout, WorkoutSet } from './api'
 import { localDateString } from './format'
 import { beats, recordPositions, topSet } from './history'
 import type { ExerciseHistory } from './history'
@@ -109,6 +109,26 @@ export function exerciseLines(
     ...line,
     trend: line.last ? compareSessions(line.sets, line.last) : null,
   }))
+}
+
+/**
+ * Whether a saved workout is still exactly what Start made of its program
+ * day (every planned set copied as one logged set, in the day's order):
+ * nothing logged into it yet, so its next save is the session's first and
+ * gets a summary. Read from the server's copy, so a reload changes nothing.
+ * A plan edited since, or a day not loaded, says no: no summary.
+ */
+export function stillAsStarted(workout: Workout, day: ProgramDay | null): boolean {
+  if (!day || workout.program_day_id !== day.id) return false
+  if (workout.exercises.length !== day.exercises.length) return false
+  return workout.exercises.every((item, index) => {
+    const plan = day.exercises[index]
+    return (
+      item.exercise_id === plan.exercise_id &&
+      item.sets.length === plan.sets &&
+      item.sets.every((set) => set.reps === plan.reps && set.weight_kg === plan.weight_kg)
+    )
+  })
 }
 
 /** A run of equal sets in a row: "3 × 8 × 60 kg" for count 3. */

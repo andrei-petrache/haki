@@ -19,7 +19,7 @@ import type { WeightUnit } from './units'
 import ExerciseChoice from './ExerciseChoice'
 import { RestStart } from './RestTimer'
 import { restStore } from './restTimer'
-import { withTick } from './sessionSummary'
+import { stillAsStarted, withTick } from './sessionSummary'
 import type { SessionTimes, SessionTiming } from './sessionSummary'
 import {
   filledSet,
@@ -255,7 +255,7 @@ export default function WorkoutEditor({
   initial: Workout | null
   /**
    * Saved: the workout as the server has it, and the timing for its
-   * summary, or null when this save gets none (an edit)
+   * summary, or null when this save gets none (a later edit)
    */
   onSaved: (saved: Workout, summary: SessionTiming | null) => void
   onCancel: () => void
@@ -278,8 +278,8 @@ export default function WorkoutEditor({
   const [saveError, setSaveError] = useState<string | null>(null)
   // Sets ticked as done, by block: kept with the draft, not saved
   const [done, setDone] = useState<boolean[][]>(() => draft?.done ?? [])
-  // When the first and the last set of a new workout were ticked, for the
-  // time its summary shows: kept with the draft, not saved
+  // When the first and the last set were ticked, for the time the summary
+  // shows: kept with the draft, not saved
   const [ticks, setTicks] = useState<SessionTimes | null>(() => draft?.ticks ?? null)
   // The form as it opened (null until loaded): a draft is kept only once
   // something changed; one carried on from is kept from the start
@@ -396,7 +396,7 @@ export default function WorkoutEditor({
     }
     // A set done: the rest between sets starts, as long as last time
     if (now) restStore.startLast()
-    if (now && !initial) setTicks((old) => withTick(old, new Date()))
+    if (now) setTicks((old) => withTick(old, new Date()))
     setDone((old) => {
       const next = old.map((row) => [...row])
       while (next.length <= block) next.push([])
@@ -506,8 +506,12 @@ export default function WorkoutEditor({
         ? await updateWorkout(token, initial.id, input)
         : await createWorkout(token, input)
       clearDraft(localStorage, owner, workoutId)
+      // A summary for the save that first logs the session: a new workout,
+      // or one Start made from a program day that still holds just its plan
+      // on the server. Later edits go straight to the workout.
+      const firstLog = !initial || stillAsStarted(initial, planDay)
       const ticked = done.flat().filter(Boolean).length
-      onSaved(saved, initial ? null : { ticks, ticked })
+      onSaved(saved, firstLog ? { ticks, ticked } : null)
     } catch (err) {
       setSaveError(describeError(err))
     } finally {

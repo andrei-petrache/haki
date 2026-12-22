@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Workout, WorkoutSet } from './api'
+import type { ProgramDay, Workout, WorkoutSet } from './api'
 import type { ExerciseHistory } from './history'
 import { translator } from './i18n/i18n'
 import {
@@ -8,6 +8,7 @@ import {
   groupSets,
   sessionMinutes,
   sessionTotals,
+  stillAsStarted,
   volumeKg,
   withTick,
 } from './sessionSummary'
@@ -133,6 +134,42 @@ describe('exerciseLines', () => {
     ])
     // Better than last time, yet no record: the best was earlier
     expect(exerciseLines(workout([BENCH, [[8, 60]]]), histories)[0]).toMatchObject({ trend: 'up', record: false })
+  })
+})
+
+describe('stillAsStarted', () => {
+  const day: ProgramDay = {
+    id: 4,
+    position: 1,
+    name: 'Push',
+    exercises: [
+      { exercise_id: BENCH, exercise_name: 'E1', sets: 2, reps: 5, weight_kg: 65 },
+      { exercise_id: DIPS, exercise_name: 'E2', sets: 1, reps: 10, weight_kg: 0 },
+    ],
+  }
+  const started = (...blocks: [number, [number, number][]][]): Workout => ({
+    ...workout(...blocks),
+    program_id: 2,
+    program_day_id: 4,
+  })
+
+  it('is true for the copy Start made of the day', () => {
+    expect(stillAsStarted(started([BENCH, [[5, 65], [5, 65]]], [DIPS, [[10, 0]]]), day)).toBe(true)
+  })
+
+  it('is false once anything was logged into it', () => {
+    expect(stillAsStarted(started([BENCH, [[5, 65], [4, 65]]], [DIPS, [[10, 0]]]), day)).toBe(false)
+    expect(stillAsStarted(started([BENCH, [[5, 65], [5, 65], [5, 65]]], [DIPS, [[10, 0]]]), day)).toBe(false)
+    expect(stillAsStarted(started([BENCH, [[5, 65], [5, 65]]]), day)).toBe(false)
+    expect(stillAsStarted(started([DIPS, [[10, 0]]], [BENCH, [[5, 65], [5, 65]]]), day)).toBe(false)
+  })
+
+  it('is false without the day, or for a workout of another day or none', () => {
+    const copy = started([BENCH, [[5, 65], [5, 65]]], [DIPS, [[10, 0]]])
+
+    expect(stillAsStarted(copy, null)).toBe(false)
+    expect(stillAsStarted({ ...copy, program_day_id: 5 }, day)).toBe(false)
+    expect(stillAsStarted({ ...copy, program_day_id: null }, day)).toBe(false)
   })
 })
 

@@ -13,8 +13,8 @@ const ARROWS: Record<Trend, string> = { up: '↑', same: '=', down: '↓' }
 const TREND_KEYS = { up: 'summary.up', same: 'summary.same', down: 'summary.down' } as const
 
 /**
- * Shown once in place of the workout view, right after a new workout is
- * saved: its totals, each exercise against last time, and its records.
+ * Shown once in place of the workout view, right after the save that first
+ * logs a session (a new workout, or one started from a program): its totals, each exercise against last time, and its records.
  * Plain facts only. Done goes on to the workout itself; nothing waits on
  * it, and leaving the tab simply drops it.
  */
