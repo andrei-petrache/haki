@@ -234,11 +234,13 @@ test('the headline: kcal left under the target, kcal over past it, and red only 
   await expect(summary.locator('.ring')).not.toHaveClass(/reached/)
   await page.screenshot({ path: `${SHOTS}/33-over-target-phone.png`, fullPage: true })
 
-  // A target just under what was eaten: the ring closes and lights up, once
+  // A target just over what was eaten: hit, not over, and the ring lights up
   const eaten = (body as { totals: { calories: number } }).totals.calories
-  expect((await api(page, 'PUT', '/auth/me/target', { daily_calorie_target: Math.floor(eaten) })).status).toBe(200)
+  expect((await api(page, 'PUT', '/auth/me/target', { daily_calorie_target: Math.ceil(eaten) })).status).toBe(200)
   await page.reload()
+  await expect(summary.locator('.calories')).toContainText('kcal left')
   await expect(summary.locator('.ring')).toHaveClass(/reached/)
+  await expect(summary.locator('.ring')).not.toHaveClass(/over/)
   await page.screenshot({ path: `${SHOTS}/34-target-reached-phone.png`, fullPage: true })
 })
 

@@ -500,13 +500,19 @@ button.workout-card::after {
 
 /*
  * A light anime touch, only where something was done: an aura and a burst
- * of speed lines when the ring closes or a workout is saved, and a bold
+ * of speed lines when the target is hit or a workout is saved, and a bold
  * ink stroke over an empty list. All drawn here, behind or beside the text,
  * never under it; only transform and opacity move, once, and with reduced
  * motion nothing moves at all.
  */
 .ring.reached {
   isolation: isolate;
+}
+
+/* The ring paints above its neighbours: they stay on top of its glow */
+.hero:has(> .ring.reached) > :not(.ring) {
+  position: relative;
+  z-index: 1;
 }
 
 /* The aura: a warm halo around the ring, clear in the middle */
@@ -520,23 +526,23 @@ button.workout-card::after {
 }
 
 .ring.reached::before {
-  inset: -10%;
+  inset: -6%;
   border-radius: 50%;
   background: radial-gradient(
     circle closest-side,
-    transparent 66%,
-    rgb(255 122 76 / 34%) 80%,
-    rgb(201 58 46 / 14%) 90%,
+    transparent 71%,
+    rgb(255 122 76 / 34%) 84%,
+    rgb(201 58 46 / 14%) 93%,
     transparent
   );
 }
 
 /* Speed lines: thin rays in a band just outside the ring */
 .ring.reached::after {
-  inset: -14%;
+  inset: -8%;
   border-radius: 50%;
   background: repeating-conic-gradient(rgb(255 154 92 / 70%) 0 1.4deg, transparent 1.4deg 11deg);
-  mask: radial-gradient(circle closest-side, transparent 78%, #000 84%, #000 92%, transparent);
+  mask: radial-gradient(circle closest-side, transparent 86%, #000 89%, #000 94%, transparent);
   opacity: 0;
 }
 
@@ -548,10 +554,10 @@ button.workout-card::after {
 }
 
 .session-summary::before {
-  top: -9rem;
-  right: -9rem;
-  width: 18rem;
-  height: 18rem;
+  top: -4.5rem;
+  right: -4.5rem;
+  width: 9rem;
+  height: 9rem;
   background: repeating-conic-gradient(rgb(255 154 92 / 55%) 0 1.2deg, transparent 1.2deg 10deg);
   mask: radial-gradient(circle closest-side, transparent 30%, #000 50%, transparent);
   opacity: 0.35;
@@ -587,7 +593,7 @@ button.workout-card::after {
 @keyframes aura-in {
   from {
     opacity: 0;
-    transform: scale(0.85);
+    transform: scale(0.95);
   }
 
   60% {
@@ -613,7 +619,7 @@ button.workout-card::after {
 
   to {
     opacity: 0;
-    transform: scale(1.12) rotate(6deg);
+    transform: scale(1.06) rotate(6deg);
   }
 }
 
