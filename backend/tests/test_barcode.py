@@ -133,6 +133,7 @@ def test_a_product_is_answered_credited_and_cached(
     )
     assert body["calories_per_100g"] == 120 and body["fat_per_100g"] == 10
     assert body["complete"] is True and body["stale"] is False
+    assert "fetched_at" not in body  # when somebody scanned it
     assert body["source"] == {
         "key": "open-food-facts",
         "license": "ODbL-1.0",

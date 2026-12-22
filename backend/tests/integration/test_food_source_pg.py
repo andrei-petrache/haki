@@ -9,6 +9,7 @@ from sqlalchemy import delete, text
 from sqlalchemy.orm import Session
 
 from app import barcode
+from app.config import settings
 from app.models import Food, OffProduct, User
 from tests.conftest import register_and_login
 from tests.test_barcode import EAN13, PRODUCT
@@ -18,10 +19,14 @@ pytestmark = pytest.mark.integration
 
 
 def test_a_scanned_food_keeps_its_credit_on_postgresql(
-    db: Session, pg_client: TestClient
+    db: Session, pg_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     headers = register_and_login(pg_client, "food-source-pg@example.com")
     body = {**YOGURT, "barcode": EAN13}
+    monkeypatch.setattr(settings, "barcode_enabled", True)
+    # The first save asks Open Food Facts, which answers that it has none
+    monkeypatch.setattr(barcode, "fetch_off", lambda code: None)
+    monkeypatch.setattr(barcode, "not_found", barcode.NotFound())
     unknown = pg_client.post("/foods", json=body, headers=headers)
     barcode.save(db, barcode.to_row("0" + EAN13, PRODUCT, datetime.now(UTC)))
 
@@ -31,10 +36,14 @@ def test_a_scanned_food_keeps_its_credit_on_postgresql(
     db.commit()
     db.expire_all()
     listed = pg_client.get("/foods", headers=headers).json()
+    removed = pg_client.put(
+        f"/foods/{listed[0]['id']}", json={**YOGURT, "barcode": None}, headers=headers
+    )
 
     assert unknown.status_code == 404
     assert created.status_code == 201, created.text
     assert [food["source"] for food in listed] == [CREDIT]
+    assert removed.status_code == 200 and removed.json()["source"] is None
 
 
 def test_the_previous_version_still_inserts_and_updates_foods(

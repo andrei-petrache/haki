@@ -2,14 +2,16 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, SessionDep
-from app.barcode import credit, normalize, off_code
+from app.barcode import credit, find_product, normalize, off_code
+from app.config import settings
 from app.errors import ApiError, ErrorCode
-from app.models import CatalogFood, Food, MealEntry, OffProduct, User
+from app.models import CatalogFood, Food, MealEntry, User
 from app.schemas import (
     CatalogFoodCopyIn,
     FoodIn,
@@ -106,20 +108,56 @@ def credit_for(food: Food) -> SourceCredit | None:
     """The credit to show with a food made from an Open Food Facts product.
 
     Unlike is_estimated, it does not compare values: the credit outlives every
-    edit. off_products is a cache that a later lookup refreshes or empties, so
-    a difference would not say who changed the number; and with one value
-    corrected, the others and the name still come from there. A credit too
-    many costs nothing, a missing one breaks the ODbL.
+    edit, until the user says it is not that product. off_products is a cache
+    that a later lookup refreshes or empties, so a difference would not say
+    who changed the number; and with one value corrected, the others and the
+    name still come from there. A credit too many costs nothing, a missing
+    one breaks the ODbL.
     """
     return credit(food.off_gtin) if food.off_gtin else None
 
 
-def looked_up(session: Session, code: str) -> str:
-    """The GTIN-14 of a product someone looked up, or 404: a client cannot
-    credit Open Food Facts for a product we never got from there."""
-    gtin = normalize(code)
-    if session.get(OffProduct, gtin) is None:
-        raise ApiError(ErrorCode.PRODUCT_NOT_FOUND)
+def gtin_to_keep(
+    session: Session, user: User, data: FoodIn, current: str | None = None
+) -> str | None:
+    """The off_gtin of a food saved with `data`, which has `current` now.
+
+    Left out, `barcode` changes nothing; null removes it. A new one goes
+    through the same lookup as GET /barcode, under the same limits: a client
+    cannot credit Open Food Facts for a product it does not have, and the
+    cache alone would tell what others scanned. An invalid or unknown code is
+    refused, but a lookup that fails (Open Food Facts down, a limit reached)
+    must not cost the user their food: it is saved as if `barcode` was left
+    out, and the response shows which one it has. With lookups off, the field
+    does not exist, except to send back the food's own.
+
+    Call it before changing anything: the lookup may end the transaction.
+    """
+    if "barcode" not in data.model_fields_set:
+        return current
+    if data.barcode is None:
+        return None
+    gtin = normalize(data.barcode)
+    if gtin == current:  # no new claim; the product may have left the cache
+        return current
+    if not settings.barcode_enabled:
+        # What pydantic answers for a field a model forbids
+        problem = {
+            "type": "extra_forbidden",
+            "loc": ("body", "barcode"),
+            "msg": "Extra inputs are not permitted",
+            "input": data.barcode,
+        }
+        raise RequestValidationError([problem])
+    try:
+        find_product(session, user.id, gtin)
+    except ApiError as error:
+        if error.code in (
+            ErrorCode.BARCODE_UNAVAILABLE,
+            ErrorCode.BARCODE_RATE_LIMITED,
+        ):
+            return current
+        raise
     return gtin
 
 
@@ -220,11 +258,15 @@ def create_food(
     """Add a food to the current user's list.
 
     With `barcode`, it is made from that Open Food Facts product and keeps the
-    credit; 404 if nobody looked the product up, 422 for an invalid code.
+    credit: 422 for an invalid code, 404 for one Open Food Facts lacks. If it
+    cannot be asked now, the food is saved without (gtin_to_keep).
     """
-    food = Food(user_id=current_user.id, **data.model_dump(exclude={"barcode"}))
-    if data.barcode is not None:
-        food.off_gtin = looked_up(session, data.barcode)
+    off_gtin = gtin_to_keep(session, current_user, data)
+    food = Food(
+        user_id=current_user.id,
+        off_gtin=off_gtin,
+        **data.model_dump(exclude={"barcode"}),
+    )
     session.add(food)
     commit_or_conflict(session, ErrorCode.FOOD_NAME_TAKEN)
     session.refresh(food)
@@ -291,13 +333,13 @@ def copy_catalog_food(
 def update_food(
     food_id: IdPath, data: FoodIn, current_user: CurrentUser, session: SessionDep
 ) -> FoodResponse:
-    """Replace all fields of one of the current user's foods, but for a
-    `barcode` left out or null: the food keeps the one it has."""
+    """Replace all fields of one of the current user's foods. A `barcode`
+    left out stays as it is, null removes it (gtin_to_keep)."""
     food = get_own_food(session, current_user, food_id)
-    # Its own barcode sent back is no new claim: the product may have left
-    # the cache since
-    if data.barcode is not None and normalize(data.barcode) != food.off_gtin:
-        food.off_gtin = looked_up(session, data.barcode)
+    off_gtin = gtin_to_keep(session, current_user, data, food.off_gtin)
+    # Again: the food may have been deleted during a lookup
+    food = get_own_food(session, current_user, food_id)
+    food.off_gtin = off_gtin
     for field, value in data.model_dump(exclude={"barcode"}).items():
         setattr(food, field, value)
     commit_or_conflict(session, ErrorCode.FOOD_NAME_TAKEN)
