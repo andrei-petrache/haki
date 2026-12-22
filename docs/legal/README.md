@@ -201,8 +201,8 @@ asks that a *Derivative Database* used publicly be offered under the same
 licence (4.4 and 4.6). Is the table `off_products` one?
 
 **The facts.** It is a table of its own, with no user in it. It is not a plain
-copy, and the docstring of `backend/app/barcode.py` lists every change: only some
-fields are kept; the barcode is padded with zeros to 14 digits; a missing name
+copy, and the docstring of `backend/app/off_products.py` lists every change: only
+some fields are kept; the barcode is padded with zeros to 14 digits; a missing name
 falls back to the English one; texts are cleaned of characters the database
 cannot hold and of spaces around them, and cut when long; numbers written as text
 are read as numbers, and what is no number or no plausible date is left out;
@@ -239,7 +239,7 @@ code is public already. Put this text where the credit links to:
 > quantities to 100, a text left empty left out; numbers written as text read as
 > numbers, values that are not finite numbers left out, and dates of last change
 > outside 1970-9999 too; kcal = kJ / 4.184 where kcal is missing. The code:
-> `backend/app/barcode.py`.
+> `backend/app/off_products.py`.
 
 **Second choice: the table**, if someone entitled to it does not accept the
 method. Export that table only, without `fetched_at` and `off_last_modified`, which

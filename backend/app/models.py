@@ -141,7 +141,8 @@ class OffProduct(Base):
     """A product from Open Food Facts, cached (app/barcode.py).
 
     A database of its own under the ODbL: never mixed with the catalog or
-    with users' foods. Not a plain copy: app/barcode.py lists what is changed.
+    with users' foods. Not a plain copy: app/off_products.py lists what is
+    changed.
     Only products found are stored. Not user data: no user_id."""
 
     __tablename__ = "off_products"
