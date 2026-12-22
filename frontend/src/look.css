@@ -804,6 +804,52 @@ button.workout-card::after {
   padding: 1.1rem;
 }
 
+/* ---------- The week ---------- */
+
+/* The week's name is the page's title, not a card of its own */
+.week-page > .card:first-child {
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.week-page > .card:first-child::before {
+  display: none;
+}
+
+.week-page > .card:first-child > .link {
+  align-self: flex-start;
+}
+
+.week-head {
+  justify-content: flex-start;
+}
+
+.week-head h2 {
+  min-width: 11rem;
+  text-align: center;
+}
+
+@media (min-width: 64rem) {
+  .week-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .week-page > .card {
+    margin: 0;
+  }
+
+  .week-page > .card:first-child,
+  .week-page > .card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---------- Progress ---------- */
 
 .progress-page,
@@ -1196,6 +1242,44 @@ button.chip.session-step {
 
   .session .set-remove {
     justify-self: center;
+  }
+}
+
+/* A program's days are the same plates, two abreast where there is room */
+.program-editor .exercise-block .exercise-head {
+  align-items: end;
+}
+
+.program-editor .planned {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.program-editor .planned-row input {
+  font-family: var(--font-num);
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.program-editor .planned-row button.icon {
+  min-height: 44px;
+  margin-bottom: 0;
+}
+
+@media (min-width: 64rem) {
+  .program-editor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .program-editor > :not(.exercise-block) {
+    grid-column: 1 / -1;
+  }
+
+  .program-editor > .add-exercise {
+    justify-self: start;
   }
 }
 
