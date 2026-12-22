@@ -123,12 +123,20 @@ export function SavedMealsCard({
   const titleRef = useRef<HTMLHeadingElement>(null)
   // Once, after a close: the row it closed to, or the title when it went
   const focusAfter = useRef<number | 'title' | null>(null)
+  // Bumped when a change or an Undo starts and when it ends: a list read
+  // under an older count may predate it, and would put the old meal back
+  const changes = useRef(0)
 
   useEffect(() => {
     let cancelled = false
+    const started = changes.current
     fetchSavedMeals(token)
       .then((list) => {
         if (cancelled) return
+        if (changes.current !== started) {
+          reload()
+          return
+        }
         setMeals(list)
         setError(null)
       })
@@ -174,11 +182,13 @@ export function SavedMealsCard({
     // An older change's Undo would put back what this one changes
     onToast(null)
     setBusy(true)
+    changes.current += 1
     try {
       await work()
     } catch (err) {
       setFormError(describeError(err))
     } finally {
+      changes.current += 1
       setBusy(false)
     }
   }
@@ -189,10 +199,15 @@ export function SavedMealsCard({
    */
   function undoWith(work: () => Promise<SavedMeal>) {
     return async () => {
+      setBusy(true)
+      changes.current += 1
       try {
         put(await work())
       } catch (err) {
         setError(describeError(err))
+      } finally {
+        changes.current += 1
+        setBusy(false)
       }
     }
   }

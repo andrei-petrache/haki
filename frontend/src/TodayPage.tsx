@@ -655,8 +655,12 @@ export default function TodayPage({
   // its chips do not push the others along under a thumb
   const [savedMeals, setSavedMeals] = useState<SavedMeal[] | null>(null)
   // One key per saved meal, day and meal, kept until a definite answer:
-  // a tap again after a lost answer is the same request, not a second meal
-  const logKeys = useRef(new Map<string, string>())
+  // a tap again after a lost answer is the same request, not a second meal.
+  // `after` is the last day load started before the failure: a load of that
+  // day started later shows what is there, so a tap after it means another
+  const logKeys = useRef(new Map<string, { day: string; key: string; after: number }>())
+  // Day loads, counted as they start
+  const loads = useRef(0)
   // A failed Undo: kept over the reload that follows, until the next change
   const [undoError, setUndoError] = useState<string | null>(null)
   // A saved meal being logged: its chips wait, so one tap logs it once
@@ -755,6 +759,7 @@ export default function TodayPage({
 
   /** Log now; with no answer, keep it here and say so (the totals wait). */
   async function logOrKeep(kind: 'entry' | 'quick', body: MealEntryInput | QuickEntryInput, name: string) {
+    setUndoError(null)
     const item = {
       key: newKey(),
       owner: userId,
@@ -823,8 +828,9 @@ export default function TodayPage({
         if (!cancelled) setSavedMeals(list)
       })
       // Only a shortcut, as the recent foods: the rest of the page works without it
+      // A failed re-read keeps the chips it had
       .catch(() => {
-        if (!cancelled) setSavedMeals([])
+        if (!cancelled) setSavedMeals((current) => current ?? [])
       })
     return () => {
       cancelled = true
@@ -837,8 +843,8 @@ export default function TodayPage({
    */
   async function handleLogSaved(saved: SavedMeal) {
     const slot = `${saved.id}|${day}|${meal}`
-    const key = logKeys.current.get(slot) ?? newKey()
-    logKeys.current.set(slot, key)
+    const key = logKeys.current.get(slot)?.key ?? newKey()
+    logKeys.current.set(slot, { day, key, after: Infinity })
     setUndoError(null)
     setLoggingSaved(true)
     try {
@@ -877,6 +883,7 @@ export default function TodayPage({
       // A definite no (4xx): the next tap is a new request. No answer or a
       // 5xx: it may be logged already, and the same key makes a retry safe
       if (err instanceof ApiError && err.status < 500) logKeys.current.delete(slot)
+      else logKeys.current.set(slot, { day, key, after: loads.current })
       setError(describeError(err))
     } finally {
       setLoggingSaved(false)
@@ -886,8 +893,15 @@ export default function TodayPage({
   useEffect(() => {
     // If the day changes before the answer arrives, ignore the stale answer
     let cancelled = false
+    loads.current += 1
+    const load = loads.current
     Promise.all([fetchSummary(token, day), fetchEntries(token, day)])
       .then(([summary, entries]) => {
+        // The day as it is now, seen after a lost answer: a saved meal's
+        // tap from here is a new helping, not that request again
+        for (const [slot, kept] of logKeys.current) {
+          if (kept.day === day && load > kept.after) logKeys.current.delete(slot)
+        }
         if (cancelled) return
         setData({ summary, entries })
         setError(null)
@@ -905,6 +919,7 @@ export default function TodayPage({
    * the same entry again (a quick entry with its own kcal and macros).
    */
   async function handleDelete(entry: MealEntry) {
+    setUndoError(null)
     setDeletingKey(entryKey(entry))
     try {
       await deleteMealEntry(token, entry)
@@ -957,6 +972,7 @@ export default function TodayPage({
    * puts back the amount and meal it had. Errors are the form's to say.
    */
   async function handleSave(entry: MealEntry & { grams: number }, change: MealEntryUpdate) {
+    setUndoError(null)
     await updateEntry(token, entry.id, change)
     // Not the page's top: the same name, or the meal it moved to
     focusAfterLoad.current =
@@ -1125,6 +1141,7 @@ export default function TodayPage({
               void handleDelete(entry)
             }}
             onCopied={(message) => {
+              setUndoError(null)
               setNotice(message)
               // The shown day changes when copied onto it; recents either way
               reload()
