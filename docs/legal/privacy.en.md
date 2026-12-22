@@ -39,12 +39,12 @@ the technical data in the last rows, which the service creates while you use it.
 | --- | --- | --- |
 | **Account**: e-mail address, password (only as a hash, which cannot be turned back into the password), when you last changed it, language, when the account was made | To give you an account, sign you in and keep others out | The contract with you, the terms of use: Art. 6(1)(b) |
 | **Food**: your foods and their nutrition values, favourites, what you ate, how much, on which day and at which meal, quick entries, your daily calorie target | To keep your diary and add up your totals | The contract: Art. 6(1)(b). Where this counts as health data: your explicit consent, Art. 9(2)(a) |
-| **Training**: exercises, workouts, sets, repetitions, weights lifted, programs, and the note you may add to a workout | To keep your training log | The contract: Art. 6(1)(b) |
+| **Training**: exercises, workouts, sets, repetitions, weights lifted, programs, how many workouts a week you aim for, the days you paused that goal (never the reason), and the note you may add to a workout | To keep your training log | The contract: Art. 6(1)(b) |
 | **Body weight** *(off unless you agree)*: your weigh-ins, the change in kg a week you aim for, and the weekly estimates Haki makes from your weight and your food diary | To show your trend, estimate the energy you use and suggest a calorie target | Your explicit consent: Art. 6(1)(a) and 9(2)(a) |
 | **Record of your consent**: which text, version and language, when you gave it, when you withdrew it | To be able to prove it | Legal obligation: Art. 6(1)(c) with Art. 7(1) |
 | **Password reset requests**: that you asked, and when | To limit how many are sent | The contract: Art. 6(1)(b) |
 | **Messages you send me**: your address and what you write | To answer you | My legitimate interest in answering: Art. 6(1)(f). For a request about your rights, my legal obligation: Art. 6(1)(c) |
-| **Server logs**: IP address, time, the address requested on the server (it can contain the words you searched for, a date or a scanned barcode), the page it came from, the result, browser type. An error report can also contain values you had just entered | To keep the service working and safe, and to find faults | My legitimate interest in a safe service: Art. 6(1)(f) |
+| **Server logs**: IP address, time, the kind of page or action requested, the page it came from, the result, browser type. The words you search for, the dates you look at and the barcodes you scan are left out | To keep the service working and safe, and to find faults | My legitimate interest in a safe service: Art. 6(1)(f) |
 | **Backups**: a copy of the whole database | To recover from a fault | My legitimate interest in not losing your data, and the duty to keep it safe: Art. 6(1)(f) and 32. For the health data in it: your explicit consent, Art. 9(2)(a) |
 | **Deletion log**: your internal account number, when the account was made, what was deleted and when. No e-mail address | So that restoring a backup does not bring back what you deleted | My legitimate interest in making deletions last: Art. 6(1)(f) |
 
@@ -52,7 +52,6 @@ the technical data in the last rows, which the service creates while you use it.
 > not ask before the food diary, so the "explicit consent" in the Food row is
 > **not true yet** (Gap 1). Body weight, password reset and barcode scanning
 > are switched off in production today. Delete a row if its feature stays off.
-> Rewrite the Server logs row when the change to the logs is live (Gap 6).
 
 You are not obliged by law to give me any data. Without an e-mail address and a
 password there is no account. Everything else is up to you: what you do not
@@ -67,13 +66,10 @@ Body weight is health data. Haki stores it only after you read a short text and
 press "I agree".
 
 You can withdraw that consent at any time, in Profile, without giving a reason
-and without your password. Haki then deletes your weigh-ins and the estimates
-at once, and your calorie target goes back to the number you set yourself. What
-was done before stays lawful. The rest of the app keeps working. Copies in
-backups go later: see section 6.
-
-> **Draft note.** The weekly goal in kg is not deleted on withdrawal today
-> (Gap 3).
+and without your password. Haki then deletes your weigh-ins, the estimates and
+your weekly goal at once, and your calorie target goes back to the number you set
+yourself. What was done before stays lawful. The rest of the app keeps working.
+Copies in backups go later: see section 6.
 
 **The adaptive target.** If you turn it on, a formula compares what you logged
 with how your weight changed, over about three weeks, and suggests a daily
