@@ -112,7 +112,7 @@ order:
 | 5 | **Real e-mail, for password reset** | The reset works with any SMTP server; prod refuses to start with reset on and the log-only mail | A provider (it may cost money: Andrei), then the switch in prod |
 | 6 | **E-mail verification** | The backend, behind a flag that is off (#316) | The screens; it needs step 5 |
 | 7 | **Session length** | Done in prod: a login renews itself, 7 days without use, 30 at most, and a password change ends it (#326, #368) | Nothing |
-| 8 | **Closed signup** | Anyone who reaches the app can sign up. The backend for invitation links is on `main`, behind a flag that is off (#348) | Decided: the beta is by invitation only. The screens, then the switch; who may invite is still open |
+| 8 | **Closed signup** | Anyone who reaches the app can sign up. The backend for invitation links is on `main`, behind a flag that is off (#348) | Decided: the beta is by invitation only. At first only Andrei's account may invite. The screens, then the switch with his account's id |
 | 9 | **Barcode go-live** | See phase 5 | The scan screen, Andrei's answer on the ODbL (below), then the switch in prod |
 
 The condition for longer logins is met: a logout in one tab ends the session
