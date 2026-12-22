@@ -16,7 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import Connection, Engine, delete, func, select
 from sqlalchemy.orm import Session
 
-from app.auth import SessionDep, issued_for, token_for
+from app.auth import SessionDep, end_sessions, issued_for
 from app.config import settings
 from app.errors import ApiError, ErrorCode
 from app.mail import MailServerUnreachable, deliver, send_password_reset
@@ -139,16 +139,17 @@ def confirm_reset(data: PasswordResetConfirmIn, session: SessionDep) -> TokenRes
 
     400 for a token that is not a reset token (an access token never resets
     a password), has expired, or was used up since by a password change or
-    by logging out the other devices.
+    by logging out the other devices, even one that lands at the same moment.
     """
     claims = decode_reset_token(data.token)
     user = None if claims is None else session.get(User, claims.user_id)
     if claims is None or user is None or not issued_for(claims, user):
         raise ApiError(ErrorCode.INVALID_RESET_TOKEN)
-    user.password_hash = hash_password(data.new_password)
-    user.password_changed_at = datetime.now(UTC)
+    values: dict[str, Any] = {"password_hash": hash_password(data.new_password)}
     # The link reached the mailbox, which is all a verification proves
     if settings.email_verification_enabled and user.email_verified_at is None:
-        user.email_verified_at = user.password_changed_at
-    session.commit()
-    return token_for(user)
+        values["email_verified_at"] = datetime.now(UTC)
+    token = end_sessions(session, user, **values)
+    if token is None:
+        raise ApiError(ErrorCode.INVALID_RESET_TOKEN)
+    return token
