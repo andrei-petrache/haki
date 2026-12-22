@@ -425,6 +425,7 @@ export const en = {
   'movement.showName': 'See the movement: {name}',
   'movement.hide': 'Hide the movement',
   'movement.hideName': 'Hide the movement: {name}',
+  'movement.failed': 'The drawing did not load. Check your connection, then open it again or reload the page.',
   'movement.picture': '{name}, the movement drawn from the side',
   'movement.breatheOut': 'Effort: breathe out',
   'movement.breatheIn': 'Return: breathe in',

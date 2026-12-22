@@ -430,6 +430,7 @@ export const ro: Dictionary = {
   'movement.showName': 'Vezi mișcarea: {name}',
   'movement.hide': 'Ascunde mișcarea',
   'movement.hideName': 'Ascunde mișcarea: {name}',
+  'movement.failed': 'Desenul nu s-a încărcat. Verifică conexiunea, apoi deschide-l din nou sau reîncarcă pagina.',
   'movement.picture': '{name}, mișcarea desenată din lateral',
   'movement.breatheOut': 'Efort: dă aerul afară',
   'movement.breatheIn': 'Revenire: trage aer',
