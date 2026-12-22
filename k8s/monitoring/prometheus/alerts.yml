@@ -130,6 +130,20 @@ groups:
           summary: Prod's newest backup off the PC is more than 26 hours old
           description: "The newest backup copied off the PC is more than 26 hours old: the hourly copy fails, or the nightly backup does. ~/.local/state/haki-offsite/status.txt on the PC says why."
 
+      # The same for a PC that is on for less than those 6 hours a day, as
+      # HakiProdBackupMissing above. 90 minutes: the run that starts with the
+      # PC, then the wait for the hourly copy. No Lease, no alert, here too
+      - alert: HakiProdBackupCopyMissing
+        expr: |
+          time() - kube_lease_renew_time{namespace="monitoring", lease="haki-offsite-copy"} > 50 * 3600
+        for: 90m
+        labels:
+          severity: critical
+          environment: prod
+        annotations:
+          summary: Prod's newest backup off the PC is more than two days old
+          description: "The newest backup copied off the PC is more than 50 hours old. ~/.local/state/haki-offsite/status.txt on the PC says why."
+
       # A failed backup Job stays listed for days, so it counts only until a
       # later run succeeds
       - alert: HakiProdBackupFailed
