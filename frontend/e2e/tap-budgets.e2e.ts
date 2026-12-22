@@ -279,6 +279,9 @@ test('start the next program day from Today and log its first set', async () => 
   // The tick itself is not stored; the first set's reps and kg must be
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
+  // Saved as started: the summary comes first; Done opens the workout
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.workout-exercise .sets li').first()).toHaveText(/^5 × 100 kg/)
   const list = (await api(page, 'GET', '/workouts')).body as { id: number; performed_on: string; program_day_id: number | null }[]
   const started = list.filter((w) => w.program_day_id === program.days[0].id)
