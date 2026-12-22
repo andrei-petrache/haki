@@ -211,6 +211,13 @@ can be verified, even when it is slower.
 | Progress is one endpoint, `GET /progress`, computed from the logged sets, no new table | Nothing to migrate or keep in step; twelve weeks of one person's sets are cheap to read |
 | A workout's exercises are reached by numbered steps, with Save always in reach | At the gym the next set and Save matter; the old page was one long form |
 | A week of only bodyweight sets is counted in sets | Its volume is 0 kg, and an empty chart would say that nobody trained |
+| The staging bump compares with what staging runs, not with the push before (#349) | A replaced or failed run on `main` forgot its change; now the next one catches up |
+| Verification links are limited per address, kept as a keyed hash for a day (#370) | Deleting an account and signing up again no longer resets the count, so nobody can flood someone else's mailbox |
+| Of two requests about one account at the same moment, one wins (#402) | The write checks that nothing changed meanwhile; before, a password change could be silently undone by another |
+| Today is shown when it is whole, not card by card (#399) | Cards that pushed each other down put the wrong button under the finger |
+| Something moves only as an answer to what the user did (#398, #430) | Motion that says "done" helps at the gym; motion for its own sake slows a phone and tires the eye. Off with reduced motion |
+| One lifter on the login page and beside the first steps, on a computer only (#437, #438) | The first page was a small form on a black window; the drawing is code that was there already, loaded apart. On a phone the form needs the room |
+| A drawing that fails to load says so in its place (#428) | React's `lazy` throws, and the whole app went blank without signal in the gym |
 
 ## Bugs caught before they shipped
 
