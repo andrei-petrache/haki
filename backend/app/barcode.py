@@ -41,9 +41,9 @@ needs; one more is answered at once, as if it were unreachable.
 When Open Food Facts cannot be reached, a cached product up to 180 days old
 is served, marked stale.
 
-This module logs no barcode: what a person scans is what they eat. The code
-is in the request's path, though, so the access logs (uvicorn's and Nginx's)
-record it with each lookup, as they record every path.
+No barcode is logged: what a person scans is what they eat. This module logs
+none, and Nginx's access log writes "-" for the code in the request's path
+(frontend/nginx.conf, checked by scripts/check-log-privacy.sh).
 """
 
 import http.client
