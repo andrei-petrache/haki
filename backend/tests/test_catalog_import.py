@@ -1,6 +1,9 @@
 import json
+import os
 import re
 import shutil
+import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -742,3 +745,20 @@ def test_catalog_calories_stop_at_the_users_cap(
         with pytest.raises(BadData, match="less than or equal to 950"):
             import_catalog(session, data_dir)
         assert count(session, CatalogFood) == 0
+
+
+def test_the_import_starts_without_the_apps_settings(tmp_path: Path) -> None:
+    """Its Job is given no JWT secret, so nothing it imports may read them."""
+    env = {k: v for k, v in os.environ.items() if k != "JWT_SECRET_KEY"}
+    code = "import sys, app.catalog_import; sys.exit('app.config' in sys.modules)"
+
+    # In a folder with no .env near it
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=env | {"PYTHONPATH": str(Path(__file__).parents[1])},
+        capture_output=True,
+        text=True,
+    )
+
+    assert done.returncode == 0, done.stderr

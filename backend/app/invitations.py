@@ -1,6 +1,6 @@
 """Invitations: while settings.invitations_enabled is on, signup needs one,
-and any user can make a few. Off (the default), signup is open and these
-endpoints answer 404.
+and the accounts in settings.invitation_user_ids can make a few. Off (the
+default), signup is open and these endpoints answer 404.
 
 The link carries the code in its fragment (PUBLIC_BASE_URL/invite#code=…),
 which neither the proxy's log nor a Referer ever sees. It is shown once,
@@ -47,8 +47,11 @@ def invitation_link(code: str) -> str:
 def create_invitation(
     current_user: CurrentUser, session: SessionDep
 ) -> NewInvitationResponse:
-    """Make an invitation; its link is in this answer only. 409
+    """Make an invitation; its link is in this answer only. 403
+    invitation_not_allowed for an account that may not invite, 409
     invitation_limit with INVITATIONS_MAX_OPEN open ones already."""
+    if current_user.id not in settings.invitation_user_ids:
+        raise ApiError(ErrorCode.INVITATION_NOT_ALLOWED)
     now = datetime.now(UTC)
     # One at a time per user, so the limit is exact
     lock_account(session, current_user)

@@ -80,9 +80,14 @@ class Settings(DatabaseSettings):
     email_verification_since: AwareDatetime | None = None
     # Signup by invitation only (app/invitations.py): off by default, and
     # then anyone may sign up and its endpoints answer 404. On, an empty
-    # database has nobody who could invite: sign up first, then turn it on.
+    # database has nobody who could invite: sign up first, then turn it on
+    # with your account's id in INVITATION_USER_IDS.
     # The links are built from PUBLIC_BASE_URL (below).
     invitations_enabled: bool = False
+    # The accounts that may invite, by id: a JSON list, like [1]. Ids, because
+    # an e-mail address does not belong in a public repo. [] or unset:
+    # nobody may; an empty string stops the start.
+    invitation_user_ids: frozenset[int] = frozenset()
     # Open invitations a user may have at once, and how long each is valid
     invitations_max_open: int = Field(default=5, ge=1, le=50)
     invitation_days: int = Field(default=7, ge=1, le=30)

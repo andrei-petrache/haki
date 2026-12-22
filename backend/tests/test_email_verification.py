@@ -107,6 +107,7 @@ def test_off_nothing_exists_and_signup_sends_nothing(
         "target_mode",
         "goal_kg_per_week",
         "created_at",
+        "can_invite",
     }
     assert sent == []
     count = select(func.count()).select_from(EmailVerificationToken)

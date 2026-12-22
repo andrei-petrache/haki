@@ -156,11 +156,16 @@ def fill_account(client: TestClient, headers: dict[str, str]) -> None:
         settings.email_verification_enabled = enabled
     # And an open invitation
     enabled = settings.invitations_enabled
+    inviters = settings.invitation_user_ids
     settings.invitations_enabled = True
+    settings.invitation_user_ids = frozenset(
+        {client.get("/auth/me", headers=headers).json()["id"]}
+    )
     try:
         post("/auth/me/invitations", {})
     finally:
         settings.invitations_enabled = enabled
+        settings.invitation_user_ids = inviters
 
 
 def delete_account(

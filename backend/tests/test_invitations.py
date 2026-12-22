@@ -25,7 +25,9 @@ INVITATIONS = "/auth/me/invitations"
 def inviter(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     """The first account signs up while signup is open; then it closes."""
     headers = register_and_login(client, "andrei@example.com")
+    me = client.get("/auth/me", headers=headers).json()["id"]
     monkeypatch.setattr(settings, "invitations_enabled", True)
+    monkeypatch.setattr(settings, "invitation_user_ids", frozenset({me}))
     return headers
 
 
@@ -120,6 +122,42 @@ def test_without_a_valid_invitation_a_taken_email_looks_like_a_free_one(
 
     assert taken.status_code == free.status_code
     assert taken.json() == free.json()
+
+
+def test_only_the_listed_accounts_may_invite(
+    client: TestClient, inviter: dict[str, str], session: Session
+) -> None:
+    code = invite(client, inviter)["code"]
+    assert sign_up(client, code).json()["can_invite"] is False
+    login = client.post("/auth/login", json={"email": GUEST, "password": PASSWORD})
+    guest = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    refused = client.post(INVITATIONS, headers=guest)
+
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "invitation_not_allowed"
+    assert count(session, Invitation) == 0
+    assert client.get("/auth/me", headers=guest).json()["can_invite"] is False
+    assert client.get("/auth/me", headers=inviter).json()["can_invite"] is True
+
+
+def test_nobody_may_invite_unless_listed_and_switched_on(
+    client: TestClient, inviter: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert Settings.model_fields["invitation_user_ids"].default == frozenset()
+
+    monkeypatch.setattr(settings, "invitations_enabled", False)
+
+    me = client.get("/auth/me", headers=inviter).json()
+    assert me["can_invite"] is False
+
+
+def test_the_accounts_that_may_invite_come_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("INVITATION_USER_IDS", "[1, 7]")
+
+    assert Settings().invitation_user_ids == {1, 7}
 
 
 def test_an_expired_invitation_is_refused_and_not_listed(
