@@ -1,0 +1,474 @@
+/*
+ * The look on top of App.css's layout: depth instead of outlines, one hero
+ * per screen, colour that carries meaning. The red gradient is for actions
+ * and progress; each macro has its own colour everywhere it shows.
+ */
+
+body {
+  background:
+    radial-gradient(60rem 26rem at 50% -12rem, rgb(201 58 46 / 28%), transparent 70%) no-repeat,
+    var(--ground);
+}
+
+/* Surfaces: a soft light from above instead of a grey outline */
+.card {
+  border-color: transparent;
+  background: linear-gradient(180deg, rgb(255 255 255 / 3.5%), transparent 7rem) var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 10px 30px rgb(0 0 0 / 28%);
+}
+
+h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.brand {
+  letter-spacing: -0.04em;
+}
+
+/* A list of cards, or a page of blocks, needs no card around it */
+.card:has(> .workout-list),
+.card:has(> .plan-day),
+.card:has(> .workout-exercise) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Actions */
+button:not(.secondary, .icon, .tab, .link, .chip, .card, .choice, .tick, .day-label, .entry-open,
+    .food-open, .result-head, .workout-card, :disabled):not(.segmented *) {
+  background: var(--accent-gradient);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 6px 18px rgb(201 58 46 / 28%);
+}
+
+button.secondary,
+button.icon {
+  border-color: transparent;
+  background: var(--raised);
+}
+
+button.icon.star {
+  background: none;
+}
+
+button.chip {
+  border-color: transparent;
+  background: var(--raised);
+}
+
+input,
+select,
+textarea {
+  border-color: transparent;
+}
+
+.segmented button[aria-pressed='true'],
+.segmented button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--selected);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+}
+
+/* Today: the ring, with what is left in the middle */
+.hero {
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Ring and macros side by side: the meals stay on the first screen */
+.hero:has(> .ring) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hero > .muted {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.hero > .ring ~ .macros {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ring {
+  position: relative;
+  width: 100%;
+  max-width: 13rem;
+  justify-self: center;
+  aspect-ratio: 1;
+}
+
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke: var(--raised);
+  stroke-width: 11;
+}
+
+.ring .ring-value {
+  stroke: url('#ring-gradient');
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ring.over .ring-value {
+  stroke: var(--accent-fill);
+}
+
+.hero .calories {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.ring .calories {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+}
+
+.hero .calories .big {
+  font-size: clamp(2.2rem, 11vw, 3.2rem);
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+
+.hero .calories.over .big {
+  color: var(--accent-text);
+}
+
+.hero .macros {
+  width: 100%;
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.macros > div {
+  --share: 0%;
+  padding: 0.65rem 0.75rem 0.7rem;
+  border-radius: var(--radius-field);
+  background: var(--raised);
+}
+
+.macros dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.macros dd {
+  font-family: var(--font-num);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* Beside the ring: name and grams on one line */
+.ring ~ .macros > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 0.4rem;
+  padding: 0;
+  background: none;
+}
+
+.ring ~ .macros dt {
+  font-size: 0.74rem;
+}
+
+.ring ~ .macros dd {
+  font-size: 1rem;
+}
+
+.ring ~ .macros > div::after {
+  grid-column: 1 / -1;
+  margin-top: 0.3rem;
+}
+
+/* The macro's share of the day's energy */
+.macros > div::after {
+  content: '';
+  display: block;
+  height: 4px;
+  margin-top: 0.45rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--macro) var(--share), var(--line) var(--share));
+}
+
+.macro-protein {
+  --macro: var(--protein);
+}
+
+.macro-carbs {
+  --macro: var(--carbs);
+}
+
+.macro-fat {
+  --macro: var(--fat);
+}
+
+/* Meals */
+.meal-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 12px;
+  color: var(--carbs);
+  background: color-mix(in srgb, var(--carbs) 14%, transparent);
+}
+
+.card.meal-line {
+  gap: 0.8rem;
+  padding: 0.8rem 1.1rem 0.8rem 0.8rem;
+}
+
+.meal-line > .grow {
+  font-weight: 600;
+}
+
+.meal-line .muted {
+  font-weight: 400;
+}
+
+.meal h3 {
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.meal .kcal,
+.meal-line .kcal {
+  font-size: 1.15rem;
+}
+
+.rows > li,
+.plan-list li {
+  border-top-color: rgb(255 255 255 / 6%);
+}
+
+/* Workouts and programs */
+.workout-list {
+  gap: 0.75rem;
+}
+
+button.workout-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  border-color: transparent;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+button.workout-card::after {
+  content: '›';
+  font-size: 1.4rem;
+  color: var(--muted);
+}
+
+.workout-card > .grow {
+  display: flex;
+  flex-direction: column;
+}
+
+.workout-card strong {
+  font-weight: 600;
+}
+
+.card-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 14px;
+  font-family: var(--font-num);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-fill) 20%, transparent);
+}
+
+.workout-exercise,
+.plan-day {
+  gap: 0.75rem;
+  padding: 1.1rem;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+/* A set is a tile; the one with a record stands out */
+.sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: set;
+}
+
+.sets li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-field);
+  font-family: var(--font-num);
+  font-weight: 700;
+  counter-increment: set;
+  background: var(--raised);
+}
+
+.sets li::before {
+  content: counter(set);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.sets li:has(.record) {
+  background: color-mix(in srgb, var(--accent-fill) 24%, var(--raised));
+}
+
+.sets .record {
+  align-self: flex-start;
+  margin: 0.3rem 0 0;
+  font-family: var(--font-text);
+  font-size: 0.7rem;
+}
+
+.next-day {
+  background:
+    radial-gradient(20rem 12rem at 100% 0, rgb(201 58 46 / 35%), transparent 75%),
+    var(--surface);
+}
+
+.next-day h3 {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+
+/* Login: the name is the hero */
+.container > h1 {
+  margin-top: 14vh;
+  font-size: 4.5rem;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--text);
+}
+
+.container > h1::after {
+  content: '.';
+  color: var(--accent-text);
+}
+
+.container > .tagline {
+  margin: 0.5rem 0 2rem;
+  font-size: 1.1rem;
+}
+
+.container > .card form > button:not(.link, .secondary) {
+  min-height: 50px;
+}
+
+@media (max-width: 30rem) {
+  /* The bar floats over the page */
+  .tabs {
+    right: 10px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 10px;
+    padding: 5px;
+    border: 0;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--nav-bg) 88%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 9%),
+      0 12px 32px rgb(0 0 0 / 60%);
+    backdrop-filter: blur(18px);
+  }
+
+  .tabs {
+    /* Wide names get the room that short ones leave */
+    grid-template-columns: repeat(5, auto);
+  }
+
+  .tabs button.tab {
+    border-radius: 17px;
+  }
+
+  /* The page fades out under the bar */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 9;
+    height: calc(76px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--ground) 60%);
+    pointer-events: none;
+  }
+
+  .card:has(> .workout-list) .card-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .card:has(> .workout-list) .card-head button {
+    min-height: 48px;
+  }
+
+  .tabs button.tab[aria-current='page'],
+  .tabs button.tab[aria-current='page']:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent-fill) 22%, transparent);
+  }
+
+  .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  /* A day's button goes under its exercises, as wide as the card */
+  .plan-day .card-head {
+    display: contents;
+  }
+
+  .plan-day button.start-day-button {
+    order: 1;
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      transform 0.12s ease,
+      background-color 0.15s ease;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring .ring-value {
+    transition: none;
+  }
+}

@@ -97,11 +97,16 @@ function WorkoutList({
                 className="workout-card"
                 onClick={() => onOpen(workout.id)}
               >
-                <strong>{formatShortDay(workout.performed_on)}</strong>
-                {workout.note && <span>{shorten(workout.note, NOTE_PREVIEW_LENGTH)}</span>}
-                <span className="muted">
-                  {t('count.exercises', { count: workout.exercise_count })} ·{' '}
-                  {t('count.sets', { count: workout.set_count })}
+                <span className="card-tile" aria-hidden="true">
+                  {Number(workout.performed_on.slice(8))}
+                </span>
+                <span className="grow">
+                  <strong>{formatShortDay(workout.performed_on)}</strong>
+                  {workout.note && <span>{shorten(workout.note, NOTE_PREVIEW_LENGTH)}</span>}
+                  <span className="muted">
+                    {t('count.exercises', { count: workout.exercise_count })} ·{' '}
+                    {t('count.sets', { count: workout.set_count })}
+                  </span>
                 </span>
               </button>
             </li>

@@ -48,6 +48,7 @@ import { loadWeightUnit, parseWeightUnit, saveWeightUnit } from './units'
 import type { WeightUnit } from './units'
 import WorkoutsPage from './WorkoutsPage'
 import './App.css'
+import './look.css'
 
 type Tab = 'today' | 'foods' | 'workouts' | 'programs' | 'profile'
 
