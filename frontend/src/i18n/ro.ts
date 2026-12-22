@@ -112,7 +112,7 @@ export const ro: Dictionary = {
   'foods.addTitle': 'Adaugă un aliment',
   'foods.add': 'Adaugă',
   'foods.yours': 'Alimentele tale',
-  'foods.none': 'Niciun aliment încă. Adaugă-l pe primul mai sus.',
+  'foods.none': 'Niciun aliment încă. Ia-l pe primul din catalog sau adaugă unul al tău.',
   'foods.row': '{kcal}\u00a0kcal · P\u00a0{protein} · C\u00a0{carbs} · G\u00a0{fat} la 100\u00a0g',
   'foods.deleteConfirm': 'Ștergi „{name}”?',
   'foods.favourite': 'Favorit: {name}',
@@ -242,6 +242,9 @@ export const ro: Dictionary = {
   'foods.macros': 'P\u00a0{protein} · C\u00a0{carbs} · G\u00a0{fat} la 100\u00a0g',
   'foods.removed': 'Am șters {name}.',
   'foods.added': 'Am adăugat {name} la alimentele tale.',
+  'foods.editTitle': 'Modifici',
+  'foods.detailTitle': 'Un aliment',
+  'foods.pick': 'Alege un aliment din listă ca să-l modifici sau să-i numești porțiile, ori adaugă unul nou.',
   'foods.inDiary': 'E în jurnal, așa că nu poate fi șters.',
 
   'today.previousDay': 'Ziua de dinainte',

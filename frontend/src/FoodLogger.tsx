@@ -21,6 +21,7 @@ import {
   offeredPortions,
   portionLabel,
   portionName,
+  samePortion,
   startAmount,
   stepCount,
 } from './portions'
@@ -66,7 +67,7 @@ function LogRow({
   const amount = portion ? count : typedGrams
 
   function choose(next: Portion | null) {
-    if (next === portion) return
+    if (samePortion(next, portion)) return
     // To grams: what was counted; to a portion: one of it
     if (!next) setGrams(valid ? grams : 100)
     else setCount(1)
@@ -84,7 +85,7 @@ function LogRow({
             <button
               key={option.id ?? `catalog-${index}`}
               type="button"
-              aria-pressed={option === portion}
+              aria-pressed={samePortion(option, portion)}
               onClick={() => choose(option)}
             >
               {portionName(option, 1, locale)}
@@ -269,7 +270,7 @@ export default function FoodLogger({
           last ? void log({ origin: 'own', food }, last.grams, last.portion) : setOpen({ origin: 'own', food })
         }
       >
-        {name}
+        <span className="chip-name">{name}</span>
         {food.estimated && <EstimateMark />}
         {amount && <span className="chip-grams"> {amount}</span>}
       </button>

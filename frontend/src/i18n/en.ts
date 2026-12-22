@@ -112,7 +112,7 @@ export const en = {
   'foods.addTitle': 'Add a food',
   'foods.add': 'Add food',
   'foods.yours': 'Your foods',
-  'foods.none': 'No foods yet. Add the first one above.',
+  'foods.none': 'No foods yet. Take your first from the catalog, or add one of your own.',
   'foods.row': '{kcal}\u00a0kcal · P\u00a0{protein} · C\u00a0{carbs} · F\u00a0{fat} per 100\u00a0g',
   'foods.deleteConfirm': 'Delete "{name}"?',
   'foods.favourite': 'Favourite: {name}',
@@ -242,6 +242,9 @@ export const en = {
   'foods.macros': 'P\u00a0{protein} · C\u00a0{carbs} · F\u00a0{fat} per 100\u00a0g',
   'foods.removed': 'Deleted {name}.',
   'foods.added': 'Added {name} to your foods.',
+  'foods.editTitle': 'Change',
+  'foods.detailTitle': 'A food',
+  'foods.pick': 'Choose a food in the list to change it or name its portions, or add a new one.',
   'foods.inDiary': 'In your diary, so it cannot be deleted.',
 
   'today.previousDay': 'Previous day',

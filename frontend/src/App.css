@@ -1181,7 +1181,22 @@ button.choice.create {
   background: var(--surface);
 }
 
+/* A recent food: a long name is cut, never its amount ("Yogurt with fruit, l… 150 g") */
+.chip-row button.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  max-width: 16rem;
+}
+
+.chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .chip-grams {
+  flex: none;
   color: var(--muted);
 }
 
@@ -1661,6 +1676,68 @@ button.food-open:hover:not(:disabled) {
 
 .food-list button.star[aria-pressed='true'] {
   color: var(--accent-text);
+}
+
+/* A computer: the list, and beside it what is open (a food, a new one, the
+   catalog), in a plate that stays in view while the list scrolls */
+.container:has(> .app-header > .tabs):has(.foods-layout) {
+  --page-width: 72rem;
+}
+
+.foods-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.foods-layout > .card {
+  margin: 0;
+}
+
+.foods-detail {
+  position: sticky;
+  top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+}
+
+.foods-detail > h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "Change" over the food's name */
+.foods-detail > .overline {
+  margin: 0 0 -0.75rem;
+}
+
+.foods-detail > h2:focus {
+  outline: none;
+}
+
+.foods-detail > .catalog-picker {
+  padding: 0;
+  background: none;
+}
+
+/* The food open: beside the list, or in it on a phone */
+.food-list > li.selected,
+.food-list > li.food-editing {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-field);
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--steel);
+}
+
+/* New food or From the catalog: the one open is chosen */
+.foods-card .actions button.secondary[aria-expanded='true'] {
+  border-color: var(--steel);
+  background: var(--selected);
 }
 
 /* Direction A: a day as words outside Today's header (the workout

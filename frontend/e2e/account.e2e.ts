@@ -69,7 +69,7 @@ test('change the password: checked here first, then by the server', async () => 
   const refused = other.waitForResponse((response) => response.status() === 401)
   await other.getByRole('navigation').getByRole('button', { name: 'Foods', exact: true }).click()
   await refused
-  await expect(other.getByText('No foods yet. Add the first one above.')).toBeVisible()
+  await expect(other.getByText('No foods yet. Take your first from the catalog, or add one of your own.')).toBeVisible()
   await expect(other.locator('.error')).toHaveCount(0)
   await expect(other.getByRole('heading', { name: 'Welcome back' })).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('haki_token'))).toBe(newToken)
