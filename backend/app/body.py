@@ -220,7 +220,14 @@ def target_for(session: Session, user: User, day: date, create: bool) -> TargetR
             goal_kg_per_week=user.goal_kg_per_week,
         )
     week_start = day - timedelta(days=day.weekday())
-    found = weekly_estimate(session, user, week_start, create)
+    found = weekly_estimate(session, user, week_start, create=False)
+    if found is None and create:
+        # A withdrawal may have deleted the estimates since the check above:
+        # asked again under the lock, so none is stored after it
+        lock_user(session, user, share=True)
+        if user.target_mode != "adaptive" or not has_consent(session, user):
+            return target_for(session, user, day, create=False)
+        found = weekly_estimate(session, user, week_start, create=True)
     if found is None:
         return TargetResponse(
             target_mode="adaptive",
