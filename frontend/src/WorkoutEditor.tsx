@@ -126,7 +126,10 @@ function ExerciseBlock({
   }
 
   return (
-    <fieldset className="exercise-block">
+    <fieldset
+      className={`exercise-block${item.sets.length > 0 && firstOpen === -1 ? ' complete' : ''}`}
+      tabIndex={-1}
+    >
       <legend className="muted">{t('workouts.exerciseN', { n: index + 1 })}</legend>
       <div className="exercise-head">
         <div className="grow">
@@ -292,6 +295,7 @@ export default function WorkoutEditor({
   const [busy, setBusy] = useState(false)
   // Set synchronously, unlike busy: a double click must not save twice
   const saving = useRef(false)
+  const form = useRef<HTMLFormElement>(null)
   // Rows a tick filled from a suggestion, by setKey: as they were, as filled
   const tickFilled = useRef(new Map<string, { before: SetFields; after: SetFields }>())
 
@@ -478,13 +482,26 @@ export default function WorkoutEditor({
     )
   }
 
+  /** To an exercise further up or down, its title under the fixed head. */
+  function goTo(index: number) {
+    const block = form.current?.querySelectorAll<HTMLElement>('.exercise-block')[index]
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    block?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+    // So a keyboard or a screen reader goes on from there too
+    block?.focus({ preventScroll: true })
+  }
+
   async function handleSave(current: WorkoutFields, loaded: Exercise[]) {
     if (saving.current) return
     let known = loaded
     const found = validateWorkout(current, undefined, weightUnit)
     setErrors(found)
     setSaveError(null)
-    if (Object.keys(found).length > 0) return
+    if (Object.keys(found).length > 0) {
+      // Save is in reach from anywhere: show what stopped it
+      window.setTimeout(() => form.current?.querySelector('.error')?.scrollIntoView({ block: 'center' }), 0)
+      return
+    }
 
     saving.current = true
     setBusy(true)
@@ -555,9 +572,14 @@ export default function WorkoutEditor({
     setBlockKeys(kept)
   }
 
+  const doneOf = (index: number) => (done[index] ?? []).slice(0, fields.exercises[index].sets.length).filter(Boolean).length
+  const doneSets = fields.exercises.reduce((sum, _, index) => sum + doneOf(index), 0)
+  const allSets = fields.exercises.reduce((sum, item) => sum + item.sets.length, 0)
+
   return (
     <form
-      className="card"
+      ref={form}
+      className="card session"
       // Our own validation shows each error next to its row
       noValidate
       onSubmit={(event) => {
@@ -565,39 +587,51 @@ export default function WorkoutEditor({
         void handleSave(fields, catalog)
       }}
     >
-      <div className="editor-head">
-        <div>
-          <h2>{planDay ? planDay.name || t('programs.dayTitle', { position: planDay.position, name: '' }) : title}</h2>
-          {/* The day as words, under the title: a tap opens the date picker */}
-          <DayChoice
-            day={fields.performedOn}
-            fieldLabel={t('workouts.date')}
-            onChange={(day) => {
-              setErrors((old) => withoutKeys(old, DATE_KEY))
-              setFields({ ...fields, performedOn: day })
-            }}
-          />
+      <div className="session-head">
+        <div className="editor-head">
+          <div>
+            <h2>{planDay ? planDay.name || t('programs.dayTitle', { position: planDay.position, name: '' }) : title}</h2>
+            <div className="session-when">
+              {/* The day as words, under the title: a tap opens the date picker */}
+              <DayChoice
+                day={fields.performedOn}
+                fieldLabel={t('workouts.date')}
+                onChange={(day) => {
+                  setErrors((old) => withoutKeys(old, DATE_KEY))
+                  setFields({ ...fields, performedOn: day })
+                }}
+              />
+              {doneSets > 0 && <p className="session-count">{t('session.count', { done: doneSets, count: allSets })}</p>}
+            </div>
+          </div>
+          <button type="submit" disabled={busy}>
+            {busy ? t('common.saving') : t('common.save')}
+          </button>
         </div>
-        <button type="submit" disabled={busy}>
-          {busy ? t('common.saving') : t('common.save')}
-        </button>
+        {saveError && (
+          <p className="error" role="alert">
+            {saveError}
+          </p>
+        )}
+        {fields.exercises.length > 1 && (
+          <div className="session-steps" role="group" aria-label={t('session.steps')}>
+            {fields.exercises.map((item, index) => (
+              <button
+                key={blockKeys[index] ?? `new-${index}`}
+                type="button"
+                className={`chip session-step${item.sets.length > 0 && doneOf(index) === item.sets.length ? ' complete' : ''}`}
+                aria-label={t('session.goTo', { n: index + 1, done: doneOf(index), count: item.sets.length })}
+                onClick={() => goTo(index)}
+              >
+                {index + 1}
+                <progress max={Math.max(item.sets.length, 1)} value={doneOf(index)} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <FieldError errors={errors} field={DATE_KEY} />
       {restored && <p className="muted draft-note">{t('workouts.draftKept')}</p>}
-      <label>
-        {t('workouts.note')}
-        <textarea
-          rows={3}
-          maxLength={MAX_NOTE_LENGTH}
-          value={fields.note}
-          onChange={(event) => {
-            setErrors((old) => withoutKeys(old, NOTE_KEY))
-            setFields({ ...fields, note: event.target.value })
-          }}
-        />
-      </label>
-      <FieldError errors={errors} field={NOTE_KEY} />
-
       {(() => {
         const plans = plannedForBlocks(fields.exercises, planDay)
         return fields.exercises.map((item, index) => (
@@ -634,8 +668,20 @@ export default function WorkoutEditor({
         {t('workouts.addExercise')}
       </button>
 
-      {saveError && <p className="error">{saveError}</p>}
       <RestStart />
+      <label className="session-note">
+        {t('workouts.note')}
+        <textarea
+          rows={2}
+          maxLength={MAX_NOTE_LENGTH}
+          value={fields.note}
+          onChange={(event) => {
+            setErrors((old) => withoutKeys(old, NOTE_KEY))
+            setFields({ ...fields, note: event.target.value })
+          }}
+        />
+      </label>
+      <FieldError errors={errors} field={NOTE_KEY} />
 
       <div className="actions">
         <button type="button" className="link" onClick={discard}>
