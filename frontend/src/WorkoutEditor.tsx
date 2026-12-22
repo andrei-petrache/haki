@@ -302,7 +302,10 @@ export default function WorkoutEditor({
   // The head is not fixed while typing on a phone: bring its error in view,
   // once, not on every letter typed after it
   useEffect(() => {
-    if (saveError) form.current?.querySelector('.session-head .error')?.scrollIntoView({ block: 'nearest' })
+    const head = form.current?.querySelector('.session-head')
+    // A fixed head already shows it; scrolling would only lose the place
+    if (!saveError || !head || getComputedStyle(head).position !== 'static') return
+    head.querySelector('.error')?.scrollIntoView({ block: 'nearest' })
   }, [saveError])
 
   useEffect(() => {

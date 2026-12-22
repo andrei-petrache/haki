@@ -1311,7 +1311,8 @@ button.chip.session-step {
   }
 }
 
-/* A program's days are the same plates, two abreast where there is room */
+/* A program's days are the same plates, two abreast where a weight
+   like 102.5 still fits in its field */
 .program-editor .exercise-block .exercise-head {
   align-items: end;
 }
@@ -1333,7 +1334,7 @@ button.chip.session-step {
   margin-bottom: 0;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 78rem) {
   .program-editor {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
