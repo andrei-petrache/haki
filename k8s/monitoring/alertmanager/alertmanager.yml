@@ -14,10 +14,17 @@ route:
     - matchers: [severity="critical"]
       repeat_interval: 4h
 
-# Two missed nights say more than one: one message, not two
+# One message for one cause: two missed nights say more than one, and
+# without a backup there is nothing new to copy off the PC
 inhibit_rules:
   - source_matchers: [alertname="HakiProdBackupMissing"]
     target_matchers: [alertname="HakiProdBackupOld"]
+    equal: [environment]
+  - source_matchers: [alertname="HakiProdBackupCopyMissing"]
+    target_matchers: [alertname="HakiProdBackupCopyOld"]
+    equal: [environment]
+  - source_matchers: [alertname=~"HakiProdBackup(Old|Missing)"]
+    target_matchers: [alertname=~"HakiProdBackupCopy(Old|Missing)"]
     equal: [environment]
 
 receivers:

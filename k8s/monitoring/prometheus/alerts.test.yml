@@ -770,16 +770,65 @@ tests:
               summary: Prod's newest backup off the PC is more than 26 hours old
               description: "The newest backup copied off the PC is more than 26 hours old: the hourly copy fails, or the nightly backup does. ~/.local/state/haki-offsite/status.txt on the PC says why."
 
+  - name: a copy that stopped alerts on a PC that is on for 3 hours a day
+    interval: 4m
+    input_series:
+      # On from 24 h to 27 h and 48 h to 51 h 40 m; the newest copied backup
+      # is from 0 h
+      - series: 'kube_lease_renew_time{namespace="monitoring", lease="haki-offsite-copy"}'
+        values: "0x0 _x359 0x45 _x314 0x55 _x304 0x45"
+    alert_rule_test:
+      - eval_time: 26h50m
+        alertname: HakiProdBackupCopyMissing
+        exp_alerts: []
+      - eval_time: 51h20m
+        alertname: HakiProdBackupCopyMissing
+        exp_alerts: []
+      - eval_time: 73h20m
+        alertname: HakiProdBackupCopyMissing
+        exp_alerts: []
+      - eval_time: 74h50m
+        alertname: HakiProdBackupCopyMissing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              environment: prod
+              namespace: monitoring
+              lease: haki-offsite-copy
+            exp_annotations:
+              summary: Prod's newest backup off the PC is more than two days old
+              description: "The newest backup copied off the PC is more than 50 hours old. ~/.local/state/haki-offsite/status.txt on the PC says why."
+      - eval_time: 74h50m
+        alertname: HakiProdBackupCopyOld
+        exp_alerts: []
+
+  - name: after days with the PC off, the late backup and its copy arrive in time
+    interval: 4m
+    input_series:
+      # Off from 20 h to 80 h; the new backup is copied 76 minutes after that
+      - series: 'kube_lease_renew_time{namespace="monitoring", lease="haki-offsite-copy"}'
+        values: "0x300 _x899 0x18 288600x60"
+    alert_rule_test:
+      - eval_time: 81h10m
+        alertname: HakiProdBackupCopyMissing
+        exp_alerts: []
+      - eval_time: 82h30m
+        alertname: HakiProdBackupCopyMissing
+        exp_alerts: []
+
   - name: without the Lease of the copy, which is switched on by hand, nothing fires
     interval: 4m
     input_series:
       - series: 'up{job="kube-state-metrics"}'
         values: "1x500"
       - series: 'kube_lease_renew_time{namespace="monitoring", lease="another"}'
-        values: "0x500"
+        values: "0x900"
     alert_rule_test:
       - eval_time: 33h
         alertname: HakiProdBackupCopyOld
+        exp_alerts: []
+      - eval_time: 55h
+        alertname: HakiProdBackupCopyMissing
         exp_alerts: []
 
   - name: a failed backup fires until a later one succeeds, and only as a backup

@@ -558,7 +558,7 @@ kubectl -n argocd get application monitoring \
   -o jsonpath='{.status.sync.status} {.status.health.status}{"\n"}'   # Synced Healthy
 ```
 
-Seventeen alert rules, in `k8s/monitoring/prometheus/alerts.yml`. Those that
+Eighteen alert rules, in `k8s/monitoring/prometheus/alerts.yml`. Those that
 name prod's users or prod's data are `critical`, the rest `warning`:
 
 | Alert | Fires when |
@@ -567,6 +567,7 @@ name prod's users or prod's data are `critical`, the rest `warning`:
 | `HakiProdBackupOld` (critical) | the last good backup is more than 26 hours old, for 5 hours: see below |
 | `HakiProdBackupMissing` (critical) | the last good backup is more than 50 hours old, or the CronJob is gone, for 30 minutes; it replaces `HakiProdBackupOld`, so only one of them is sent |
 | `HakiProdBackupCopyOld` (critical) | the newest backup copied off the PC is more than 26 hours old, for 6 hours; silent until the copy is switched on (it renews the Lease `haki-offsite-copy`) |
+| `HakiProdBackupCopyMissing` (critical) | that copy is more than 50 hours old, for 90 minutes; silent until the copy is switched on, and it replaces `HakiProdBackupCopyOld` |
 | `HakiProdBackupFailed` (critical) | a backup Job failed and none has succeeded since |
 | `HakiProd5xx`, `HakiStagingApi5xx` | more than 5% of the requests get a 5xx for 10 minutes, with a little traffic |
 | `HakiPodRestartLoop` | 3 restarts in 15 minutes, or CrashLoopBackOff for 5 |
@@ -581,7 +582,9 @@ name prod's users or prod's data are `critical`, the rest `warning`:
 The 5 hours of `HakiProdBackupOld` leave a late backup the time to run; one
 that runs and fails has its own alert at once. They start again whenever the PC
 has been off for over an hour, so on a PC that is on for less than 5 hours a
-day it is `HakiProdBackupMissing` that speaks, after two missed nights.
+day it is `HakiProdBackupMissing` that speaks, after two missed nights. The two
+alerts about the copy off the PC work the same way, and are held back while the
+backup itself is old or missing: there is nothing new to copy then.
 
 After a night with the PC:
 
