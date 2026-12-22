@@ -119,7 +119,7 @@ test('Foods and Today in Romanian fit a phone', async () => {
   await page.getByRole('button', { name: '+ Aliment nou' }).click()
   await expect(page.getByRole('heading', { name: 'Adaugă un aliment' })).toBeVisible()
   await expect(page.getByLabel('Carbohidrați (g)')).toBeVisible()
-  await expect(page.getByText('Niciun aliment încă. Adaugă-l pe primul mai sus.')).toBeVisible()
+  await expect(page.getByText('Niciun aliment încă. Ia-l pe primul din catalog sau adaugă unul al tău.')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: `${SHOTS}/9-ro-foods-phone.png`, fullPage: true })
 
