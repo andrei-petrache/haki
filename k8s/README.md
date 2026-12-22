@@ -549,8 +549,8 @@ name prod's users or prod's data are `critical`, the rest `warning`:
 | Alert | Fires when |
 |---|---|
 | `HakiProdDown` (critical) | the backend, the frontend, the database or the gateway's proxy has had nothing ready in prod for 5 minutes |
-| `HakiProdBackupOld` (critical) | the last good backup is more than 26 hours old, for 30 minutes: after a night with the PC off, the late run gets the time to finish |
-| `HakiProdBackupCopyOld` (critical) | the newest backup copied off the PC is more than 26 hours old, for 2 hours; silent until the copy is switched on (it renews the Lease `haki-offsite-copy`) |
+| `HakiProdBackupOld` (critical) | the last good backup is more than 26 hours old, for 5 hours: see below |
+| `HakiProdBackupCopyOld` (critical) | the newest backup copied off the PC is more than 26 hours old, for 6 hours; silent until the copy is switched on (it renews the Lease `haki-offsite-copy`) |
 | `HakiProdBackupFailed` (critical) | a backup Job failed and none has succeeded since |
 | `HakiProd5xx`, `HakiStagingApi5xx` | more than 5% of the requests get a 5xx for 10 minutes, with a little traffic |
 | `HakiPodRestartLoop` | 3 restarts in 15 minutes, or CrashLoopBackOff for 5 |
@@ -560,6 +560,21 @@ name prod's users or prod's data are `critical`, the rest `warning`:
 | `HakiClusterMemoryHigh` | the cluster itself uses more than 40% of WSL's memory (twice the usual), or waits for memory more than 2% of the time, for 5 minutes |
 | `HakiNodeDiskFilling` | the disk with every volume is above 120 GB or 85% for 15 minutes |
 | `HakiScrapeTargetDown`, `HakiStagingBackendMetricsMissing` | Prometheus cannot read a target, so the other alerts are blind |
+
+The 5 hours of `HakiProdBackupOld` leave a late backup the time to run; one
+that runs and fails has its own alert at once. After a night with the PC:
+
+- **off**, the backup runs when the PC starts, as long as the CronJob's
+  `startingDeadlineSeconds` allows: 23 hours in this repository, but 1 hour in
+  prod until the next promotion. Until then, a PC that is off from before 02:30
+  to after 03:30 skips that night: the alert is right, and comes back every 4
+  hours until the next good backup. Run one by hand, with the command in the
+  alert.
+- **asleep**, the backup runs as long after waking as was left until 02:30 when
+  the PC fell asleep, because WSL's timers stop with it: 4.5 hours for a PC
+  asleep since 22:00. The same limit applies: with 1 hour, that night is
+  skipped too. With 23, a PC asleep since before 21:30 can still fire although
+  the backup is coming.
 
 What they do not see:
 
