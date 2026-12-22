@@ -21,10 +21,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.body import server_today
 from app.config import settings
-from app.consent import CURRENT_VERSIONS
+from app.consent import CURRENT_VERSIONS, withdraw_consent
 from app.db import get_session
 from app.main import app
-from app.models import Erasure, User
+from app.models import Erasure, TdeeEstimate, User
 from app.security import create_reset_token, password_stamp
 from tests.conftest import register_and_login
 
@@ -228,3 +228,25 @@ def test_writing_while_the_account_is_deleted(api: Api, write: str) -> None:
     # Signed out, as the next request would be
     assert answer.result().status_code == 401
     assert answer.result().json()["code"] == "invalid_token"
+
+
+def test_no_estimate_is_stored_after_the_consent_is_withdrawn(api: Api) -> None:
+    api("PUT", CONSENT, {"version": VERSION, "locale": "en"})
+    api("PUT", "/auth/me/target", {"daily_calorie_target": 2000})
+    api("PUT", "/auth/me/goal", {"target_mode": "adaptive", "goal_kg_per_week": 0})
+    summary = f"/summary?date={server_today()}"
+
+    with ThreadPoolExecutor(max_workers=1) as pool, api.sessions() as withdrawal:
+        user = withdrawal.get_one(User, api.user_id)
+        commit, withdrawal.commit = withdrawal.commit, withdrawal.flush
+        withdraw_consent("health_data", user, withdrawal)
+
+        # The first read of the week, let in while the consent still stands
+        answer = pool.submit(api, "GET", summary)
+        wait_for_a_blocked_request(api)
+        commit()
+
+    assert answer.result().json()["daily_calorie_target"] == 2000
+    with api.sessions() as session:
+        mine = TdeeEstimate.user_id == api.user_id
+        assert session.scalars(select(TdeeEstimate).where(mine)).all() == []
