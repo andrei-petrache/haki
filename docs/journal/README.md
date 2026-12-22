@@ -22,6 +22,7 @@ Newest first. Sprints follow the project plan; the review is
 
 | Date | Sprint | What shipped | Key commits |
 | --- | --- | --- | --- |
+| 22-23 Dec | Redesign | One identity for every screen, with its rules in `docs/design.md` (#413); exercises drawn in code and moving (#414), then 20 of them in an anime style (#420); `GET /progress` (#415); the workout, progress, week, program and weight screens (#419). On staging, not yet in prod | `d2b6cec`, `5f3a5d7`, `6d785f9` |
 | 22 Dec | Restart (evening) | Prod on `87baa19`: the redesign (#383), logins that renew (#368), a meal added in a few taps (#377), log out the other devices (#378), the workout summary (#381), logs without personal values (#337), 338 exercises with synonyms (#333, #343), Alertmanager (#325). On `main` after it: larger touch targets (#390), a user's simultaneous requests one after the other (#352), the backend for a weekly training goal (#328), invitations (#348), workouts safe to send twice (#330), portions (#335, #339) | `87baa19`, `96a4ab0` |
 | 21-22 Dec | Restart | Prod on `2fabf00`: PostgreSQL 18.7, the week at a glance, 109 Romanian staples, set rows filled from last time, workouts kept as drafts, exercise search, better food search, the nightly backup deployed (#305); a restore tested; security updates (#277, #278, #279); the MIT License (#307). On `main` after it: a logged food edited in place (#308), the first-run setup (#310), "Haki estimate" on the foods we computed (#312, #317), the next program day on Today (#318), a sturdier nightly backup (#313), drafts of the legal texts (#315), the week on Today that follows every change (#319), IPv6 clients limited per /64 (#324), the backend for longer logins (#326) | `9715501`, `99e3f49`, `efd1fb5`, `c3ea4bb`, `8ece2b2` |
 | 11-13 Nov | Phases 1-6 | The catalog, fast logging, the redesign (#213), body weight with an adaptive target, account deletion, export, consent, password reset, the installable app with offline logging, the weekly dashboard, English and Romanian, monitoring for staging. Prod promoted five times: #96, #197, #203, #228, #241. Body weight and the reset stay off in prod | `d23efba`, `a788d0b`, `e2d871c`, `6bb73f6`, `f864384` |
@@ -58,8 +59,8 @@ The rules live in [`CLAUDE.md`](../../CLAUDE.md).
 
 ## Where I am
 
-Prod runs `2fabf00` (images `85038f7`, PostgreSQL 18.7) since 22 December
-2026. The way back is `d0a8b0e`. Staging follows `main`.
+Prod runs `87baa19` (images `32c4837`, PostgreSQL 18.7) since the evening of
+22 December 2026. The way back is `a8e36c6`. Staging follows `main`.
 
 - **In prod:** food and training logging, the catalog with the Romanian
   staples, programs, the week, offline meals, account deletion and export.
