@@ -530,3 +530,20 @@ button.workout-card::after {
 .trend.down {
   color: var(--muted);
 }
+
+/* Today's cards, drawn together once loaded: no box of their own */
+.today-cards {
+  display: contents;
+}
+
+.today-cards[hidden] {
+  display: none;
+}
+
+/* 16 px at least in every field: iPhone Safari zooms the page in on a
+   smaller one when it gets focus */
+input,
+select,
+textarea {
+  font-size: max(1rem, 16px);
+}

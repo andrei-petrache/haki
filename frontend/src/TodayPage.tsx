@@ -833,6 +833,15 @@ export default function TodayPage({
 
   // Data still showing the previous day counts as not loaded yet
   const current = data?.summary.eaten_on === day ? data : null
+  // The page drawn once, when the day and the foods have both answered (or
+  // failed): until then the cards would come one by one, each pushing the
+  // ones below down under a thumb about to tap. After that, a new day only
+  // swaps the day's own cards.
+  const ready = (current !== null && foods !== null) || error !== null
+  const [opened, setOpened] = useState(false)
+  // Set while rendering, as React suggests for state that follows other state
+  if (ready && !opened) setOpened(true)
+  const shown = opened || ready
 
   // The weight's trend replaces Today until its back link
   if (showWeight) {
@@ -886,76 +895,79 @@ export default function TodayPage({
           </ul>
         )}
       </div>
-      {!current && !error && <p className="muted">{t('app.loading')}</p>}
+      {(!current || !shown) && !error && <p className="muted">{t('app.loading')}</p>}
 
-      {current && (
-        <SummaryCard summary={current.summary} />
-      )}
+      {/* Mounted while hidden, so the cards below start loading at once */}
+      <div className="today-cards" hidden={!shown}>
+        {current && (
+          <SummaryCard summary={current.summary} />
+        )}
 
-      {foods && (
-        <FoodLogger
-          token={token}
-          day={day}
-          meal={meal}
-          foods={foods}
-          recent={recent}
-          onMealChange={setMeal}
-          logEntry={logEntry}
-          onLogged={(entry, name) => {
-            reload()
-            setToast({
-              id: Date.now(),
-              text: t('log.added', {
-                food: name,
-                grams: formatDecimal(entry.grams ?? 0),
-                meal: t(MEAL_LABELS[entry.meal_type]),
-              }),
-              undo: async () => {
-                try {
-                  await deleteMealEntry(token, entry)
-                } catch (err) {
-                  setError(describeError(err))
-                }
-                reload()
-              },
-            })
-          }}
-        />
-      )}
-      <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
-      <PendingEntries items={pending.filter((item) => item.body.eaten_on === day)} />
+        {foods && (
+          <FoodLogger
+            token={token}
+            day={day}
+            meal={meal}
+            foods={foods}
+            recent={recent}
+            onMealChange={setMeal}
+            logEntry={logEntry}
+            onLogged={(entry, name) => {
+              reload()
+              setToast({
+                id: Date.now(),
+                text: t('log.added', {
+                  food: name,
+                  grams: formatDecimal(entry.grams ?? 0),
+                  meal: t(MEAL_LABELS[entry.meal_type]),
+                }),
+                undo: async () => {
+                  try {
+                    await deleteMealEntry(token, entry)
+                  } catch (err) {
+                    setError(describeError(err))
+                  }
+                  reload()
+                },
+              })
+            }}
+          />
+        )}
+        <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
+        <PendingEntries items={pending.filter((item) => item.body.eaten_on === day)} />
 
-      {current && (
-        <EntryList
-          token={token}
-          day={day}
-          data={current}
-          openMeal={meal}
-          foods={foods}
-          onOpen={(next) => {
-            setEditingKey(null)
-            setMeal(next)
-          }}
-          deletingKey={deletingKey}
-          editingKey={editingKey}
-          onEdit={(entry) => setEditingKey(entry ? entryKey(entry) : null)}
-          onSave={handleSave}
-          onDelete={(entry) => {
-            if (editingKey === entryKey(entry)) setEditingKey(null)
-            void handleDelete(entry)
-          }}
-          onCopied={(message) => {
-            setNotice(message)
-            // The shown day changes when copied onto it; recents either way
-            reload()
-          }}
-        />
-      )}
-      {/* Under the meals: logging food stays the first thing on screen */}
-      {/* Only on today's page: it starts a workout for today */}
-      {day === localDateString() && <NextProgramDay token={token} onStarted={onWorkoutStarted} />}
-      <WeekSummary token={token} version={version} onOpen={() => setShowWeek(true)} />
-      <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
+        {current && (
+          <EntryList
+            token={token}
+            day={day}
+            data={current}
+            openMeal={meal}
+            foods={foods}
+            onOpen={(next) => {
+              setEditingKey(null)
+              setMeal(next)
+            }}
+            deletingKey={deletingKey}
+            editingKey={editingKey}
+            onEdit={(entry) => setEditingKey(entry ? entryKey(entry) : null)}
+            onSave={handleSave}
+            onDelete={(entry) => {
+              if (editingKey === entryKey(entry)) setEditingKey(null)
+              void handleDelete(entry)
+            }}
+            onCopied={(message) => {
+              setNotice(message)
+              // The shown day changes when copied onto it; recents either way
+              reload()
+            }}
+          />
+        )}
+        {/* Under the meals: logging food stays the first thing on screen */}
+        {/* Only on today's page: it starts a workout for today */}
+        {day === localDateString() && <NextProgramDay token={token} onStarted={onWorkoutStarted} />}
+        <WeekSummary token={token} version={version} onOpen={() => setShowWeek(true)} />
+        <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
+      </div>
       <Toast message={toast} onDone={clearToast} />
     </div>
   )

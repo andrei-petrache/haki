@@ -60,8 +60,9 @@ async function switchLanguage(page: Page, lang: Lang) {
  * loaded screen has: a screenshot; no horizontal scroll; every visible
  * control at least 44 px tall, for a thumb, and a one-line field no taller
  * than 52 px; no control past the screen's right edge, unless it sits in a
- * row made to scroll sideways (recent foods). Soft, so one finding does not
- * hide the rest of the screens in the same test.
+ * row made to scroll sideways (recent foods); no field under 16 px, which
+ * iPhone Safari zooms into. Soft, so one finding does not hide the rest of
+ * the screens in the same test.
  */
 async function check(page: Page, name: string, lang: Lang, options: { fullPage?: boolean } = {}) {
   // Text measured and drawn in its real font, not the fallback
@@ -94,6 +95,7 @@ async function check(page: Page, name: string, lang: Lang, options: { fullPage?:
     const small: string[] = []
     const tall: string[] = []
     const outside: string[] = []
+    const zooms: string[] = []
     for (const el of document.querySelectorAll("button, a[href], input:not([type='checkbox'], [type='radio']), select, textarea")) {
       const box = el.getBoundingClientRect()
       const style = getComputedStyle(el)
@@ -102,13 +104,15 @@ async function check(page: Page, name: string, lang: Lang, options: { fullPage?:
       if (box.height < 44) small.push(describe(el))
       if (el.matches('input') && box.height > 52) tall.push(describe(el))
       if (box.right > window.innerWidth + 0.5 && !inScroller(el)) outside.push(describe(el))
+      if (el.matches('input, select, textarea') && parseFloat(style.fontSize) < 16) zooms.push(describe(el))
     }
-    return { scrollWidth: document.documentElement.scrollWidth, small, tall, outside }
+    return { scrollWidth: document.documentElement.scrollWidth, small, tall, outside, zooms }
   })
   expect.soft(found.scrollWidth, `${name} (${lang}) scrolls sideways`).toBeLessThanOrEqual(PHONE.width)
   expect.soft(found.small, `${name} (${lang}): controls under 44 px`).toEqual([])
   expect.soft(found.tall, `${name} (${lang}): fields taller than a line`).toEqual([])
   expect.soft(found.outside, `${name} (${lang}): controls off the screen`).toEqual([])
+  expect.soft(found.zooms, `${name} (${lang}): fields under 16 px`).toEqual([])
 }
 
 /** The same screen with a keyboard up: the focused field and its form's buttons. */
@@ -235,6 +239,34 @@ test('the first-run setup, every step, in both languages', async () => {
     await page.evaluate(() => sessionStorage.removeItem('haki_onboarding'))
     await page.reload()
     await expect(page.locator('section.onboarding')).toHaveCount(0)
+  }
+})
+
+test('Today opens without jumping: layout shift under 0.1', async ({ browser }) => {
+  // A page of its own with the same session, watching shifts from the start
+  const opening = await browser.newPage({ viewport: PHONE, locale: 'en-US', storageState: await page.context().storageState() })
+  try {
+    await opening.addInitScript(() => {
+      const w = window as unknown as { shift: number }
+      w.shift = 0
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const shift = entry as unknown as { value: number; hadRecentInput: boolean }
+          if (!shift.hadRecentInput) w.shift += shift.value
+        }
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    await opening.goto('/')
+    await expect(opening.locator('section.summary')).toBeVisible()
+    await expect(opening.locator('button.week-summary')).toBeVisible()
+    await opening.waitForLoadState('networkidle')
+    await opening.evaluate(async () => {
+      await document.fonts.ready
+    })
+    const shift = await opening.evaluate(() => (window as unknown as { shift: number }).shift)
+    expect(shift).toBeLessThan(0.1)
+  } finally {
+    await opening.close()
   }
 })
 
