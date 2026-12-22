@@ -156,8 +156,11 @@ export default function ExerciseChoice({
     searching && q !== '' && found?.q === q ? sortOutCatalog(own, found.items, (item) => catalogName(item, locale)) : null
   const items = sorted ? sorted.others : null
   const byName = searching ? matchOwn(own, q) : []
-  const mine = [...byName, ...(sorted ? sorted.theirs.filter((item) => !byName.includes(item)) : [])]
-  const shownMine = mine.slice(0, OWN_SHOWN)
+  // Those the catalog found always show: else a copy under another name
+  // could sit past the first few, hidden among "more of yours"
+  const viaCatalog = sorted ? sorted.theirs.filter((item) => !byName.includes(item)) : []
+  const mine = [...byName, ...viaCatalog]
+  const shownMine = [...byName.slice(0, Math.max(0, OWN_SHOWN - viaCatalog.length)), ...viaCatalog].slice(0, OWN_SHOWN)
   const ownFolded = new Set(own.map((item) => foldName(item.name.trim())))
   const inCatalog = found?.q === q && found.items.some((item) => foldName(catalogName(item, locale)) === foldName(q))
   const canCreate = q !== '' && !ownFolded.has(foldName(q)) && !inCatalog
@@ -209,9 +212,11 @@ export default function ExerciseChoice({
                   focusNext.current = 'change'
                 }
                 if (event.key === 'Enter') {
-                  // Never the form's Save from here; one match of theirs is picked
+                  // Never the form's Save from here; one match of theirs by
+                  // name is picked (not by the catalog's answer, which comes
+                  // later: Enter would pick or not depending on timing)
                   event.preventDefault()
-                  if (q !== '' && shownMine.length === 1) choose(String(shownMine[0].id), '')
+                  if (q !== '' && byName.length === 1) choose(String(byName[0].id), '')
                 }
               }}
             />
@@ -242,8 +247,8 @@ export default function ExerciseChoice({
                 </ul>
               </>
             )}
-            {mine.length > OWN_SHOWN && (
-              <p className="muted">{t('exercise.moreOwn', { count: mine.length - OWN_SHOWN })}</p>
+            {mine.length > shownMine.length && (
+              <p className="muted">{t('exercise.moreOwn', { count: mine.length - shownMine.length })}</p>
             )}
             {q !== '' && failed && <p className="error">{failed}</p>}
             {q !== '' && !items && !failed && <p className="muted">{t('catalog.searching')}</p>}
