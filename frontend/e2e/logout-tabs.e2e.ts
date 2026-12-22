@@ -2,8 +2,9 @@
  * Two tabs of one browser share the login. Logging out in one logs out the
  * other at once, and so does logging in there as someone else: a token
  * lasts days, and a tab left open must not keep the old account's access.
- * A meal queued offline stays on the device for its own account, and never
- * lands in the account that logs in next.
+ * A meal queued offline stays on the device for its own account, never
+ * lands in the account that logs in next, and goes out, once, when its
+ * own account is back.
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
@@ -79,11 +80,16 @@ test('a logout or another account in one tab logs the other out; a queued meal s
   await second.evaluate((value) => localStorage.setItem('haki_token', value), anaToken)
   await expect(loginForm(first)).toBeVisible()
 
+  // Ana back in the first tab: her meal goes out, into her account, once
+  await first.reload()
+  await expect(loggedIn(first)).toBeVisible()
+  await expect(first.locator('.toast')).toContainText('saved (1)')
+  expect(await outbox(first)).toHaveLength(0)
+  expect((await api(first, 'GET', `/entries?date=${localDay()}`)).body).toHaveLength(1)
+
   // Log out and straight back in as the same account, both landing before
   // the first tab looks: storage then holds a token of its own account, and
   // only the removal says the session ended. The first tab logs out
-  await first.reload()
-  await expect(loggedIn(first)).toBeVisible()
   // (a second apart: a token issued in the same second would be the same)
   await second.waitForTimeout(1100)
   const again = await tokenFor(second, ana.email, ana.password)
@@ -102,18 +108,22 @@ test('a logout or another account in one tab logs the other out; a queued meal s
   expect(renewed.status).toBe(200)
   const fresh = (renewed.body as { access_token: string }).access_token
   expect(fresh).not.toBe(again)
+  // Wait for the event itself in the first tab, then for React to act on it
+  const heard = first.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        window.addEventListener('storage', (event) => event.key === 'haki_token' && resolve()),
+      ),
+  )
   await second.evaluate((value) => localStorage.setItem('haki_token', value), fresh)
-  // The change has reached the first tab: it reads the same token now
-  await expect.poll(() => first.evaluate(() => localStorage.getItem('haki_token'))).toBe(fresh)
-  await first.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await heard
+  await first.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   await expect(loggedIn(first)).toBeVisible()
 
-  // Ana's meal goes out, into her account, once
+  // Her meal went out once: nothing was sent again
   await first.reload()
-  await expect(first.locator('.toast')).toContainText('saved (1)')
-  expect(await outbox(first)).toHaveLength(0)
-  const entries = (await api(first, 'GET', `/entries?date=${localDay()}`)).body as unknown[]
-  expect(entries).toHaveLength(1)
+  await expect(loggedIn(first)).toBeVisible()
+  expect((await api(first, 'GET', `/entries?date=${localDay()}`)).body).toHaveLength(1)
 
   await context.close()
 })
