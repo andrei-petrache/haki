@@ -48,7 +48,8 @@ test('Today: save a meal by a name, then log it again in one tap, with Undo', as
   await lunch(page)
   await page.reload()
 
-  await page.getByRole('button', { name: 'Save Lunch as a meal' }).click()
+  const opener = page.getByRole('button', { name: 'Save as meal: Lunch' })
+  await opener.click()
   const form = page.getByRole('form', { name: 'Save Lunch as a meal' })
   await expect(form.getByLabel('Name')).toHaveValue('Lunch')
   await form.getByLabel('Name').fill('Usual lunch')
@@ -57,8 +58,10 @@ test('Today: save a meal by a name, then log it again in one tap, with Undo', as
   const toast = page.locator('.toast')
   await expect(toast).toContainText('Saved “Usual lunch”: 2 items')
   await expect(form).toBeHidden()
-  // The totals are the API's: Oats 50 g (194.5) and the quick 120
-  const chip = page.getByRole('button', { name: /^Log Usual lunch: 2 items, 31[45] kcal$/ })
+  await expect(opener).toBeFocused()
+  // The totals are the API's: Oats 50 g (194.5) and the quick 120. The
+  // accessible name starts with what the chip shows
+  const chip = page.getByRole('button', { name: /^Usual lunch 31[45] kcal, log 2 items$/ })
   await expect(chip).toBeVisible()
 
   await chip.click()
@@ -69,12 +72,55 @@ test('Today: save a meal by a name, then log it again in one tap, with Undo', as
   await expect.poll(() => entryCount(page)).toBe(2)
 
   // The same name again: the API's 409, said in the form, which stays
-  await page.getByRole('button', { name: 'Save Lunch as a meal' }).click()
+  await opener.click()
   await form.getByLabel('Name').fill('Usual lunch')
   await form.getByRole('button', { name: 'Save' }).click()
   await expect(form.getByText('You already have a saved meal with this name.')).toBeVisible()
   await form.getByRole('button', { name: 'Cancel' }).click()
   await expect(form).toBeHidden()
+  await expect(opener).toBeFocused()
+  await page.close()
+})
+
+test('Today: an answer lost after the meal was logged, a tap again: logged once', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
+  await signUp(page)
+  await page.clock.setFixedTime(lunchtime)
+  const foodId = await lunch(page)
+  expect(
+    (
+      await api(page, 'POST', '/saved-meals', {
+        name: 'Oats again',
+        foods: [{ food_id: foodId, grams: 50 }],
+        quick_items: [{ name: 'Biscuits', calories: 120, protein: 0, carbs: 0, fat: 0 }],
+      })
+    ).status,
+  ).toBe(201)
+  await page.reload()
+  const keys: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/log')) keys.push(request.headers()['idempotency-key'] ?? '')
+  })
+  // The first time the server logs it, and the answer never arrives
+  let lost = false
+  await page.route('**/api/saved-meals/*/log', async (route) => {
+    if (lost) return route.continue()
+    lost = true
+    await route.fetch()
+    await route.abort('failed')
+  })
+
+  const chip = page.getByRole('button', { name: /^Oats again / })
+  await chip.click()
+  await expect(page.getByText('Cannot reach the server', { exact: false })).toBeVisible()
+  await expect.poll(() => entryCount(page)).toBe(4)
+  await chip.click()
+
+  await expect(page.locator('.toast')).toContainText('Added “Oats again” to Lunch: 2 items.')
+  expect(await entryCount(page)).toBe(4)
+  expect(keys).toHaveLength(2)
+  expect(keys[0]).not.toBe('')
+  expect(keys[1]).toBe(keys[0])
   await page.close()
 })
 
@@ -86,44 +132,66 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   const created = await api(page, 'POST', '/saved-meals', {
     name: 'Prânz',
     foods: [{ food_id: foodId, grams: 50 }],
-    quick_items: [{ name: 'Biscuiți', calories: 120, protein: 0, carbs: 0, fat: 0 }],
+    quick_items: [
+      { name: 'Biscuiți', calories: 120, protein: 0, carbs: 0, fat: 0 },
+      { name: 'Ceai', calories: 2, protein: 0, carbs: 0, fat: 0 },
+    ],
   })
   expect(created.status).toBe(201)
   const id = (created.body as { id: number }).id
-  const saved = async () => (await api(page, 'GET', `/saved-meals/${id}`)).body as { name: string; items: unknown[] }
+  const saved = async () =>
+    (await api(page, 'GET', `/saved-meals/${id}`)).body as { name: string; items: { food_name: string }[] }
+  // The list reads slowly: a change must not wait for it, nor be undone by it
+  await page.route('**/api/saved-meals', async (route) => {
+    if (route.request().method() === 'GET') await new Promise((done) => setTimeout(done, 1500))
+    await route.continue()
+  })
 
   await page.getByRole('navigation').getByRole('button', { name: 'Alimente', exact: true }).click()
   const card = page.getByRole('region', { name: 'Mese salvate' })
-  const row = card.getByRole('button', { name: /^Modifică Prânz, 2 alimente/ })
-  await row.click()
+  const row = (name: string, count: string) => card.getByRole('button', { name: new RegExp(`^${name} ${count}`) })
+  await row('Prânz', '3 alimente').click()
 
-  // Rename
+  // Rename: focus back on its row, which has the new name
   await card.getByLabel('Nume').fill('Prânz de luni')
   await card.getByRole('button', { name: 'Salvează' }).click()
   const toast = page.locator('.toast')
   await expect(toast).toContainText('Am redenumit în „Prânz de luni”.')
   await expect.poll(async () => (await saved()).name).toBe('Prânz de luni')
-  await expect(card.getByRole('button', { name: /^Modifică Prânz de luni/ })).toBeFocused()
+  await expect(row('Prânz de luni', '3 alimente')).toBeFocused()
   await toast.getByRole('button', { name: 'Anulează' }).click()
   await expect.poll(async () => (await saved()).name).toBe('Prânz')
 
-  // Take the quick item out, then put it back
-  await card.getByRole('button', { name: /^Modifică Prânz, 2 alimente/ }).click()
+  // Two items out, one after the other: the second does not bring the first back
+  await row('Prânz', '3 alimente').click()
   await card.getByRole('button', { name: 'Scoate Biscuiți din Prânz' }).click()
   await expect(toast).toContainText('Am scos Biscuiți din „Prânz”.')
-  await expect.poll(async () => (await saved()).items.length).toBe(1)
+  await expect(row('Prânz', '2 alimente')).toBeFocused()
+  await card.getByRole('button', { name: 'Scoate Ceai din Prânz' }).click()
+  await expect(toast).toContainText('Am scos Ceai din „Prânz”.')
+  await expect.poll(async () => (await saved()).items.map((item) => item.food_name)).toEqual(['Oats'])
   // The last item stays: deleting the meal takes it
   await expect(card.getByRole('button', { name: /^Scoate / })).toHaveCount(0)
+  // Undo puts back the last change only
   await toast.getByRole('button', { name: 'Anulează' }).click()
   await expect.poll(async () => (await saved()).items.length).toBe(2)
 
-  // Delete (still open after the item went back): the empty state, then
-  // Undo makes it again
-  await expect(card.getByRole('button', { name: /^Modifică Prânz, 2 alimente/ })).toHaveAttribute('aria-expanded', 'true')
+  // Delete: the empty state, then Undo makes it again
+  await expect(row('Prânz', '2 alimente')).toHaveAttribute('aria-expanded', 'true')
   await card.getByRole('button', { name: 'Șterge masa salvată' }).click()
   await expect(toast).toContainText('Am șters „Prânz”.')
   await expect(card.getByText(/^Nicio masă salvată încă/)).toBeVisible()
   await toast.getByRole('button', { name: 'Anulează' }).click()
-  await expect(card.getByRole('button', { name: /^Modifică Prânz, 2 alimente/ })).toBeVisible()
+  await expect(row('Prânz', '2 alimente')).toBeVisible()
+
+  // Oats waiting to be deleted, then taken out of the meal: the deletion
+  // goes, so no Undo is offered that would put it back
+  await page.locator('.food-list li', { hasText: 'Oats' }).locator('button.food-open').click()
+  await page.getByRole('button', { name: 'Șterge', exact: true }).click()
+  await expect(toast).toContainText('Am șters Oats.')
+  await row('Prânz', '2 alimente').click()
+  await card.getByRole('button', { name: 'Scoate Oats din Prânz' }).click()
+  await expect(toast).toContainText('Am scos Oats din „Prânz”.')
+  await expect(toast.getByRole('button', { name: 'Anulează' })).toHaveCount(0)
   await context.close()
 })

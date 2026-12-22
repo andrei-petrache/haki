@@ -1467,8 +1467,21 @@ button.chip[aria-pressed='true'] .chip-grams {
 }
 
 /* A saved meal: several foods in one tap, told apart by its steel edge */
-.chip-row button.chip.saved-chip {
+.chip-row button.chip.saved-chip,
+.saved-more-list button.chip {
   border-color: var(--steel);
+}
+
+/* Saved meals past the first three, under the row, wrapping */
+.saved-more-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.saved-more-list button.chip {
+  min-height: 44px;
+  max-width: 100%;
 }
 
 .profile-target p {

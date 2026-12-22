@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from './i18n/context'
 
 export type ToastMessage = {
@@ -7,6 +7,8 @@ export type ToastMessage = {
   text: string
   // What Undo does; no Undo button without it
   undo?: () => Promise<void>
+  // What made it, for a page that clears only its own kind
+  tag?: string
 }
 
 /** How long a message stays: long enough to read it and reach Undo. */
@@ -25,6 +27,11 @@ export default function Toast({
 }) {
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)
+  // The message showing now: a slow Undo ends this one, not a newer one
+  const shown = useRef<number | null>(null)
+  useEffect(() => {
+    shown.current = message?.id ?? null
+  }, [message])
 
   useEffect(() => {
     if (!message) return
@@ -43,12 +50,13 @@ export default function Toast({
           className="link"
           disabled={busy}
           onClick={() => {
+            const id = message.id
             setBusy(true)
             message
               .undo?.()
               .finally(() => {
                 setBusy(false)
-                onDone()
+                if (shown.current === id) onDone()
               })
           }}
         >
