@@ -7,9 +7,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, SessionDep
+from app.barcode import credit, normalize, off_code
 from app.errors import ApiError, ErrorCode
-from app.models import CatalogFood, Food, MealEntry, User
-from app.schemas import CatalogFoodCopyIn, FoodIn, FoodResponse, IdPath, LastLogged
+from app.models import CatalogFood, Food, MealEntry, OffProduct, User
+from app.schemas import (
+    CatalogFoodCopyIn,
+    FoodIn,
+    FoodResponse,
+    IdPath,
+    LastLogged,
+    SourceCredit,
+)
 
 router = APIRouter(prefix="/foods", tags=["foods"])
 
@@ -94,6 +102,27 @@ def is_estimated(food: Food, item: CatalogFood | None) -> bool:
     )
 
 
+def credit_for(food: Food) -> SourceCredit | None:
+    """The credit to show with a food made from an Open Food Facts product.
+
+    Unlike is_estimated, it does not compare values: the credit outlives every
+    edit. off_products is a cache that a later lookup refreshes or empties, so
+    a difference would not say who changed the number; and with one value
+    corrected, the others and the name still come from there. A credit too
+    many costs nothing, a missing one breaks the ODbL.
+    """
+    return credit(food.off_gtin) if food.off_gtin else None
+
+
+def looked_up(session: Session, code: str) -> str:
+    """The GTIN-14 of a product someone looked up, or 404: a client cannot
+    credit Open Food Facts for a product we never got from there."""
+    gtin = normalize(code)
+    if session.get(OffProduct, gtin) is None:
+        raise ApiError(ErrorCode.PRODUCT_NOT_FOUND)
+    return gtin
+
+
 def language_for(asked: str | None, user: User) -> str:
     """The language to name a copy in: the one asked for, else the account's,
     else English."""
@@ -118,6 +147,8 @@ def food_responses(
                     "catalog_name": item.name if item else None,
                     "catalog_name_ro": item.name_ro if item else None,
                     "estimated": is_estimated(food, item),
+                    "barcode": off_code(food.off_gtin) if food.off_gtin else None,
+                    "source": credit_for(food),
                 }
             )
         )
@@ -186,8 +217,14 @@ def list_recent_foods(
 def create_food(
     data: FoodIn, current_user: CurrentUser, session: SessionDep
 ) -> FoodResponse:
-    """Add a food to the current user's list."""
-    food = Food(user_id=current_user.id, **data.model_dump())
+    """Add a food to the current user's list.
+
+    With `barcode`, it is made from that Open Food Facts product and keeps the
+    credit; 404 if nobody looked the product up, 422 for an invalid code.
+    """
+    food = Food(user_id=current_user.id, **data.model_dump(exclude={"barcode"}))
+    if data.barcode is not None:
+        food.off_gtin = looked_up(session, data.barcode)
     session.add(food)
     commit_or_conflict(session, ErrorCode.FOOD_NAME_TAKEN)
     session.refresh(food)
@@ -254,9 +291,14 @@ def copy_catalog_food(
 def update_food(
     food_id: IdPath, data: FoodIn, current_user: CurrentUser, session: SessionDep
 ) -> FoodResponse:
-    """Replace all fields of one of the current user's foods."""
+    """Replace all fields of one of the current user's foods, but for a
+    `barcode` left out or null: the food keeps the one it has."""
     food = get_own_food(session, current_user, food_id)
-    for field, value in data.model_dump().items():
+    # Its own barcode sent back is no new claim: the product may have left
+    # the cache since
+    if data.barcode is not None and normalize(data.barcode) != food.off_gtin:
+        food.off_gtin = looked_up(session, data.barcode)
+    for field, value in data.model_dump(exclude={"barcode"}).items():
         setattr(food, field, value)
     commit_or_conflict(session, ErrorCode.FOOD_NAME_TAKEN)
     session.refresh(food)

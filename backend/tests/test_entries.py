@@ -72,6 +72,7 @@ def test_create_entry_returns_computed_nutrients(
         "catalog_name": None,
         "catalog_name_ro": None,
         "estimated": False,
+        "source": None,
     }
 
 

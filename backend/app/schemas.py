@@ -178,6 +178,16 @@ class TokenResponse(BaseModel):
 MAX_CALORIES_PER_100G = 950
 
 
+class SourceCredit(BaseModel):
+    """The credit a source's licence asks for wherever its data shows."""
+
+    key: str
+    license: str
+    attribution: str
+    # The product's own page at the source
+    url: str
+
+
 class FoodIn(BaseModel):
     """Nutrients per 100 g. Upper bounds reject impossible values."""
 
@@ -186,6 +196,10 @@ class FoodIn(BaseModel):
     protein_per_100g: float = Field(ge=0, le=100)
     carbs_per_100g: float = Field(ge=0, le=100)
     fat_per_100g: float = Field(ge=0, le=100)
+    # The scanned product this food is made from, as GET /barcode answered it.
+    # Left out or null on an update, the food keeps the one it has: a client
+    # that does not know the field must not lose the credit
+    barcode: str | None = None
 
 
 # Response models repeat the fields with plain types instead of inheriting
@@ -225,6 +239,10 @@ class FoodResponse(BaseModel):
     catalog_name_ro: str | None = None
     # The values are Haki's own estimates (app.foods.is_estimated)
     estimated: bool = False
+    # The Open Food Facts product this food was made from, and the credit to
+    # show with it, also once edited (app.foods.credit_for); null for others
+    barcode: str | None = None
+    source: SourceCredit | None = None
 
 
 class OwnFoodResult(BaseModel):
@@ -247,6 +265,7 @@ class OwnFoodResult(BaseModel):
     catalog_name_ro: str | None = None
     # As on FoodResponse
     estimated: bool = False
+    source: SourceCredit | None = None
 
 
 class CatalogFoodResult(BaseModel):
@@ -636,6 +655,7 @@ class MealEntryResponse(Nutrients):
     catalog_name_ro: str | None = None
     # As on the entry's food; a quick entry's numbers are the user's own
     estimated: bool = False
+    source: SourceCredit | None = None
 
 
 class DailySummary(BaseModel):

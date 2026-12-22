@@ -418,6 +418,8 @@ def test_copy_a_catalog_food(
         "catalog_name": "Chicken breast, skinless, raw",
         "catalog_name_ro": "Piept de pui fără piele, crud",
         "estimated": False,
+        "barcode": None,
+        "source": None,
     }
     own = client.get("/foods", headers=auth_headers).json()
     assert own == [body]

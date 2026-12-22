@@ -38,6 +38,8 @@ def test_create_food_returns_it_with_id(
         "catalog_name": None,
         "catalog_name_ro": None,
         "estimated": False,
+        "barcode": None,
+        "source": None,
     }
 
 
@@ -74,6 +76,8 @@ def test_update_food_replaces_fields(
         "catalog_name": None,
         "catalog_name_ro": None,
         "estimated": False,
+        "barcode": None,
+        "source": None,
     }
 
 
