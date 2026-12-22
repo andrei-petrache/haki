@@ -14,10 +14,17 @@ describe('movementFor', () => {
   })
 
   it('has no drawing for a near variant', () => {
-    for (const name of ['Front Barbell Squat', 'Smith Machine Squat', 'One-Arm Push-Up', 'Sumo Deadlift', '']) {
+    for (const name of ['Wide-Grip Barbell Curl', 'Smith Machine Squat', 'One-Arm Push-Up', 'Sumo Deadlift', '']) {
       expect(movementFor(name), name).toBeNull()
     }
   })
+})
+
+it('keeps the elbows high in the front squat', () => {
+  for (const t of [0, 0.5, 1]) {
+    const { shoulder, elbow } = pose('frontSquat', t)
+    expect(shoulder[1] - elbow[1]).toBeLessThan(10)
+  }
 })
 
 describe.each(IDS)('%s', (id) => {
@@ -34,7 +41,15 @@ describe.each(IDS)('%s', (id) => {
   })
 
   it('draws numbers only, at every moment', () => {
-    for (const t of [0, 0.3, 0.7, 1]) expect(draw(id, t, 0.5)).not.toMatch(/NaN|undefined|Infinity/)
+    for (const t of [0, 0.3, 0.7, 1]) {
+      expect(draw(id, t, { sway: 0.8, power: 1, time: 12.3 })).not.toMatch(/NaN|undefined|Infinity/)
+    }
+  })
+
+  it('keeps the body above the floor', () => {
+    for (let t = 0; t <= 1; t += 0.1) {
+      for (const [, y] of Object.values(pose(id, t))) expect(y).toBeGreaterThan(3)
+    }
   })
 
   it('starts and ends a repetition at the start pose', () => {

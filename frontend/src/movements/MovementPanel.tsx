@@ -7,6 +7,15 @@ import { TEXTS } from './texts'
 
 const SECONDS = 3.6
 const SLOW = 0.45
+// A short set: the aura grows with each repetition, then it starts over
+const POWER = [0.3, 0.5, 0.75, 1]
+
+/** The aura's strength: it changes over the hold between two repetitions. */
+function powerAt(reps: number, x: number): number {
+  const now = POWER[reps % POWER.length]
+  const next = POWER[(reps + 1) % POWER.length]
+  return now + (next - now) * Math.max(0, (x - 0.88) / 0.12)
+}
 
 /** The drawn movement, repeating, with what works, how, and what to avoid. */
 export default function MovementPanel({ id, name }: { id: MovementId; name: string }) {
@@ -18,25 +27,29 @@ export default function MovementPanel({ id, name }: { id: MovementId; name: stri
   const [slow, setSlow] = useState(false)
   const [phase, setPhase] = useState<Phase>(null)
   const at = useRef(0)
+  const reps = useRef(0)
 
   // Painted outside React's render: about 60 pictures a second
   useEffect(() => {
     const svg = figure.current
     if (!svg) return
     if (!playing) {
-      if (at.current === 0) svg.innerHTML = draw(id, 1)
+      if (at.current === 0) svg.innerHTML = draw(id, 1, { time: 0.4 })
       return
     }
     let frame = 0
     let last = performance.now()
     let before = repetition(id, at.current).t
     const step = (now: number) => {
-      at.current = (at.current + (Math.min(50, now - last) / 1000 / SECONDS) * (slow ? SLOW : 1)) % 1
+      const seconds = Math.min(50, now - last) / 1000
+      const further = at.current + (seconds / SECONDS) * (slow ? SLOW : 1)
+      if (further >= 1) reps.current += 1
+      at.current = further % 1
       last = now
       const next = repetition(id, at.current)
-      const sway = Math.max(-1, Math.min(1, (before - next.t) * 30))
+      const sway = seconds > 0 ? Math.max(-1, Math.min(1, ((before - next.t) / seconds) * 0.6)) : 0
       before = next.t
-      svg.innerHTML = draw(id, next.t, sway)
+      svg.innerHTML = draw(id, next.t, { sway, power: powerAt(reps.current, at.current), time: now / 1000 })
       setPhase(next.phase)
       frame = requestAnimationFrame(step)
     }
