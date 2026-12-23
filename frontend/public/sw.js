@@ -17,6 +17,10 @@ const SHELL = `haki-shell-${VERSION}`
 const ASSETS = `haki-assets-${VERSION}`
 
 self.addEventListener('install', (event) => {
+  // Requests to the API go past this worker altogether. One sent while the
+  // page closes (a deletion that waited for its Undo) is otherwise lost on
+  // its way through here. Browsers without static routes keep the old way.
+  event.addRoutes?.({ condition: { urlPattern: { pathname: '/api/*' } }, source: 'network' })
   event.waitUntil(
     (async () => {
       const cache = await caches.open(SHELL)

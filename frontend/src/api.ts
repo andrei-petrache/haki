@@ -486,11 +486,35 @@ export function deletePortion(token: string, foodId: number, id: number): Promis
  * meanwhile (409), it simply stays.
  */
 export function deleteFoodOnLeave(token: string, id: number): void {
+  // A browser may still drop it with the page: finishDeletion sends it again
+  try {
+    localStorage.setItem(LEFT_DELETION, String(id))
+  } catch {
+    // No storage: the request below is all there is
+  }
   fetch(`${API_BASE}/foods/${id}`, {
     method: 'DELETE',
     keepalive: true,
     headers: { Authorization: `Bearer ${token}` },
   }).catch(() => {})
+}
+
+const LEFT_DELETION = 'haki_left_deletion'
+
+/**
+ * Makes sure of the deletion the last page left with, when the app opens.
+ * Gone already, or another account's: the server says 404 and nothing
+ * happens. Forgotten once the server has answered.
+ */
+export async function finishDeletion(token: string): Promise<void> {
+  const id = localStorage.getItem(LEFT_DELETION)
+  if (id === null) return
+  try {
+    await deleteFood(token, Number(id))
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) return
+  }
+  if (localStorage.getItem(LEFT_DELETION) === id) localStorage.removeItem(LEFT_DELETION)
 }
 
 export function fetchEntries(token: string, day: string): Promise<MealEntry[]> {
