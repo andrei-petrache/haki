@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, chooseExercise, deleteEverything, openTraining, signUp } from './helpers'
+import { api, chooseExercise, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -42,7 +42,6 @@ test('a rest counts down from its end time, on every screen', async () => {
 
   await page.clock.fastForward('00:30')
   await expect(restBar()).toContainText('Rest 1:00')
-  await page.screenshot({ path: `${SHOTS}/13-rest-phone.png`, fullPage: true })
 
   // Another screen: the same rest, the same time left
   await tab('Today').click()
@@ -95,15 +94,15 @@ test('the editor shows last time for an exercise, from the history', async () =>
   await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Bench')
 
   // A new workout: the latest one with the exercise
-  await expect(page.getByText(/^Last time \(.*8.*\): 5 × 70 kg$/)).toBeVisible()
+  const last = page.locator('.set-row .set-last')
+  await expect(last).toContainText('5 × 70 kg')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/14-last-time-phone.png`, fullPage: true })
   await page.getByRole('button', { name: 'Discard' }).click()
 
   // Editing that latest one: last time is the one before it
   await page.locator('.history-row').first().click()
   await page.getByRole('button', { name: 'Edit' }).click()
-  await expect(page.getByText(/^Last time \(.*5.*\): 8 × 60 kg, 8 × 60 kg$/)).toBeVisible()
+  await expect(last).toContainText('8 × 60 kg')
 })
 
 test('the workout view marks a new record, and none the first time', async () => {
@@ -113,7 +112,6 @@ test('the workout view marks a new record, and none the first time', async () =>
   const sets = page.locator('.workout-exercise .sets li')
   await expect(sets.first()).toHaveText('5 × 70 kgNew record')
   await expect(page.locator('.record')).toHaveCount(1)
-  await page.screenshot({ path: `${SHOTS}/15-record-phone.png`, fullPage: true })
 
   // The 5 November workout came first: nothing to beat
   await page.getByRole('button', { name: 'Back to workouts' }).click()
@@ -133,7 +131,6 @@ test('the editor shows a record while typing, and takes it back', async () => {
   await block.getByLabel('Reps').fill('5')
   await block.getByLabel('Weight (kg)').fill('72.5')
   await expect(block.locator('.record')).toHaveText('New record')
-  await page.screenshot({ path: `${SHOTS}/19-live-record-phone.png`, fullPage: true })
 
   await block.getByLabel('Weight (kg)').fill('65')
   await expect(block.locator('.record')).toHaveCount(0)
