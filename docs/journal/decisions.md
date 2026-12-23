@@ -7,6 +7,7 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| Changing an exercise offers six with the same main muscle, picked in the browser from the catalog; the weights of the sets still to do are cleared | The rack is taken: the swap has to be two taps. A bench press weight on a dumbbell press would be wrong, and would count as a record |
 | The last answers stay on the device (localStorage, per account, gone at logout) and show only without a connection, with a note. Never the body weight, consents or what comes from them; the service worker still keeps nothing of the account | The app did not open in a gym without signal. The token already lives there, so whoever reads this could read the account anyway |
 | A cooked dish becomes one of the user's foods, by the weight of the full pot; no recipe table | Its ingredients are already in the diary, and a food can be logged in grams everywhere. Changing an ingredient later does not change the dish |
 | A finished workout is sent again by itself once the signal is back, with the same Idempotency-Key | Gyms are often without signal; Save only failed |

@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { CATALOG_PAGE_SIZE, describeError, searchCatalogExercises } from './api'
+import { CATALOG_PAGE_SIZE, describeError, fetchCatalogExercise, fetchExercisesFor, searchCatalogExercises } from './api'
 import type { CatalogExercise, Exercise } from './api'
 import { catalogLanguage, catalogName, searchText } from './catalog'
 import { SEARCH_DELAY_MS, details, takeCatalogExercise } from './catalogExercise'
 import { foldName, matchOwn, sortOutCatalog } from './exerciseSearch'
 import Movement from './Movement'
+import { similarTo } from './similar'
 import { useI18n } from './i18n/context'
 import { MAX_NAME_LENGTH, NEW_EXERCISE } from './workoutForm'
 
@@ -62,6 +63,7 @@ export default function ExerciseChoice({
   const errorId = useId()
   const yoursId = useId()
   const catalogId = useId()
+  const insteadId = useId()
   // The parent's latest callback: a catalog copy comes back after renders,
   // when the block's index or sets may have changed
   const pickLatest = useRef(onPickFromCatalog)
@@ -122,6 +124,27 @@ export default function ExerciseChoice({
     }
   }, [token, q, language, searching])
 
+  // Changing one from the catalog: what else trains the same muscle
+  const [similar, setSimilar] = useState<{ of: number; items: CatalogExercise[] } | null>(null)
+  const catalogOf = chosen?.catalog_exercise_id ?? null
+  useEffect(() => {
+    if (!changing || catalogOf === null) return
+    let cancelled = false
+    fetchCatalogExercise(token, catalogOf)
+      .then(async (itself) => {
+        const muscle = itself.primary_muscles[0]
+        if (!muscle) return
+        const items = similarTo(itself, await fetchExercisesFor(token, muscle))
+        if (!cancelled) setSimilar({ of: catalogOf, items })
+      })
+      // Only a suggestion: the search is there
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [token, changing, catalogOf])
+  const instead = changing && q === '' && similar !== null && similar.of === catalogOf ? similar.items : []
+
   function choose(next: string, name: string) {
     // One choice at a time: a catalog copy on its way wins, not a later tap
     if (picking) return
@@ -169,6 +192,21 @@ export default function ExerciseChoice({
   const inCatalog = found?.q === q && found.items.some((item) => foldName(catalogName(item, locale)) === foldName(q))
   const canCreate = q !== '' && !ownFolded.has(foldName(q)) && !inCatalog
   const failed = searchError?.q === q ? searchError.text : null
+
+  const catalogRow = (item: CatalogExercise) => (
+    <li key={item.id}>
+      <button
+        type="button"
+        className="choice"
+        // Not disabled: focus stays on it while it is copied
+        aria-disabled={picking || undefined}
+        onClick={() => void chooseCatalog(item)}
+      >
+        <strong>{catalogName(item, locale)}</strong>
+        <span className="muted">{details(item, t)}</span>
+      </button>
+    </li>
+  )
 
   return (
     <div className="exercise-choice">
@@ -229,6 +267,14 @@ export default function ExerciseChoice({
             />
           </label>
           <div className="choices">
+            {instead.length > 0 && (
+              <>
+                <h3 className="choices-head" id={insteadId}>
+                  {t('exercise.instead')}
+                </h3>
+                <ul aria-labelledby={insteadId}>{instead.map(catalogRow)}</ul>
+              </>
+            )}
             {shownMine.length > 0 && (
               <>
                 <h3 className="choices-head" id={yoursId}>
@@ -265,20 +311,7 @@ export default function ExerciseChoice({
                   {t('log.catalog')}
                 </h3>
                 <ul aria-labelledby={catalogId}>
-                  {items.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        className="choice"
-                        // Not disabled: focus stays on it while it is copied
-                        aria-disabled={picking || undefined}
-                        onClick={() => void chooseCatalog(item)}
-                      >
-                        <strong>{catalogName(item, locale)}</strong>
-                        <span className="muted">{details(item, t)}</span>
-                      </button>
-                    </li>
-                  ))}
+                  {items.map(catalogRow)}
                 </ul>
               </>
             )}

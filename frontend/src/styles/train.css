@@ -1353,3 +1353,8 @@
   background: var(--bone);
   color: var(--ink);
 }
+
+/* What it trains always under the name, not beside the short ones */
+.exercise-choice .choice .muted {
+  display: block;
+}
