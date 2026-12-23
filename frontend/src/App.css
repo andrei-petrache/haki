@@ -450,6 +450,13 @@ a {
   max-width: 28rem;
 }
 
+/* Under the title: an invitation, a link cut short, or that sign-up
+   needs one; plain text, from the left like the form */
+.auth-screen .card.hero > .auth-note {
+  margin: 0;
+  text-align: start;
+}
+
 /* A hint sits under its field, closer to it than to the next one */
 .auth-screen .card.hero > .field-hint {
   margin-top: -0.4rem;
@@ -2060,6 +2067,49 @@ h1 {
   max-width: 24rem;
   box-sizing: border-box;
   min-height: 44px;
+}
+
+/* Invitations: the new link to copy, its buttons a thumb's size, and
+   the open ones under it */
+.invitations .invite-fresh {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--steel);
+  border-radius: var(--radius-field);
+}
+
+.invitations .invite-fresh input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 0.875rem;
+}
+
+.invitations .invite-fresh p {
+  margin: 0;
+}
+
+.invitations .invite-fresh .actions button,
+.invitations .invite-list button.link {
+  min-height: 44px;
+}
+
+.invitations .invite-list-title {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+}
+
+/* "Sure?" and its two answers, under the line when narrow */
+.invitations .invite-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+
+.invitations .invite-confirm .actions {
+  margin: 0;
 }
 
 /* Delete account: its own card, last, outlined in the error colour */

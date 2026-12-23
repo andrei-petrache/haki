@@ -897,12 +897,14 @@ export default function TodayPage({
     const load = loads.current
     Promise.all([fetchSummary(token, day), fetchEntries(token, day)])
       .then(([summary, entries]) => {
+        // A load cancelled (the day switched meanwhile) was never shown:
+        // the user has not seen the day, so its kept keys stay
+        if (cancelled) return
         // The day as it is now, seen after a lost answer: a saved meal's
         // tap from here is a new helping, not that request again
         for (const [slot, kept] of logKeys.current) {
           if (kept.day === day && load > kept.after) logKeys.current.delete(slot)
         }
-        if (cancelled) return
         setData({ summary, entries })
         setError(null)
       })
