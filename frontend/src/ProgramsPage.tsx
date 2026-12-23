@@ -8,8 +8,10 @@ import {
   startWorkout,
 } from './api'
 import type { Program, ProgramSummary } from './api'
+import BackButton from './BackButton'
 import DayChoice from './DayChoice'
 import { formatPlanned, localDateString } from './format'
+import Icon from './Icon'
 import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import ProgramEditor from './ProgramEditor'
@@ -78,28 +80,25 @@ function ProgramList({
   }
 
   return (
-    <section className="card">
-      <div className="card-head">
+    <section className="history">
+      <div className="page-head">
         <h2>{t('programs.yours')}</h2>
-        <button type="button" onClick={onNew}>
-          {t('programs.new')}
+        <button type="button" aria-label={t('programs.new')} onClick={onNew}>
+          <Icon name="plus" />
+          {t('common.new')}
         </button>
       </div>
       {error && <p className="error">{error}</p>}
       {programs === null && !error && <p className="muted">{t('app.loading')}</p>}
       {programs?.length === 0 && <p className="muted empty">{t('programs.none')}</p>}
       {programs && programs.length > 0 && (
-        <ul className="workout-list">
+        <ul className="program-list" role="list">
           {programs.map((program) => (
             <li key={program.id}>
-              <button type="button" className="workout-card" onClick={() => onOpen(program.id)}>
-                <span className="card-tile" aria-hidden="true">
-                  {program.day_count}
-                </span>
-                <span className="grow">
-                  <strong>{program.name}</strong>
-                  <span className="muted">{t('count.days', { count: program.day_count })}</span>
-                </span>
+              <button type="button" className="program-row" onClick={() => onOpen(program.id)}>
+                <strong>{program.name}</strong>
+                <span className="muted">{t('count.days', { count: program.day_count })}</span>
+                <Icon name="right" />
               </button>
             </li>
           ))}
@@ -197,10 +196,8 @@ function ProgramDetail({
   const busy = deleting || startingDay !== null
 
   return (
-    <section className="card">
-      <button type="button" className="link" onClick={onBack}>
-        {t('programs.back')}
-      </button>
+    <section className="program-detail">
+      <BackButton label={t('programs.back')} onClick={onBack} />
       {error && <p className="error">{error}</p>}
       {!program && !error && <p className="muted">{t('app.loading')}</p>}
       {program && (
@@ -214,19 +211,22 @@ function ProgramDetail({
           <p className="muted">
             {t('programs.copyNote')}
           </p>
+          <div className="plan-days">
           {/* By position: the API returns the days in that order */}
           {program.days.map((day) => (
             <div key={day.id} className="plan-day">
               <div className="card-head">
-                <h3>{t('programs.dayTitle', { position: day.position, name: day.name })}</h3>
+                <h3>
+                  <span className="muted">{t('programs.dayN', { n: day.position })}</span>
+                  {day.name}
+                </h3>
                 <button
                   type="button"
-                  className="start-day-button"
                   disabled={busy}
                   aria-label={t('programs.startDay', { position: day.position, name: day.name })}
                   onClick={() => void handleStart(program, day.id)}
                 >
-                  {startingDay === day.id ? t('programs.starting') : t('programs.start')}
+                  {startingDay === day.id ? t('programs.starting') : t('next.start')}
                 </button>
               </div>
               <ul className="plan-list">
@@ -241,6 +241,7 @@ function ProgramDetail({
               </ul>
             </div>
           ))}
+          </div>
           <div className="actions">
             <button
               type="button"
@@ -252,7 +253,7 @@ function ProgramDetail({
             </button>
             <button
               type="button"
-              className="secondary"
+              className="link danger"
               disabled={busy}
               onClick={() => void handleDelete(program)}
             >

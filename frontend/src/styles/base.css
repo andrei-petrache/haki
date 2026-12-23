@@ -128,7 +128,7 @@ h4 {
 
 /* ---- Things to press ---- */
 
-button {
+:where(button) {
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -140,10 +140,9 @@ button {
   outline-offset: 2px;
 }
 
-/* The main action: a crimson slab, its end cut */
-button:not([class]),
-.slab,
-button[type='submit']:not(.secondary) {
+/* The main action: a crimson slab, its end cut. No weight of its own
+   (:where), so that a tab or a row restyles a plain button at will */
+:where(button:not([class]), .slab, button[type='submit']:not(.secondary)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,9 +163,7 @@ button[type='submit']:not(.secondary) {
   transition: background-color 120ms;
 }
 
-button:not([class]):focus-visible,
-.slab:focus-visible,
-button[type='submit']:not(.secondary):focus-visible {
+:is(button:not([class]), .slab, button[type='submit']:not(.secondary)):focus-visible {
   outline-color: var(--on-accent);
   outline-offset: -6px;
 }
@@ -256,9 +253,7 @@ button:disabled {
 }
 
 @media (hover: hover) {
-  button:not([class]):hover:enabled,
-  .slab:hover:enabled,
-  button[type='submit']:not(.secondary):hover:enabled {
+  :where(button:not([class]), .slab, button[type='submit']:not(.secondary)):where(:hover:enabled) {
     background: var(--accent-fill-hover);
   }
 

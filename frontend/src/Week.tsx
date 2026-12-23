@@ -18,18 +18,15 @@ function signed(value: number): string {
 }
 
 /** The week: calories a day against the target, training, body weight. */
-export function WeekView({ token, unit, onBack }: { token: string; unit: WeightUnit; onBack: () => void }) {
+export function WeekView({ token, unit }: { token: string; unit: WeightUnit }) {
   const { t } = useI18n()
   const thisMonday = mondayOf(localDateString())
   const [monday, setMonday] = useState(thisMonday)
   const loaded = useWeek(token, monday)
 
   return (
-    <div className="page week-page">
-      <section className="card">
-        <button type="button" className="link" onClick={onBack}>
-          {t('weight.back')}
-        </button>
+    <div className="week-page">
+      <section>
         <div className="week-head">
           <button
             type="button"
@@ -70,7 +67,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
 
   return (
     <>
-      <section className="card" aria-labelledby="week-food">
+      <section aria-labelledby="week-food">
         <h3 id="week-food">{t('week.food')}</h3>
         <p className="week-hero">
           <span className="kcal big">{totals.avg_kcal === null ? '—' : formatKcal(totals.avg_kcal)}</span>{' '}
@@ -92,7 +89,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
         )}
       </section>
 
-      <section className="card" aria-labelledby="week-training">
+      <section aria-labelledby="week-training">
         <h3 id="week-training">{t('week.training')}</h3>
         <dl className="week-stats">
           <div>
@@ -127,7 +124,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
       </section>
 
       {week.body_weight && (
-        <section className="card" aria-labelledby="week-weight">
+        <section aria-labelledby="week-weight">
           <h3 id="week-weight">{t('weight.title')}</h3>
           {week.body_weight.end_trend_kg === null ? (
             <p className="muted">{t('week.noWeighIns')}</p>
@@ -146,7 +143,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
         </section>
       )}
 
-      <section className="card" aria-labelledby="week-days">
+      <section aria-labelledby="week-days">
         <h3 id="week-days">{t('week.days')}</h3>
         <ul className="rows week-days">
           {week.days.map((day) => (

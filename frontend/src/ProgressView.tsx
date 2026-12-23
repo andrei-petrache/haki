@@ -1,59 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { describeError, fetchProgress } from './api'
 import type { ExerciseProgress, Progress, WeekTraining } from './api'
-import { formatKcal, formatSet, formatShortDay, formatWeightIn, localDateString } from './format'
+import { formatKcal, formatSet, formatShortDay, formatWeightIn } from './format'
 import { useI18n } from './i18n/context'
 import { gain, measureOf, monthName, place } from './progress'
 import { kgToUnit } from './units'
 import type { WeightUnit } from './units'
 import { weekLabel } from './week'
 
-type Loaded = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; progress: Progress }
-
 function volumeText(kg: number, unit: WeightUnit): string {
   return `${formatKcal(Math.round(kgToUnit(kg, unit)))} ${unit}`
 }
 
 /** Training over the last twelve weeks: this month, the weeks, and each exercise's top sets. */
-export default function ProgressView({ token, unit, onBack }: { token: string; unit: WeightUnit; onBack: () => void }) {
-  const { t } = useI18n()
-  const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' })
-
-  useEffect(() => {
-    let cancelled = false
-    fetchProgress(token, localDateString())
-      .then((progress) => {
-        if (!cancelled) setLoaded({ kind: 'ok', progress })
-      })
-      .catch((err) => {
-        if (!cancelled) setLoaded({ kind: 'error', message: describeError(err) })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [token])
-
-  return (
-    <div className="progress-page">
-      <div className="progress-title">
-        <button type="button" className="link" onClick={onBack}>
-          {t('workouts.back')}
-        </button>
-        <h2>{t('progress.title')}</h2>
-      </div>
-      {loaded.kind === 'loading' && <p className="muted">{t('app.loading')}</p>}
-      {loaded.kind === 'error' && <p className="error">{loaded.message}</p>}
-      {loaded.kind === 'ok' && <ProgressBody progress={loaded.progress} unit={unit} />}
-    </div>
-  )
-}
-
-function ProgressBody({ progress, unit }: { progress: Progress; unit: WeightUnit }) {
+export default function ProgressView({ progress, unit }: { progress: Progress; unit: WeightUnit }) {
   const { t } = useI18n()
   const { month, previous_month: before, weeks, exercises } = progress
   if (weeks.every((week) => week.workouts === 0)) {
-    return <p className="card muted empty">{t('progress.none')}</p>
+    return <p className="muted empty">{t('progress.none')}</p>
   }
   const stats = [
     { label: t('week.workouts'), now: String(month.workouts), then: String(before.workouts) },
@@ -63,7 +27,7 @@ function ProgressBody({ progress, unit }: { progress: Progress; unit: WeightUnit
   return (
     <>
       <div className="progress-top">
-        <section className="card" aria-labelledby="progress-month">
+        <section aria-labelledby="progress-month">
           <h3 id="progress-month" className="overline">
             {t('progress.month', { month: monthName(month.month_start) })}
           </h3>
@@ -85,7 +49,7 @@ function ProgressBody({ progress, unit }: { progress: Progress; unit: WeightUnit
       </div>
       {exercises.length > 0 && (
         <section aria-labelledby="progress-exercises">
-          <h3 id="progress-exercises" className="overline">
+          <h3 id="progress-exercises">
             {t('progress.exercises')}
           </h3>
           <ul className="progress-exercises">
@@ -130,7 +94,7 @@ function WeekVolumes({ weeks, unit }: { weeks: WeekTraining[]; unit: WeightUnit 
   }
 
   return (
-    <section className="card" aria-labelledby="progress-weeks">
+    <section aria-labelledby="progress-weeks">
       <h3 id="progress-weeks" className="overline">
         {title}
       </h3>
@@ -195,7 +159,7 @@ function ExerciseCard({ item, unit, monthStart }: { item: ExerciseProgress; unit
 
   const size = moved === null ? '' : measure === 'weight' ? formatWeightIn(Math.abs(moved), unit) : t('progress.reps', { count: Math.abs(moved) })
   return (
-    <li className="card">
+    <li>
       <div className="progress-name">
         <h4>{item.name}</h4>
         {moved !== null && moved !== 0 && (

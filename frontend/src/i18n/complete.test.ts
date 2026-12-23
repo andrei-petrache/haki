@@ -21,6 +21,7 @@ type Entry = string | Record<string, string>
 // The same word in both languages, on purpose
 const SAME_IN_BOTH = new Set([
   'progress.before',
+  'rank.obsidian',
   'progress.record',
   'log.portionGrams',
   'auth.email',

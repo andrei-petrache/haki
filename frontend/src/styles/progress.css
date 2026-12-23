@@ -1,0 +1,640 @@
+/* Progress: the rank on paper, the charts, the week, the body. */
+
+/* ---- The rank ---- */
+
+.rank-hero {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: grid;
+  margin: 0 calc(-1 * var(--gutter)) 2.5rem;
+  padding: 0 var(--gutter) var(--gutter);
+  overflow: hidden;
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.rank-hero-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.rank-hero-emblem .emblem {
+  width: 13rem;
+  height: 13rem;
+  margin: 1rem 0 0.25rem;
+}
+
+/* The same cut as behind the athlete */
+.rank-hero-emblem::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--gutter));
+  background: var(--accent-fill);
+  clip-path: polygon(0 62%, 100% 26%, 100% 58%, 0 78%);
+}
+
+.rank-hero h2 {
+  margin: 0.25rem 0 0.875rem;
+  font-size: clamp(2.75rem, calc(90cqi / (var(--letters) * 0.46)), 9rem);
+  line-height: 0.86;
+}
+
+.rank-hero-text > p {
+  font-weight: 600;
+}
+
+.rank-hero .week-cuts {
+  height: 1.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.rank-hero .week-cuts > span {
+  background: var(--bone-line);
+}
+
+.rank-hero .week-cuts > .on {
+  background: var(--ink);
+}
+
+.rank-hero .rank-rule {
+  max-width: 48ch;
+  margin-top: 0.25rem;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.rank-ladder {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.25rem;
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 3px solid var(--ink);
+}
+
+.rank-ladder li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.125rem;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.rank-ladder .emblem {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.rank-ladder li:not(.reached) .emblem {
+  opacity: 0.35;
+}
+
+.rank-ladder strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.rank-ladder [aria-current] strong {
+  box-shadow: 0 3px 0 var(--accent-fill);
+}
+
+/* ---- Strength ---- */
+
+.progress-top {
+  display: grid;
+  gap: 2rem;
+}
+
+.progress-top .overline {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.progress-stats {
+  grid-template-columns: 1fr;
+  margin-top: 0.625rem;
+}
+
+.progress-stats > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.progress-stats dt {
+  font-size: 0.9375rem;
+}
+
+.progress-stats dd {
+  display: grid;
+  justify-items: end;
+}
+
+.progress-stats strong,
+.progress-read strong {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.progress-read {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.progress-columns {
+  display: flex;
+  gap: 3px;
+  height: 9rem;
+  border-bottom: 3px solid var(--text);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.progress-columns > span {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.progress-columns > span > span {
+  width: 100%;
+  background: var(--edge);
+  clip-path: polygon(0 10px, 100% 0, 100% 100%, 0 100%);
+}
+
+.progress-columns > .chosen > span {
+  background: var(--bone);
+}
+
+.progress-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+[aria-labelledby='progress-exercises'] {
+  margin-top: 3rem;
+}
+
+[aria-labelledby='progress-exercises'] > h3 {
+  padding-bottom: 0.625rem;
+  border-bottom: 3px solid var(--text);
+}
+
+.progress-exercises > li {
+  min-width: 0;
+  padding: 1.25rem 0 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.progress-name {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.progress-name h4 {
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.progress-gain {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.progress-gain.up {
+  color: var(--text);
+}
+
+.progress-best {
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+}
+
+.progress-best .record {
+  margin-left: 0.5rem;
+}
+
+.progress-line {
+  margin-top: 0.75rem;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.progress-line svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.progress-line polyline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.progress-line circle {
+  fill: var(--text);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+.progress-line .chosen {
+  fill: var(--accent-text);
+}
+
+.progress-line .cross {
+  stroke: var(--edge);
+}
+
+/* ---- The week ---- */
+
+.week-page {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.week-head {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  margin: 0 -0.75rem;
+  text-align: center;
+}
+
+.week-head h2 {
+  font-size: clamp(1.75rem, 8.5vw, 4rem);
+}
+
+.week-head + p {
+  text-align: center;
+}
+
+:is(.week-page, .weight-page) h3 {
+  padding-bottom: 0.625rem;
+  border-bottom: 3px solid var(--text);
+}
+
+.week-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.week-hero .big {
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 0.76;
+}
+
+.week-hero .muted {
+  max-width: 7rem;
+  line-height: 1.15;
+}
+
+.kcal-bars {
+  margin: 1.25rem 0 0.75rem;
+}
+
+.kcal-columns {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.kcal-column {
+  flex: 1;
+  text-align: center;
+}
+
+.kcal-track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 0.375rem;
+  border-bottom: 1px solid var(--edge);
+}
+
+.kcal-bar {
+  width: 100%;
+  background: var(--bone);
+  clip-path: polygon(0 8px, 100% 0, 100% 100%, 0 100%);
+}
+
+.kcal-bar.over,
+.swatch.over {
+  background: var(--warn);
+}
+
+.kcal-target {
+  position: absolute;
+  right: -3px;
+  left: -3px;
+  height: 3px;
+  background: var(--accent-text);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  width: 0.875rem;
+  height: 0.625rem;
+}
+
+.swatch.target {
+  height: 3px;
+  background: var(--accent-text);
+}
+
+.week-stats {
+  grid-template-columns: repeat(3, auto);
+  gap: 0 1rem;
+  margin-top: 0;
+  border: 0;
+}
+
+.muscle-bars {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+.muscle-bars li {
+  display: grid;
+  grid-template-columns: 7rem 1fr 5rem;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.muscle-track {
+  height: 0.75rem;
+  background: var(--surface);
+}
+
+.muscle-fill {
+  display: block;
+  height: 100%;
+  background: var(--bone);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+
+.muscle-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-day-workouts {
+  min-width: 7.5rem;
+  text-align: right;
+}
+
+/* ---- The body ---- */
+
+.body-page,
+.weight-page {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.weight-later {
+  display: flex;
+  align-items: center;
+}
+
+.weight-view h2 {
+  margin-bottom: 1.25rem;
+  font-size: 2.25rem;
+}
+
+.weight-chart {
+  margin-top: 1.25rem;
+}
+
+.chart-frame {
+  position: relative;
+  margin-top: 0.75rem;
+}
+
+.chart-frame svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.weight-chart .grid {
+  stroke: var(--line);
+}
+
+.weight-chart .tick {
+  /* A button elsewhere has this name */
+  display: inline;
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.weight-chart .trend {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.weight-chart .dot {
+  fill: #868893;
+  stroke: var(--ground);
+  stroke-width: 1.5;
+}
+
+.weight-chart .dot.outlier {
+  fill: var(--ground);
+  stroke: #868893;
+}
+
+.weight-chart .crosshair {
+  stroke: var(--edge);
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 0;
+  padding: 0.375rem 0.625rem;
+  background: var(--bone);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.weight-list-trend {
+  min-width: 4rem;
+  text-align: right;
+}
+
+[aria-labelledby='week-weight'] h3 {
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .progress-exercises {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 0 2.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .rank-hero {
+    grid-template-columns: 22rem 1fr;
+    align-items: center;
+    column-gap: 3rem;
+    margin: 0 0 3rem;
+    padding: 1rem 2.5rem 1.5rem;
+  }
+
+  .rank-hero-emblem {
+    align-self: stretch;
+  }
+
+  .rank-hero-emblem .emblem {
+    width: 20rem;
+    height: 20rem;
+    margin: 0;
+  }
+
+  .rank-hero-emblem::before {
+    inset: 0 -4rem 0 -2.5rem;
+    clip-path: polygon(0 66%, 82% 34%, 82% 58%, 0 82%);
+  }
+
+  .rank-hero h2 {
+    font-size: clamp(4rem, calc(52cqi / (var(--letters) * 0.46)), 9.5rem);
+  }
+
+  .rank-ladder {
+    grid-column: 1 / -1;
+  }
+
+  .rank-ladder li {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    column-gap: 0.75rem;
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+
+  .rank-ladder .emblem {
+    grid-row: 1 / 3;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .rank-ladder strong {
+    align-self: end;
+    font-size: 1.25rem;
+  }
+
+  .progress-top {
+    grid-template-columns: 1fr 1.5fr;
+    gap: 3rem;
+  }
+
+  .progress-columns {
+    height: 11rem;
+  }
+
+  .progress-exercises {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .week-page {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem 3rem;
+  }
+
+  .week-page > section:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .week-head {
+    display: flex;
+    margin: 0;
+  }
+
+  .week-head h2 {
+    order: -1;
+    margin-right: 1rem;
+  }
+
+  .week-head + p {
+    text-align: left;
+  }
+
+  /* The drawing grows with the page, its words and dots do not */
+  .weight-chart .tick {
+    font-size: 7px;
+  }
+
+  .weight-chart .dot {
+    r: 2.5px;
+    stroke-width: 1;
+  }
+
+  .weight-chart .trend {
+    stroke-width: 1.5;
+  }
+
+  .body-page {
+    grid-template-columns: 1fr 2fr;
+    align-items: start;
+    gap: 3rem;
+  }
+
+  /* The consent takes the whole width until it is given */
+  .body-page > :only-child {
+    grid-column: 1 / -1;
+    max-width: 46rem;
+  }
+}

@@ -9,6 +9,7 @@ import {
 } from './api'
 import type { Exercise, Program } from './api'
 import { withoutKeys } from './formErrors'
+import Icon from './Icon'
 import { useI18n } from './i18n/context'
 import {
   DAYS_KEY,
@@ -141,7 +142,7 @@ function PlannedRow({
           aria-label={t('programs.removePlanned', { what: label })}
           onClick={onRemove}
         >
-          ×
+          <Icon name="close" />
         </button>
       </div>
       <FieldError errors={errors} field={plannedValuesKey(day, index)} />
@@ -203,7 +204,7 @@ function DayBlock({
           />
         </label>
         <button type="button" className="icon remove-block" aria-label={t('programs.removeDay')} title={t('programs.removeDay')} onClick={onRemove}>
-          ×
+          <Icon name="close" />
         </button>
       </div>
       <FieldError errors={errors} field={dayPositionKey(index)} />
@@ -375,7 +376,7 @@ export default function ProgramEditor({
 
   if (!fields || !catalog) {
     return (
-      <section className="card">
+      <section className="program-editor">
         <h2>{title}</h2>
         {saveError ? <p className="error">{saveError}</p> : <p className="muted">{t('app.loading')}</p>}
         <button type="button" className="link" onClick={onCancel}>
@@ -389,7 +390,7 @@ export default function ProgramEditor({
 
   return (
     <form
-      className="card session program-editor"
+      className="program-editor"
       // Our own validation shows each error next to its row
       noValidate
       onSubmit={(event) => {
