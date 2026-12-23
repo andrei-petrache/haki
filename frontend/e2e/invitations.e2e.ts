@@ -126,6 +126,7 @@ test('Profile: make a link, copy it, take it back; the limit and a gone one', as
   // Used meanwhile: the 404 is said, and the list shows how it is now
   await plate.getByRole('button', { name: 'Make an invitation link' }).click()
   await expect(link).toHaveValue(LINK)
+  await expect(plate.getByText(/^Open until .* · the link above$/)).toBeVisible()
   fake.open.length = 0
   await plate.getByRole('button', { name: /^Take back / }).click()
   await plate.getByRole('button', { name: 'Yes, take it back' }).click()

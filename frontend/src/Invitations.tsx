@@ -11,6 +11,9 @@ import { useI18n } from './i18n/context'
 export default function Invitations({ token }: { token: string }) {
   const { t, locale } = useI18n()
   const [list, setList] = useState<Invitation[] | null>(null)
+  // A failed list read, with Try again
+  const [loadError, setLoadError] = useState<string | null>(null)
+  // A failed make or take back: kept over the list read that follows it
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [making, setMaking] = useState(false)
@@ -30,10 +33,10 @@ export default function Invitations({ token }: { token: string }) {
       .then((items) => {
         if (cancelled) return
         setList(items)
-        setError(null)
+        setLoadError(null)
       })
       .catch((err) => {
-        if (!cancelled) setError(describeError(err))
+        if (!cancelled) setLoadError(describeError(err))
       })
     return () => {
       cancelled = true
@@ -146,13 +149,14 @@ export default function Invitations({ token }: { token: string }) {
       )}
 
       {error && <p className="error">{error}</p>}
+      {loadError && <p className="error">{loadError}</p>}
       {notice && <p role="status">{notice}</p>}
-      {list === null && error && (
+      {list === null && loadError && (
         <button type="button" className="link" onClick={() => setVersion((v) => v + 1)}>
           {t('app.tryAgain')}
         </button>
       )}
-      {list === null && !error && <p className="muted">{t('app.loading')}</p>}
+      {list === null && !loadError && <p className="muted">{t('app.loading')}</p>}
       {list?.length === 0 && <p className="muted">{t('invite.none')}</p>}
       {list && list.length > 0 && (
         <>
