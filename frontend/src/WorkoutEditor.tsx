@@ -793,18 +793,20 @@ export default function WorkoutEditor({
       {live && (
         <div className="session-dock">
           <RestBar />
+          {/* Keys: one button turned from "set done" into "finish" during its
+              own click would save the workout with that click */}
           {openSet !== -1 ? (
-            <button type="button" className="slab" disabled={!fields.exercises[at]?.exercise && !fields.exercises[at]?.newName} onClick={tickOpenSet}>
+            <button key="set" type="button" className="slab" disabled={!fields.exercises[at]?.exercise && !fields.exercises[at]?.newName} onClick={tickOpenSet}>
               {t('session.setDone', { n: String(openSet + 1) })}
               <Icon name="check" />
             </button>
           ) : upNext !== -1 ? (
-            <button type="button" className="slab" onClick={() => goTo(upNext)}>
+            <button key="next" type="button" className="slab" onClick={() => goTo(upNext)}>
               <span className="slab-text">{t('session.nextUp', { name: nameOf(fields.exercises[upNext]) })}</span>
               <Icon name="arrow" />
             </button>
           ) : (
-            <button type="submit" className="slab" disabled={busy}>
+            <button key="finish" type="submit" className="slab" disabled={busy}>
               {busy ? t('common.saving') : t('session.finish')}
               <Icon name="arrow" />
             </button>

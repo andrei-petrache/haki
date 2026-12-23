@@ -67,8 +67,8 @@ Follow one tap, and you have met every part of the app.
   the browser does; **Vite** packs everything into a few small files.
 - It installs like an app and opens offline, through a service worker.
 - All texts live in `src/i18n/`, in both languages.
-- `phone-pass.e2e.ts` opens the screens at phone width and fails if a button is
-  too small, a text field makes an iPhone zoom, or Today jumps while loading.
+- `phone-pass.e2e.ts` opens the main screens at phone width and fails if one
+  scrolls sideways.
 
 ### Data and its sources
 
