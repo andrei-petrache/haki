@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Glyph from './Glyph'
 import BackButton from './BackButton'
 import Icon from './Icon'
 import { ApiError, deleteWeight, describeError, fetchWeights, putWeight } from './api'
@@ -156,7 +157,7 @@ function WeightCardBody({
   return (
     <section className="weight-card" aria-labelledby="weight-title">
       <div className="card-head">
-        <h2 id="weight-title" className="overline">{t('weight.title')}</h2>
+        <h2 id="weight-title" className="overline"><Glyph name="scale" />{t('weight.title')}</h2>
         {onOpen && (
           <button type="button" className="link" onClick={onOpen}>
             {t('weight.openTrend')}
@@ -309,7 +310,7 @@ export function WeightView({ token, unit, onBack }: { token: string; unit: Weigh
     <div className="weight-page">
       <section className="weight-view">
         {onBack && <BackButton label={t('weight.back')} onClick={onBack} />}
-        <h2>{t('weight.chartTitle')}</h2>
+        <h2><Glyph name="trend" />{t('weight.chartTitle')}</h2>
         <div className="segmented range-choice" role="group" aria-label={t('weight.rangeLabel')}>
           {RANGES.map((range) => (
             <button
@@ -331,7 +332,7 @@ export function WeightView({ token, unit, onBack }: { token: string; unit: Weigh
 
       {points.length > 0 && (
         <section>
-          <h3>{t('weight.list')}</h3>
+          <h3><Glyph name="calendar" />{t('weight.list')}</h3>
           <ul className="rows weight-list">
             {[...points].reverse().map((point) => (
               <li key={point.measured_on}>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Glyph from './Glyph'
 import Icon from './Icon'
 import type { Week, WeekDay } from './api'
 import { formatBodyWeight } from './bodyWeight'
@@ -68,7 +69,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
   return (
     <>
       <section aria-labelledby="week-food">
-        <h3 id="week-food">{t('week.food')}</h3>
+        <h3 id="week-food"><Glyph name="foods" />{t('week.food')}</h3>
         <p className="week-hero">
           <span className="kcal big">{totals.avg_kcal === null ? '—' : formatKcal(totals.avg_kcal)}</span>{' '}
           <span className="muted">{t('week.kcalPerDay')}</span>
@@ -90,7 +91,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
       </section>
 
       <section aria-labelledby="week-training">
-        <h3 id="week-training">{t('week.training')}</h3>
+        <h3 id="week-training"><Glyph name="workouts" />{t('week.training')}</h3>
         <dl className="week-stats">
           <div>
             <dt>{t('week.workouts')}</dt>
@@ -125,7 +126,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
 
       {week.body_weight && (
         <section aria-labelledby="week-weight">
-          <h3 id="week-weight">{t('weight.title')}</h3>
+          <h3 id="week-weight"><Glyph name="scale" />{t('weight.title')}</h3>
           {week.body_weight.end_trend_kg === null ? (
             <p className="muted">{t('week.noWeighIns')}</p>
           ) : (
@@ -144,7 +145,7 @@ function WeekBody({ week, unit }: { week: Week; unit: WeightUnit }) {
       )}
 
       <section aria-labelledby="week-days">
-        <h3 id="week-days">{t('week.days')}</h3>
+        <h3 id="week-days"><Glyph name="calendar" />{t('week.days')}</h3>
         <ul className="rows week-days">
           {week.days.map((day) => (
             <li key={day.date}>

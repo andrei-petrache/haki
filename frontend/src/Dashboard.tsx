@@ -514,15 +514,17 @@ export function DashActivity({
 }
 
 export function DashQuick({
+  onNewWorkout,
   onLogFood,
   onOpen,
 }: {
+  onNewWorkout: () => void
   onLogFood: () => void
-  onOpen: (tab: 'workouts' | 'programs' | 'progress') => void
+  onOpen: (tab: 'programs' | 'progress') => void
 }) {
   const { t } = useI18n()
   const actions: { icon: GlyphName; name: MessageKey; act: () => void }[] = [
-    { icon: 'workouts', name: 'dash.quickWorkout', act: () => onOpen('workouts') },
+    { icon: 'workouts', name: 'dash.quickWorkout', act: onNewWorkout },
     { icon: 'foods', name: 'dash.quickFood', act: onLogFood },
     { icon: 'progress', name: 'dash.quickProgress', act: () => onOpen('progress') },
     { icon: 'calendar', name: 'dash.quickPrograms', act: () => onOpen('programs') },

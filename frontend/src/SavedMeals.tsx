@@ -7,6 +7,7 @@ import {
   replaceSavedMeal,
   saveMealFromDay,
 } from './api'
+import Glyph from './Glyph'
 import type { MealType, SavedMeal, SavedMealItem } from './api'
 import Icon from './Icon'
 import { EstimateTag } from './Estimate'
@@ -271,6 +272,7 @@ export function SavedMealsCard({
     <section className="saved-meals" aria-labelledby="saved-meals-title">
       <div className="card-head">
         <h2 id="saved-meals-title" ref={titleRef} tabIndex={-1}>
+          <Glyph name="star" />
           {t('saved.title')}
         </h2>
         {meals && meals.length > 0 && <span className="muted kcal">{meals.length}</span>}

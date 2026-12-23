@@ -311,7 +311,7 @@ function Profile({
       </section>
 
       <section className="profile-target">
-        <h3>{t('today.dailyTarget')}</h3>
+        <h3><Glyph name="target" />{t('today.dailyTarget')}</h3>
         <p className="profile-number">
           {user.daily_calorie_target === null ? '—' : <span className="kcal">{user.daily_calorie_target}</span>}
         </p>
@@ -333,7 +333,7 @@ function Profile({
 
       <div className="profile-col">
       <section>
-        <h3>{t('profile.preferences')}</h3>
+        <h3><Glyph name="globe" />{t('profile.preferences')}</h3>
         <label className="pref-field">
           {t('profile.weightsIn')}
           <select
@@ -367,7 +367,7 @@ function Profile({
       </section>
 
       <section className="profile-security" aria-labelledby="profile-security">
-        <h3 id="profile-security">{t('profile.security')}</h3>
+        <h3 id="profile-security"><Glyph name="profile" />{t('profile.security')}</h3>
         <ChangePassword token={token} onNewToken={onNewToken} />
         <LogOutOthers token={token} onNewToken={onNewToken} />
         <ExportData token={token} />
@@ -474,7 +474,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
   const [tab, setTab] = useState<Tab>('today')
   // A workout to open when the Workouts tab shows, e.g. one just started
   // The workout the Training tab opens with: to train it now, or to read it
-  const [openWorkout, setOpenWorkout] = useState<{ id: number; train: boolean } | null>(null)
+  const [openWorkout, setOpenWorkout] = useState<{ id: number; train: boolean } | 'new' | null>(null)
   // Per device for now: accounts get a setting with the body weight work
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(() => loadWeightUnit())
   // An explicit choice in Profile, kept on this device and with the account
@@ -514,7 +514,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     showTab(next)
   }
   // The Training page on one workout, whatever it showed before
-  const showWorkout = (workout: { id: number; train: boolean }) => {
+  const showWorkout = (workout: { id: number; train: boolean } | 'new') => {
     setOpenWorkout(workout)
     startAfresh('workouts')
     scrolls.current.workouts = 0
@@ -851,6 +851,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
           onOpenWorkout={(id, train) => {
             showWorkout({ id, train })
           }}
+          onNewWorkout={() => showWorkout('new')}
           onOpenTab={changeTab}
           onSwitchLanguage={() => chooseLocale(locale === 'en' ? 'ro' : 'en')}
         />

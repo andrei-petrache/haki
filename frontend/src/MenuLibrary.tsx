@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Glyph from './Glyph'
 import { describeError } from './api'
 import type { CatalogFood, MealType } from './api'
 import { catalogName } from './catalog'
@@ -47,7 +48,7 @@ export default function MenuLibrary({ token, onSaved }: { token: string; onSaved
 
   return (
     <section className="library">
-      <h3>{t('menu.title')}</h3>
+      <h3><Glyph name="grid" />{t('menu.title')}</h3>
       <p className="muted">{t('menu.intro')}</p>
       <ul className="program-list" role="list">
         {MENUS.map((menu) => {

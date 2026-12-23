@@ -519,7 +519,7 @@ export default function FoodsPage({ token }: { token: string }) {
 
         {!wide && panel === 'new' && (
           <div className="panel">
-            <h3>{t('foods.addTitle')}</h3>
+            <h3><Glyph name="foods" />{t('foods.addTitle')}</h3>
             {newFood}
           </div>
         )}
@@ -623,7 +623,7 @@ export default function FoodsPage({ token }: { token: string }) {
             </>
           ) : panel === 'new' ? (
             <>
-              <h2 id="foods-detail-title">{t('foods.addTitle')}</h2>
+              <h2 id="foods-detail-title"><Glyph name="foods" />{t('foods.addTitle')}</h2>
               {newFood}
             </>
           ) : (

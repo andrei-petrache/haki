@@ -7,6 +7,7 @@ import {
   fetchWorkout,
   fetchWorkouts,
 } from './api'
+import Glyph from './Glyph'
 import type { Workout, WorkoutSummary } from './api'
 import BackButton from './BackButton'
 import { formatSet, formatShortDay, shorten } from './format'
@@ -140,6 +141,7 @@ function WorkoutList({
       {byMonth(workouts ?? []).map((group) => (
         <section key={group.month} className="month" aria-labelledby={`month-${group.month}`}>
           <h3 id={`month-${group.month}`}>
+            <Glyph name="calendar" />
             {monthName(group.month)}
             <span className="muted">{group.month.slice(0, 4)}</span>
           </h3>
@@ -267,7 +269,7 @@ function WorkoutDetail({
           {workout.exercises.map((item, index) => (
             // The same exercise may appear twice in a workout: the index is the key
             <div key={index} className="workout-exercise">
-              <h3>{item.exercise_name}</h3>
+              <h3><Glyph name="workouts" />{item.exercise_name}</h3>
               <Movement exercise={item.exercise_name} />
               {/* The role: without list markers Safari would not call it a list */}
               <ol className="sets" role="list">
@@ -359,7 +361,7 @@ export default function WorkoutsPage({
 }: {
   token: string
   weightUnit: WeightUnit
-  open?: { id: number; train: boolean } | null
+  open?: { id: number; train: boolean } | 'new' | null
   /** The signed-in account, whose unsaved workout this device keeps */
   owner: number
 }) {
@@ -367,9 +369,11 @@ export default function WorkoutsPage({
   // A workout left unsaved here opens again where it was, unless the app
   // asked for another one (just started from a program); then a line says so
   const [view, setView] = useState<View>(() => {
-    if (open && !open.train) return { kind: 'detail', id: open.id }
-    const draft = open ? loadDraft(localStorage, owner, open.id) : latestDraft(localStorage, owner)
-    if (open && !draft) return { kind: 'starting', id: open.id }
+    const asked = open === 'new' ? null : open
+    if (asked && !asked.train) return { kind: 'detail', id: asked.id }
+    const draft = asked ? loadDraft(localStorage, owner, asked.id) : latestDraft(localStorage, owner)
+    if (open === 'new' && !draft) return { kind: 'new', draft: null }
+    if (asked && !draft) return { kind: 'starting', id: asked.id }
     if (!draft) return { kind: 'list' }
     return draft.initial ? { kind: 'edit', workout: draft.initial, draft } : { kind: 'new', draft }
   })

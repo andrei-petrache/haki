@@ -7,6 +7,7 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| Every page wears Today's look: a scene behind its head, a picture before each title, colours by what is measured (food gold, lifting violet, body blue) | Andrei liked Today and found the rest unfinished; one language is also quicker to read |
 | Today is rebuilt after one finished picture from Andrei, with illustrations cut from it; numbers the app does not have are left out or replaced | He asked for exactly this design. Weight lifted stands where the picture has active time, because workout durations are not stored; no bell and no water for the same reason. "Best achievement" and not "latest": badges have no date. The greeting's name is kept on the device only, so no new personal data reaches the server |
 | Four weeks against four weeks are compared only over full weeks | The running week is short by nature and would show a drop every Monday |
 | A library of eight programs, always in reach, each 12 weeks long; the server makes weeks 6 and 12 easy (half the sets) | Andrei asked for well-researched programs to choose from. Built on the ACSM 2026 position stand (each muscle about twice a week, around ten sets for size, a few heavy sets for strength) and on coaches planning an easy week every 4 to 8. Weeks are counted in workouts done, so a missed week is not skipped. `programs.weeks` is an expand-only column |

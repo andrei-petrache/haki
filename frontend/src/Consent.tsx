@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import Glyph from './Glyph'
 import { ApiError, describeError, fetchConsentText, giveConsent, withdrawConsent } from './api'
 import type { ConsentStatus, ConsentText } from './api'
 import { useI18n } from './i18n/context'
@@ -193,7 +194,7 @@ export function ConsentProfile({ token, onChanged }: { token: string; onChanged:
 
   return (
     <div className="consent-profile">
-      <h3>{t('consent.title')}</h3>
+      <h3><Glyph name="scale" />{t('consent.title')}</h3>
       {status.valid && givenOn ? (
         <p>{t('consent.givenOn', { date: givenOn })}</p>
       ) : (
