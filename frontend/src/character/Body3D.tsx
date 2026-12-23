@@ -29,27 +29,33 @@ export default function Body3D({
   const { t } = useI18n()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [figure, setFigure] = useState<Figure | null>(null)
+  const kept = useRef<Figure | null>(null)
   const [failed, setFailed] = useState(false)
   const [side, setSide] = useState<'front' | 'back'>('front')
   const press = useRef<{ x: number; moved: number } | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    let made: Figure | null = null
+    const picture = canvas.current
+    // Its page hides and shows again: a canvas gets its 3D context only once
+    const leave = () => {
+      cancelled = true
+      window.setTimeout(() => {
+        if (!picture?.isConnected) kept.current?.stop()
+      })
+    }
+    if (kept.current) return leave
     import('./figure3d')
       .then(async ({ Figure, readBody }) => {
         const mesh = await readBody()
         if (cancelled || !canvas.current) return
-        made = new Figure(canvas.current, mesh)
-        setFigure(made)
+        kept.current = new Figure(canvas.current, mesh)
+        setFigure(kept.current)
       })
       .catch(() => {
         if (!cancelled) setFailed(true)
       })
-    return () => {
-      cancelled = true
-      made?.stop()
-    }
+    return leave
   }, [])
 
   useEffect(() => {

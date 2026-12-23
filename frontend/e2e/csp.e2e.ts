@@ -56,7 +56,7 @@ test('no screen breaks it', async () => {
   }
   // A few screens with their own styles set from code
   await nav('Progress').click()
-  for (const view of await page.locator('.sub-tabs button').all()) {
+  for (const view of await page.locator('.sub-tabs button').filter({ visible: true }).all()) {
     await view.click()
     await page.waitForLoadState('networkidle')
   }

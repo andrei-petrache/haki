@@ -738,4 +738,17 @@ export const ro: Dictionary = {
   'catalog.exerciseAdded': 'Am adăugat „{name}” la exercițiile tale.',
   'catalog.exerciseExisting': 'Folosesc „{name}”, care e deja printre exercițiile tale.',
   'catalog.exerciseTaken': 'Ai deja un exercițiu numit „{name}”: îl folosesc pe al tău.',
+
+  'scan.open': 'Scanează codul de bare',
+  'scan.title': 'Scanează codul de bare',
+  'scan.close': 'Închide scanarea',
+  'scan.aim': 'Îndreaptă camera spre codul de bare de pe ambalaj.',
+  'scan.noCamera': 'Browserul acesta nu poate citi coduri cu camera: scrie cifrele de sub cod.',
+  'scan.refused': 'Fără acces la cameră: permite-l în browser sau scrie cifrele de sub cod.',
+  'scan.typed': 'Cifrele de sub cod',
+  'scan.find': 'Caută',
+  'scan.incomplete': 'L-am găsit, dar îi lipsesc valorile nutritive: adaugă-l de mână, după etichetă.',
+  'progression.why': 'Data trecută ai făcut toate seturile la {weight}.',
+  'progression.try': 'Încearcă {weight}',
+  'today.asYesterday': 'Ca ieri',
 }

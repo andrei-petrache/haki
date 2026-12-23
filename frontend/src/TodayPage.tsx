@@ -49,7 +49,7 @@ import { WIDE, useMediaQuery } from './useMediaQuery'
 import { useTraining } from './useTraining'
 import { WeightCard, WeightView } from './Weight'
 import type { ToastMessage } from './Toast'
-import { formatDay, formatDecimal, formatKcal, localDateString } from './format'
+import { formatDay, formatDecimal, formatKcal, localDateString, shiftDate } from './format'
 import { useI18n } from './i18n/context'
 import type { MessageKey } from './i18n/i18n'
 
@@ -431,6 +431,62 @@ function QuickAddForm({
   )
 }
 
+/** An empty meal: yesterday's again in one tap, when there was one. */
+function Yesterday({
+  token,
+  day,
+  meal,
+  onCopied,
+}: {
+  token: string
+  day: string
+  meal: MealType
+  onCopied: (message: string) => void
+}) {
+  const { t, locale } = useI18n()
+  const [entries, setEntries] = useState<MealEntry[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const before = shiftDate(day, -1)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchEntries(token, before).then(
+      (list) => {
+        if (!cancelled) setEntries(list.filter((entry) => entry.meal_type === meal))
+      },
+      // Only a shortcut: without it the meal is just empty
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [token, before, meal])
+
+  async function again() {
+    setBusy(true)
+    setError(null)
+    try {
+      const copied = await copyMeal(token, { from_day: before, from_meal: meal, to_day: day, to_meal: meal })
+      onCopied(t('today.copied', { count: copied.length, meal: t(MEAL_LABELS[meal]), day: formatDay(day) }))
+    } catch (err) {
+      setError(describeError(err))
+      setBusy(false)
+    }
+  }
+
+  if (entries.length === 0) return <p className="muted meal-empty">{t('today.mealEmpty')}</p>
+  return (
+    <div className="meal-empty">
+      <button type="button" className="yesterday" disabled={busy} onClick={() => void again()}>
+        <strong>{t('today.asYesterday')}</strong>
+        <span className="muted">{entries.map((entry) => entryName(entry, locale)).join(', ')}</span>
+      </button>
+      {error && <p className="error">{error}</p>}
+    </div>
+  )
+}
+
 function EntryList({
   token,
   day,
@@ -467,7 +523,7 @@ function EntryList({
   const [saving, setSaving] = useState<MealType | null>(null)
   const meal = openMeal
   const entries = data.entries.filter((entry) => entry.meal_type === meal)
-  if (entries.length === 0) return <p className="muted meal-empty">{t('today.mealEmpty')}</p>
+  if (entries.length === 0) return <Yesterday key={`${day}-${meal}`} token={token} day={day} meal={meal} onCopied={onCopied} />
 
   return (
           <section className="meal" aria-label={t(MEAL_LABELS[meal])}>

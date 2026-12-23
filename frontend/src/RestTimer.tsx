@@ -7,6 +7,8 @@ function useRest() {
 }
 
 const TICK_MS = 250
+/** "Rest over" says so this long, then leaves by itself */
+const OVER_MS = 2 * 60_000
 
 function subscribeTicks(onTick: () => void): () => void {
   const id = window.setInterval(onTick, TICK_MS)
@@ -24,7 +26,7 @@ function useNow(running: boolean): number {
 
 /**
  * The running rest, under the header on every screen: time left and Stop,
- * then "Rest over" until dismissed. Nothing when no rest was started.
+ * then "Rest over" for a while or until dismissed. Nothing when no rest was started.
  */
 export function RestBar() {
   const { t } = useI18n()
@@ -35,13 +37,18 @@ export function RestBar() {
 
   // One short buzz when it ends, where phones allow it
   useEffect(() => {
-    if (rest && left === 0 && buzzed.current !== rest.endsAt) {
+    if (rest && left === 0 && Date.now() - rest.endsAt < OVER_MS && buzzed.current !== rest.endsAt) {
       buzzed.current = rest.endsAt
       navigator.vibrate?.(300)
     }
   }, [rest, left])
 
-  if (!rest) return null
+  const past = rest !== null && now - rest.endsAt > OVER_MS
+  useEffect(() => {
+    if (past) restStore.stop()
+  }, [past])
+
+  if (!rest || past) return null
   const over = left === 0
   return (
     <section className={over ? 'rest-bar over' : 'rest-bar'} aria-label={t('rest.title')}>

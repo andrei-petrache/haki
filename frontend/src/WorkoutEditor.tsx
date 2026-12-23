@@ -11,18 +11,20 @@ import {
   updateWorkout,
 } from './api'
 import type { Exercise, PlannedExercise, ProgramDay, Workout, WorkoutSet } from './api'
-import { localDateString } from './format'
+import { formatWeightIn, localDateString } from './format'
 import { liveRecordIndex, useExerciseHistory } from './history'
 import DayChoice from './DayChoice'
 import { withoutKeys } from './formErrors'
 import Icon from './Icon'
 import { useI18n } from './i18n/context'
-import { weightToSend } from './units'
+import { weightFieldText, weightToSend } from './units'
 import type { WeightUnit } from './units'
 import ExerciseChoice from './ExerciseChoice'
 import { RestBar, RestStart } from './RestTimer'
 import { clearStarted, isJustStarted } from './justStarted'
 import { restStore } from './restTimer'
+import { nextWeight } from './progression'
+import { useWakeLock } from './useWakeLock'
 import { stillAsStarted, withTick } from './sessionSummary'
 import { markSummaryShown, summaryShown } from './summaryShown'
 import type { SessionTimes, SessionTiming } from './sessionSummary'
@@ -123,6 +125,9 @@ function ExerciseBlock({
 }) {
   const { t } = useI18n()
   const firstOpen = firstOpenRow(done, item.sets.length)
+  // Offered until a set is ticked, and only over the weights now in the rows
+  const heavier = done.some(Boolean) ? null : nextWeight(planned, lastSets, unit)
+  const goHeavier = heavier && item.sets.every((set) => Number(set.weight.replace(',', '.')) < Number(weightFieldText(heavier.to, unit)))
 
   // The set just ticked, whose row answers the press: not the ones already
   // done when a draft opens again
@@ -168,6 +173,19 @@ function ExerciseBlock({
         </button>
       </div>
 
+      {heavier && goHeavier && (
+        <button
+          type="button"
+          className="go-heavier"
+          onClick={() => {
+            const weight = weightFieldText(heavier.to, unit)
+            onChange({ ...item, sets: item.sets.map((set) => ({ ...set, weight, savedKg: heavier.to })) })
+          }}
+        >
+          <span>{t('progression.why', { weight: formatWeightIn(heavier.from, unit) })}</span>
+          <strong>{t('progression.try', { weight: formatWeightIn(heavier.to, unit) })}</strong>
+        </button>
+      )}
       {item.sets.length > 0 && (
         <div className="set-table-head" aria-hidden="true">
           <span>{t('workouts.colSet')}</span>
@@ -356,6 +374,8 @@ export default function WorkoutEditor({
 
   // The head is not fixed while typing on a phone: bring its error in view,
   // once, not on every letter typed after it
+  useWakeLock(!initial || running || draft !== null)
+
   useEffect(() => {
     const head = form.current?.querySelector('.session-head')
     // A fixed head already shows it; scrolling would only lose the place

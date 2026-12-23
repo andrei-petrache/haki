@@ -14,6 +14,7 @@ const PATHS = {
   arrow: 'M3 12h17M13 5l7 7-7 7',
   search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 21 21',
   play: 'M6 3v18l15-9z',
+  scan: 'M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10.5 8v8M13.5 8v8M17 8v8',
   star: 'M12 3l2.7 6.1 6.3.7-4.7 4.4 1.3 6.6L12 17.5l-5.6 3.3 1.3-6.6L3 9.8l6.3-.7z',
   exit: 'M10 4H4v16h6M9 12h12M16 7l5 5-5 5',
   // The five sections

@@ -733,4 +733,17 @@ export const en = {
   'catalog.exerciseAdded': 'Added "{name}" to your exercises.',
   'catalog.exerciseExisting': 'Using "{name}", already in your exercises.',
   'catalog.exerciseTaken': 'You already have an exercise called "{name}": using yours.',
+
+  'scan.open': 'Scan a barcode',
+  'scan.title': 'Scan a barcode',
+  'scan.close': 'Close the scanner',
+  'scan.aim': 'Point the camera at the barcode on the package.',
+  'scan.noCamera': 'This browser cannot read barcodes with the camera: type the digits under the code.',
+  'scan.refused': 'No access to the camera: allow it in the browser, or type the digits under the code.',
+  'scan.typed': 'Digits under the barcode',
+  'scan.find': 'Find',
+  'scan.incomplete': 'Found it, but its nutrition values are missing: add it by hand, from the label.',
+  'progression.why': 'Last time you did every set at {weight}.',
+  'progression.try': 'Try {weight}',
+  'today.asYesterday': 'Same as yesterday',
 } satisfies Record<string, string | Plural>
