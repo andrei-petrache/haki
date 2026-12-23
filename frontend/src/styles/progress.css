@@ -100,7 +100,7 @@
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -119,7 +119,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .progress-stats {
@@ -146,7 +146,7 @@
 .progress-read strong {
   font-family: var(--font-display);
   font-size: 1.6875rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -161,7 +161,7 @@
   display: flex;
   gap: 3px;
   height: 9rem;
-  border-bottom: 3px solid var(--text);
+  border-bottom: 1px solid var(--line);
   cursor: crosshair;
   touch-action: pan-y;
 }
@@ -196,7 +196,7 @@
 
 [aria-labelledby='progress-exercises'] > h3 {
   padding-bottom: 0.625rem;
-  border-bottom: 3px solid var(--text);
+  border-bottom: 1px solid var(--line);
 }
 
 .progress-exercises > li {
@@ -215,7 +215,7 @@
 .progress-name h4 {
   font-family: var(--font-display);
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -224,7 +224,7 @@
   color: var(--muted);
   font-family: var(--font-display);
   font-size: 1.375rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -255,12 +255,12 @@
 
 .progress-line polyline {
   fill: none;
-  stroke: var(--text);
+  stroke: var(--violet);
   stroke-width: 2;
 }
 
 .progress-line circle {
-  fill: var(--text);
+  fill: var(--violet);
   stroke: var(--ground);
   stroke-width: 2;
 }
@@ -298,7 +298,7 @@
 
 :is(.week-page, .weight-page) h3 {
   padding-bottom: 0.625rem;
-  border-bottom: 3px solid var(--text);
+  border-bottom: 1px solid var(--line);
 }
 
 .week-hero {
@@ -310,7 +310,7 @@
 
 .week-hero .big {
   font-size: 3.1875rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 0.76;
 }
 
@@ -473,7 +473,7 @@
 
 .weight-chart .trend {
   fill: none;
-  stroke: var(--text);
+  stroke: var(--red);
   stroke-width: 2.5;
 }
 

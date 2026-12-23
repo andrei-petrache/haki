@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import {
   WORKOUTS_PAGE_SIZE,
   deleteWorkout,
@@ -373,6 +373,12 @@ export default function WorkoutsPage({
     if (!draft) return { kind: 'list' }
     return draft.initial ? { kind: 'edit', workout: draft.initial, draft } : { kind: 'new', draft }
   })
+  // Another view starts at its top; not on arriving, when the tab has its own place
+  const lastKind = useRef(view.kind)
+  useLayoutEffect(() => {
+    if (lastKind.current !== view.kind) window.scrollTo(0, 0)
+    lastKind.current = view.kind
+  }, [view.kind])
   const showList = () => setView({ kind: 'list' })
   const showDetail = (id: number) => setView({ kind: 'detail', id })
   // A save with a summary shows it first; any other goes to the workout

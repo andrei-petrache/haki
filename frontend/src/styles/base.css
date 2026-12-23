@@ -46,7 +46,7 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 0.92;
   text-wrap: balance;
 }
@@ -63,7 +63,7 @@ h2 {
 
 h3 {
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 h4 {
@@ -79,7 +79,7 @@ h4 {
 
 .kcal {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.25em;
   line-height: 1;
 }
@@ -160,7 +160,7 @@ h4 {
   color: var(--on-accent);
   font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0.01em;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
@@ -178,7 +178,7 @@ h4 {
   justify-content: space-between;
   padding-right: 2rem;
   font-size: 1.375rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .slab .ico {
