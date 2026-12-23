@@ -249,3 +249,9 @@
     left: auto;
   }
 }
+
+@media (max-width: 22rem) {
+  .tab {
+    font-size: 0.6875rem;
+  }
+}

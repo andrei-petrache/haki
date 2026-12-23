@@ -794,7 +794,7 @@ export default function WorkoutEditor({
         <div className="session-dock">
           <RestBar />
           {openSet !== -1 ? (
-            <button type="button" className="slab" onClick={tickOpenSet}>
+            <button type="button" className="slab" disabled={!fields.exercises[at]?.exercise && !fields.exercises[at]?.newName} onClick={tickOpenSet}>
               {t('session.setDone', { n: String(openSet + 1) })}
               <Icon name="check" />
             </button>

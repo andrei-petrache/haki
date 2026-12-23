@@ -420,3 +420,7 @@ form {
     transition-duration: 0.01ms !important;
   }
 }
+
+p {
+  text-wrap: pretty;
+}
