@@ -25,14 +25,20 @@ type Pose = {
   armScale?: number
 }
 
+type Feet = 'flat' | 'toes' | 'hanging' | 'plate' | 'free'
+
 type Movement = {
-  // disc: a dumbbell seen from its end; goblet: one held upright at the chest
-  load: 'bar' | 'dumbbell' | 'disc' | 'goblet' | 'cable' | 'fixed' | 'none'
+  // disc: a dumbbell seen from its end; goblet: one held upright; roller: the
+  // pad of a leg machine, pushed by the shin
+  load: 'bar' | 'dumbbell' | 'disc' | 'goblet' | 'cable' | 'roller' | 'fixed' | 'none'
   // What the body lies on, leans on or hangs from
-  support?: 'bench' | 'block' | 'pullupBar' | 'dipBars'
+  support?: 'bench' | 'incline' | 'block' | 'pullupBar' | 'dipBars' | 'pulldownSeat' | 'rowSeat' | 'legSeat'
+  // Where the cable comes from, unless it is the high one in front
+  pulley?: Point
   // The plates' size, 19 unless said
   plate?: number
-  feet?: 'toes' | 'hanging'
+  // plate: the soles against an upright plate; free: they turn with the shin
+  feet?: Feet
   // Bent over, the head looks a little ahead, not at the floor
   looksAhead?: boolean
   // On the hands and toes: the front of the body is the side below
@@ -55,6 +61,8 @@ const DIP_BARS: Point = [6, 100]
 // The bar on the front of the shoulders, the elbows high in front of it
 const RACK = { fromShoulder: [8, 11] as Point, armScale: 1.1 }
 const PULLEY: Point = [44, 226]
+const INCLINE = { hip: [20, 54] as Point, thigh: 3, shin: -97, torso: 142 }
+const SEATED = { hip: [-8, 55] as Point, thigh: 0, shin: -90 }
 const LYING = { hip: [22, 56] as Point, thigh: 8, shin: -97, torso: 180 }
 
 export const MOVEMENTS: Record<MovementId, Movement> = {
@@ -149,7 +157,7 @@ export const MOVEMENTS: Record<MovementId, Movement> = {
     ],
   },
   curl: {
-    load: 'dumbbell',
+    load: 'disc',
     foot: FEET,
     elbow: -1,
     primary: ['bi'],
@@ -310,6 +318,115 @@ export const MOVEMENTS: Record<MovementId, Movement> = {
       [1, { ...STAND, torso: 83, upperArm: -90, forearm: -80 }],
     ],
   },
+  latPulldown: {
+    load: 'cable',
+    support: 'pulldownSeat',
+    pulley: [16, 226],
+    elbow: -1,
+    primary: ['lat'],
+    secondary: ['bi', 'rear'],
+    keys: [
+      [0, { ...SEATED, torso: 88, hand: [14, 178] }],
+      [1, { ...SEATED, torso: 102, hand: [6, 116] }],
+    ],
+  },
+  straightArmPulldown: {
+    load: 'cable',
+    pulley: [84, 226],
+    foot: FEET,
+    elbow: -1,
+    primary: ['lat'],
+    secondary: ['tri'],
+    keys: [
+      [0, { ...STAND, torso: 70, upperArm: 28, forearm: 36 }],
+      [1, { ...STAND, torso: 78, upperArm: -84, forearm: -74 }],
+    ],
+  },
+  seatedRow: {
+    load: 'cable',
+    support: 'rowSeat',
+    pulley: [104, 72],
+    feet: 'plate',
+    elbow: -1,
+    primary: ['lat'],
+    secondary: ['bi', 'rear'],
+    keys: [
+      [0, { hip: [-20, 49], thigh: 14, shin: -36, torso: 76, hand: [57, 80] }],
+      [1, { hip: [-20, 49], thigh: 14, shin: -36, torso: 94, hand: [2, 76] }],
+    ],
+  },
+  inclineBench: {
+    load: 'bar',
+    support: 'incline',
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['chest'],
+    secondary: ['delt', 'tri'],
+    keys: [
+      [0, { ...INCLINE, hand: [-21, 158] }],
+      [1, { ...INCLINE, hand: [-6, 104], armScale: 0.8 }],
+    ],
+  },
+  inclineDumbbell: {
+    load: 'disc',
+    support: 'incline',
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['chest'],
+    secondary: ['delt', 'tri'],
+    keys: [
+      [0, { ...INCLINE, hand: [-21, 158] }],
+      [1, { ...INCLINE, hand: [-12, 104], armScale: 0.8 }],
+    ],
+  },
+  skullcrusher: {
+    load: 'bar',
+    support: 'bench',
+    plate: 12,
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['tri'],
+    secondary: ['fore'],
+    keys: [
+      [0, { ...LYING, upperArm: 97, forearm: 95 }],
+      [1, { ...LYING, upperArm: 100, forearm: 198 }],
+    ],
+  },
+  overheadExtension: {
+    load: 'goblet',
+    foot: FEET,
+    elbow: -1,
+    lowersFirst: true,
+    primary: ['tri'],
+    secondary: [],
+    keys: [
+      [0, { ...STAND, upperArm: 84, forearm: 92 }],
+      [1, { ...STAND, upperArm: 80, forearm: 222 }],
+    ],
+  },
+  hammerCurl: {
+    load: 'dumbbell',
+    foot: FEET,
+    elbow: -1,
+    primary: ['bi'],
+    secondary: ['fore'],
+    keys: [
+      [0, { ...STAND, upperArm: -92, forearm: -84 }],
+      [1, { ...STAND, upperArm: -86, forearm: 62 }],
+    ],
+  },
+  legExtension: {
+    load: 'roller',
+    support: 'legSeat',
+    feet: 'free',
+    elbow: -1,
+    primary: ['quad'],
+    secondary: [],
+    keys: [
+      [0, { hip: [-22, 63], thigh: 0, shin: -98, torso: 100, hand: [-14, 52] }],
+      [1, { hip: [-22, 63], thigh: 2, shin: -4, torso: 102, hand: [-14, 52] }],
+    ],
+  },
 }
 
 /** The part of the drawing each movement needs: x, y, width, height. */
@@ -334,6 +451,15 @@ export const VIEW: Record<MovementId, string> = {
   dips: '-125 -225 250 235',
   frontRaise: '-110 -218 250 228',
   pushdown: '-110 -245 250 255',
+  latPulldown: '-120 -245 250 255',
+  straightArmPulldown: '-105 -245 250 255',
+  seatedRow: '-115 -165 260 175',
+  inclineBench: '-130 -190 260 200',
+  inclineDumbbell: '-130 -190 260 200',
+  skullcrusher: '-130 -165 260 175',
+  overheadExtension: '-130 -262 260 272',
+  hammerCurl: '-125 -218 250 228',
+  legExtension: '-125 -170 250 180',
 }
 
 const LENGTH = { shin: 47, thigh: 47, torso: 56, upperArm: 36, forearm: 35, head: 25 }
@@ -396,7 +522,7 @@ export function pose(id: MovementId, t: number): Joints {
     elbow = from(shoulder, toHand + bend * open, upper)
   }
   const lift = looksAhead ? (88 - torso) * 0.35 : 0
-  const head = from(shoulder, torso + lift - (support === 'bench' ? 0 : 4), LENGTH.head)
+  const head = from(shoulder, torso + lift - (support === 'bench' || support === 'incline' ? 0 : 4), LENGTH.head)
   return { hip, knee, ankle, shoulder, elbow, hand, head }
 }
 
@@ -473,14 +599,18 @@ function muscle(
 
 type MuscleShape = [side: 1 | -1, offset: number, width: number, start: number, end: number]
 
-const SHOES: Record<'flat' | 'toes' | 'hanging', Point[]> = {
+const SHOES: Record<Exclude<Feet, 'free'>, Point[]> = {
   flat: [[-8, 3], [4, 5], [20, -3], [21, -7], [-9, -7]],
   toes: [[-3, 6], [5, 5], [3, -9], [-5, -11], [-8, -5]],
   hanging: [[-5, 4], [4, 5], [13, -10], [8, -14], [-4, -6]],
+  plate: [[-6, -5], [-4, 5], [1, 17], [7, 18], [7, -8]],
 }
 
-function shoe(ankle: Point, feet: 'flat' | 'toes' | 'hanging', fill: string): string {
-  const path = SHOES[feet].map(([x, y]) => at([ankle[0] + x, ankle[1] + y])).join('L')
+function shoe(knee: Point, ankle: Point, feet: Feet, fill: string): string {
+  const turn = feet === 'free' ? angleOf(knee, ankle) + 90 : 0
+  const path = SHOES[feet === 'free' ? 'flat' : feet]
+    .map(([x, y]) => at(from(from(ankle, turn, x), turn + 90, y)))
+    .join('L')
   return `<path d="M${path}Z" fill="${fill}" stroke="${fill}" stroke-width="2.5" stroke-linejoin="round"/>`
 }
 
@@ -515,10 +645,10 @@ function speedLines(id: MovementId, t: number, sway: number): string {
   if (seen === 0) return ''
   const now = pose(id, t)
   const then = pose(id, Math.min(1, Math.max(0, t + Math.sign(sway) * 0.08)))
-  // On a fixed bar the hands stay and the body moves
-  const joint = lengthOf(now.hand, then.hand) > 0.5 ? 'hand' : 'shoulder'
+  // On a fixed bar the hands stay and the body moves; on a leg machine, the shin
+  const joint = (['hand', 'shoulder', 'ankle'] as const).find((name) => lengthOf(now[name], then[name]) > 0.5)
+  if (!joint) return ''
   const angle = angleOf(now[joint], then[joint])
-  if (lengthOf(now[joint], then[joint]) < 0.5) return ''
   let s = ''
   for (let i = -2; i <= 2; i++) {
     const start = from(from(now[joint], angle + 90, i * 8), angle, 22 - Math.abs(i) * 4)
@@ -557,6 +687,20 @@ function supportOf(support: Movement['support']): string {
   switch (support) {
     case 'bench':
       return `<path d="M-60 -34V0M20 -34V0" stroke="${INK.cloth}" stroke-width="7"/><rect x="-76" y="-43" width="112" height="9" rx="2" fill="${INK.steel}"/>`
+    case 'incline':
+      return (
+        `<path d="M-48 -72V0M20 -34V0" stroke="${INK.cloth}" stroke-width="7"/><path d="M12 -40L-62 -98" stroke="${INK.steel}" stroke-width="9" stroke-linecap="round"/>` +
+        `<rect x="4" y="-43" width="34" height="9" rx="2" fill="${INK.steel}"/>`
+      )
+    case 'pulldownSeat':
+      return `<path d="M-6 -38V0" stroke="${INK.cloth}" stroke-width="8"/><rect x="-26" y="-43" width="42" height="9" rx="2" fill="${INK.steel}"/>`
+    case 'rowSeat':
+      return `<path d="M-38 -32V0M10 -32V0" stroke="${INK.cloth}" stroke-width="7"/><rect x="-52" y="-37" width="72" height="9" rx="2" fill="${INK.steel}"/><path d="M76 -56V-14M76 -24H98" stroke="${INK.steel}" stroke-width="5" stroke-linecap="round"/>`
+    case 'legSeat':
+      return (
+        `<path d="M-30 -46V0M14 -46V0" stroke="${INK.cloth}" stroke-width="8"/><path d="M-37 -56L-50 -126" stroke="${INK.steel}" stroke-width="9" stroke-linecap="round"/>` +
+        `<rect x="-42" y="-51" width="60" height="9" rx="2" fill="${INK.steel}"/>`
+      )
     case 'block':
       return `<path d="M-86 -30V0M-52 -30V0" stroke="${INK.cloth}" stroke-width="7"/><rect x="-96" y="-39" width="54" height="10" rx="2" fill="${INK.steel}"/>`
     case 'pullupBar':
@@ -598,7 +742,7 @@ export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 
   const far = (p: Point): Point => [p[0] + 5, p[1] + 2]
   const effort = 0.55 + 0.45 * (move.lowersFirst ? t : id === 'deadlift' ? 1 - Math.abs(t - 0.4) : t)
   const feet = move.feet ?? 'flat'
-  const long = move.support === 'bench' || move.support === 'block' || feet === 'toes'
+  const long = move.support === 'bench' || move.support === 'incline' || move.support === 'rowSeat' || move.support === 'block' || feet === 'toes'
   const spot = `cx="${n(hand[0])}" cy="${n(-hand[1])}"`
   let s = ''
 
@@ -606,17 +750,20 @@ export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 
   s += `<path d="M-400 0H400V60H-400Z" fill="#0a0a0c"/><path d="M-400 0H400" stroke="${INK.band}" stroke-width="1.6"/>`
   s += `<ellipse cx="${n((ankle[0] + hip[0]) / 2 + 4)}" cy="3" rx="${long ? 92 : 40}" ry="5" fill="#000" opacity=".5"/>`
   s += aura(joints, power * (0.55 + 0.45 * effort), time) + speedLines(id, t, sway) + supportOf(move.support)
-  if (move.load !== 'fixed' && move.load !== 'none') {
+  if (move.load !== 'fixed' && move.load !== 'none' && move.load !== 'roller') {
     s += `<path d="M${handPath(id)}" fill="none" stroke="#c5cad3" stroke-width="2.2" stroke-dasharray="1 6" stroke-linecap="round"/>`
   }
   if (move.load === 'cable') {
-    s += `<path d="M66 -240V0M36 -238H69" stroke="${INK.cloth}" stroke-width="7"/><path d="M${at(PULLEY)}L${at(hand)}" stroke="${INK.ironEdge}" stroke-width="1.6"/>`
-    s += `<circle cx="${PULLEY[0]}" cy="${-PULLEY[1]}" r="7" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2"/>`
+    const pulley = move.pulley ?? PULLEY
+    // A high pulley hangs from the arm of its tower, a low one sits on it
+    const tower = move.support === 'pulldownSeat' ? 78 : pulley[0] + 22
+    s += `<path d="M${tower} ${-pulley[1] - 14}V0M${pulley[0] - 8} ${-pulley[1] - 12}H${tower + 3}" stroke="${INK.cloth}" stroke-width="7"/><path d="M${at(pulley)}L${at(hand)}" stroke="${INK.ironEdge}" stroke-width="1.6"/>`
+    s += `<circle cx="${pulley[0]}" cy="${-pulley[1]}" r="7" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2"/>`
   }
 
   // The far arm and leg, darker
   s += limb(far(shoulder), far(elbow), 7, 5.5, 1.5, INK.skinFar) + limb(far(elbow), far(hand), 5.5, 4, 1.5, INK.skinFar)
-  s += limb(far(knee), far(ankle), 7, 4.5, 2.5, INK.skinFar) + shoe(far(ankle), feet, INK.shoeFar)
+  s += limb(far(knee), far(ankle), 7, 4.5, 2.5, INK.skinFar) + shoe(far(knee), far(ankle), feet, INK.shoeFar)
   s += limb(far(hip), far(knee), 11, 7.5, 2, INK.clothFar)
   if (move.load === 'bar') {
     const plate = move.plate ?? 19
@@ -626,7 +773,7 @@ export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 
 
   // The near leg and the trunk
   const waist = from(hip, angleOf(hip, shoulder), 9)
-  s += limb(knee, ankle, 7.6, 4.8, 3, INK.skin) + shade(knee, ankle, -1, 7.6) + shoe(ankle, feet, INK.shoe)
+  s += limb(knee, ankle, 7.6, 4.8, 3, INK.skin) + shade(knee, ankle, -1, 7.6) + shoe(knee, ankle, feet, INK.shoe)
   s += limb(hip, knee, 12.5, 8, 2.5, INK.cloth) + shade(hip, knee, -1, 11)
   s += limb(shoulder, between(shoulder, head, 0.6), 6.5, 5.5, 0, INK.skin)
   s += limb(hip, shoulder, 12, 14, 2, INK.shirt) + shade(hip, shoulder, move.facesDown ? -1 : 1, 12) + limb(hip, waist, 12.5, 12.5, 0, INK.cloth)
@@ -644,6 +791,17 @@ export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 
   lit('lat', hip, shoulder, [1, 5.5, 12, 0.25, 0.98])
   lit('chest', hip, shoulder, [-1, 8, 9, 0.52, 1.02])
 
+  if (move.load === 'roller') {
+    // The machine's arm turns with the shin; its pad lies on the front of it
+    const pad = from(from(ankle, angleOf(ankle, knee), 7), angleOf(knee, ankle) + 90, 12)
+    s += `<path d="M${at(knee)}L${at(pad)}" stroke="${INK.ironEdge}" stroke-width="3.5" stroke-linecap="round"/>`
+    s += `<circle cx="${n(knee[0])}" cy="${n(-knee[1])}" r="4.5" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2"/>`
+    s += `<circle cx="${n(pad[0])}" cy="${n(-pad[1])}" r="7.5" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2.5"/>`
+  }
+  if (move.support === 'pulldownSeat') {
+    // The roller that keeps the thighs down
+    s += `<circle cx="28" cy="-74" r="8" fill="${INK.iron}" stroke="${INK.ironEdge}" stroke-width="2.5"/>`
+  }
   s += headOf(shoulder, head, sway, effort * (0.5 + power / 2), move.facesDown === true)
 
   // The near arm, over everything
