@@ -42,6 +42,8 @@ import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
 import { clearSummaryShown } from './summaryShown'
 import LoginFigure from './LoginFigure'
+import Invitations from './Invitations'
+import { forgetInviteCode, keptInviteCode } from './invite'
 import Onboarding from './Onboarding'
 import { RestBar } from './RestTimer'
 import { renewWhenDue } from './renewal'
@@ -68,9 +70,23 @@ const TABS: { id: Tab; label: MessageKey }[] = [
 
 type Mode = 'login' | 'signup'
 
-function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) => void }) {
+function AuthForm({
+  onLoggedIn,
+  invitation,
+  linkBroken,
+  onInvitationDone,
+}: {
+  onLoggedIn: (token: string, isNew: boolean) => void
+  // The code from an invitation link, or null
+  invitation: string | null
+  // An invitation link opened with no code in it (cut short when copied)
+  linkBroken: boolean
+  // The code made an account, or the server said it is no good
+  onInvitationDone: () => void
+}) {
   const { t } = useI18n()
-  const [mode, setMode] = useState<Mode>('login')
+  // An invitation link leads to sign-up
+  const [mode, setMode] = useState<Mode>(invitation !== null || linkBroken ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -82,11 +98,15 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) 
   // /features, an ordinary GET, not the rate-limited login budget); off,
   // unknown or a later 404: no link
   const [resetOff, setResetOff] = useState(true)
+  // Sign-up only with an invitation: said before the first try, from the same answer
+  const [byInvitation, setByInvitation] = useState(false)
   useEffect(() => {
     let cancelled = false
     fetchFeatures()
       .then((features) => {
-        if (!cancelled) setResetOff(!features.password_reset)
+        if (cancelled) return
+        setResetOff(!features.password_reset)
+        setByInvitation(features.invitations === true)
       })
       .catch(() => {})
     return () => {
@@ -100,12 +120,16 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) 
     let created = false
     try {
       if (mode === 'signup') {
-        await signup(email, password)
+        await signup(email, password, invitation ?? undefined)
         created = true
+        if (invitation !== null) onInvitationDone()
       }
       const { access_token } = await login(email, password)
       onLoggedIn(access_token, created || email === createdEmail)
     } catch (err) {
+      // Expired, used, taken back or unknown: one answer by design. The
+      // code is of no more use; the message says to ask for a new one
+      if (err instanceof ApiError && err.code === 'invalid_invitation') onInvitationDone()
       // The API's own messages stay in English until it sends error codes
       const message = err instanceof ApiError ? err.message : t('app.cannotReach')
       if (created) {
@@ -134,6 +158,11 @@ function AuthForm({ onLoggedIn }: { onLoggedIn: (token: string, isNew: boolean) 
       }}
     >
       <h2>{isSignup ? t('auth.signUpTitle') : t('auth.logInTitle')}</h2>
+      {isSignup && invitation !== null && <p className="auth-note">{t('auth.invited')}</p>}
+      {isSignup && invitation === null && linkBroken && <p className="auth-note">{t('auth.inviteLinkBroken')}</p>}
+      {isSignup && invitation === null && !linkBroken && byInvitation && (
+        <p className="auth-note">{t('auth.betaByInvitation')}</p>
+      )}
 
       <label>
         {t('auth.email')}
@@ -268,6 +297,7 @@ function Profile({
           }}
         />
       </section>
+      {user.can_invite === true && <Invitations token={token} />}
       </div>
 
       <div className="profile-col">
@@ -397,7 +427,7 @@ function Header({
   )
 }
 
-function App({ resetToken }: { resetToken?: string | null }) {
+function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCode?: string | null }) {
   const [token, setToken] = useState<string | null>(() =>
     localStorage.getItem(TOKEN_KEY),
   )
@@ -407,6 +437,12 @@ function App({ resetToken }: { resetToken?: string | null }) {
     resetToken === undefined ? null : { token: resetToken },
   )
   const [user, setUser] = useState<User | null>(null)
+  // An invitation's code: from the link just opened, or kept from one
+  // opened earlier in this tab. Null with linkBroken: a link with no code
+  const [invitation, setInvitation] = useState<string | null>(() =>
+    inviteCode === undefined ? keptInviteCode(sessionStorage) : inviteCode,
+  )
+  const [linkBroken, setLinkBroken] = useState(inviteCode === null)
   // Shown on the login screen right after the account was deleted
   const [farewell, setFarewell] = useState(false)
   // Shown on the login screen when the session reached its longest
@@ -614,6 +650,13 @@ function App({ resetToken }: { resetToken?: string | null }) {
           {farewell && <p role="status">{t('account.deleted')}</p>}
           {sessionEnded && <p role="status">{t('auth.sessionEnded')}</p>}
           <AuthForm
+            invitation={invitation}
+            linkBroken={linkBroken}
+            onInvitationDone={() => {
+              forgetInviteCode(sessionStorage)
+              setInvitation(null)
+              setLinkBroken(false)
+            }}
             onLoggedIn={(newToken, isNew) => {
               setFarewell(false)
               setSessionEnded(false)
