@@ -1,5 +1,6 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import DeleteAccount from './DeleteAccount'
+import Kept from './Kept'
 import { BrandMark } from './InkArt'
 import RankEmblem from './RankEmblem'
 import { RANKS, rankOf } from './rank'
@@ -440,6 +441,9 @@ function Header({
   )
 }
 
+/** Away this long, Today chooses its day and meal again */
+const STALE_MS = 20 * 60_000
+
 function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCode?: string | null }) {
   const [token, setToken] = useState<string | null>(() =>
     localStorage.getItem(TOKEN_KEY),
@@ -479,11 +483,54 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     return { locale, t: translator(locale) }
   }, [locale])
   const { t } = i18n
-  const changeTab = (next: Tab) => {
-    setOpenWorkout(null)
+  // How often each page started afresh: its key, so a new number rebuilds it
+  const [fresh, setFresh] = useState<Partial<Record<Tab, number>>>({})
+  const startAfresh = useCallback(
+    (which: Tab) => setFresh((now) => ({ ...now, [which]: (now[which] ?? 0) + 1 })),
+    [],
+  )
+  const scrolls = useRef<Partial<Record<Tab, number>>>({})
+  const leftToday = useRef(0)
+  const showTab = (next: Tab) => {
+    scrolls.current[tab] = window.scrollY
+    if (tab === 'today' && next !== 'today') leftToday.current = Date.now()
     setTab(next)
-    window.scrollTo(0, 0)
   }
+  const changeTab = (next: Tab) => {
+    if (next === tab) {
+      // A second tap on a tab: back to its first screen, from the top
+      if (next === 'workouts') setOpenWorkout(null)
+      startAfresh(next)
+      window.scrollTo(0, 0)
+      return
+    }
+    // Its day and meal follow the clock: after a while away, they are chosen again
+    if (next === 'today' && Date.now() - leftToday.current > STALE_MS) startAfresh('today')
+    showTab(next)
+  }
+  // The Training page on one workout, whatever it showed before
+  const showWorkout = (workout: { id: number; train: boolean }) => {
+    setOpenWorkout(workout)
+    startAfresh('workouts')
+    scrolls.current.workouts = 0
+    showTab('workouts')
+    scrolls.current.workouts = 0
+  }
+  // Each page keeps its own place
+  useLayoutEffect(() => {
+    // Braces: newer browsers answer with a promise, which React would call as a cleanup
+    window.scrollTo(0, scrolls.current[tab] ?? 0)
+  }, [tab])
+  // The same for an app left open in the background, on Today
+  useEffect(() => {
+    let hidden = 0
+    const seen = () => {
+      if (document.hidden) hidden = Date.now()
+      else if (hidden && Date.now() - hidden > STALE_MS) startAfresh('today')
+    }
+    document.addEventListener('visibilitychange', seen)
+    return () => document.removeEventListener('visibilitychange', seen)
+  }, [startAfresh])
   const [loadError, setLoadError] = useState<string | null>(null)
   // Bumped by "Try again", to re-run the effect that loads the profile
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -700,7 +747,8 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
 
   return (
     <I18nContext.Provider value={i18n}>
-    <main className="container">
+    {/* The tab, for styles: a workout kept in the background must not hide things elsewhere */}
+    <main className="container" data-tab={tab}>
       <Header
         onSlot={setHeaderSlot}
         showTabs={onboarding === null}
@@ -745,35 +793,36 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
         />
       )}
       {onboarding === null && (<>
-      {user && tab === 'today' && (
+      {user && (<Kept shown={tab === 'today'}>
         <TodayPage
+          key={fresh.today}
           token={token}
-          headerSlot={headerSlot}
+          headerSlot={tab === 'today' ? headerSlot : null}
           weightUnit={weightUnit}
           userId={user.id}
           onOpenWorkout={(id, train) => {
-            setOpenWorkout({ id, train })
-            setTab('workouts')
+            showWorkout({ id, train })
           }}
           onOpenTab={changeTab}
         />
-      )}
-      {user && tab === 'foods' && <FoodsPage token={token} />}
-      {user && tab === 'progress' && <ProgressPage token={token} unit={weightUnit} />}
+      </Kept>)}
+      {user && <Kept shown={tab === 'foods'}><FoodsPage key={fresh.foods} token={token} /></Kept>}
+      {user && <Kept shown={tab === 'progress'}><ProgressPage key={fresh.progress} token={token} unit={weightUnit} /></Kept>}
       {user && (tab === 'workouts' || tab === 'programs') && <TrainingSwitch tab={tab} onChange={changeTab} />}
-      {user && tab === 'workouts' && (
-        <WorkoutsPage token={token} weightUnit={weightUnit} open={openWorkout} owner={user.id} />
-      )}
-      {user && tab === 'programs' && (
+      {user && (<Kept shown={tab === 'workouts'}>
+        {/* Typed weights are in the unit chosen: a new one rereads them from the draft */}
+        <WorkoutsPage key={`${fresh.workouts}-${weightUnit}`} token={token} weightUnit={weightUnit} open={openWorkout} owner={user.id} />
+      </Kept>)}
+      {user && (<Kept shown={tab === 'programs'}>
         <ProgramsPage
+          key={`${fresh.programs}-${weightUnit}`}
           token={token}
           weightUnit={weightUnit}
           onWorkoutStarted={(workoutId) => {
-            setOpenWorkout({ id: workoutId, train: true })
-            setTab('workouts')
+            showWorkout({ id: workoutId, train: true })
           }}
         />
-      )}
+      </Kept>)}
       {user && tab === 'profile' && (
         <Profile
           token={token}
@@ -782,6 +831,8 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
           onWeightUnitChange={(unit) => {
             saveWeightUnit(unit)
             setWeightUnit(unit)
+            // Training is built again: from its draft or its list, not this workout
+            setOpenWorkout(null)
           }}
           localeChoice={localeChoice}
           browserLocale={browserLocale}

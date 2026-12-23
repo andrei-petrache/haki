@@ -127,6 +127,8 @@ test('every main screen', async () => {
   await expect(page.locator('.planned').first()).toBeVisible()
   await fits(page, 'the program editor')
   await view(0).click()
+  // The workout left open there is still open: a second tap shows the list
+  await view(0).click()
   await page.getByRole('button', { name: 'Antrenament nou' }).click()
   await expect(page.locator('.session.live .set-row')).toBeVisible()
   await fits(page, 'the live workout')

@@ -3,6 +3,9 @@ import type { MovementId } from './movements/names'
 
 const SECONDS = 3.6
 
+/** The movements that already made their entrance since the app opened */
+const entered = new Set<MovementId>()
+
 /**
  * The athlete doing one repetition as the screen opens, then holding the end
  * of it. Decoration only: nothing to read, and when the drawing does not load
@@ -39,10 +42,12 @@ export default function Athlete({
             const { x, y, width, height } = svg.getBBox()
             svg.setAttribute('viewBox', [x - 3, y - 3, width + 6, height + 3].join(' '))
           }
-          if (still) {
+          // Its entrance is for the first time, not for every way back here
+          if (still || entered.has(id)) {
             svg.innerHTML = draw(id, 1, { power: 1, time: 0.4, bare, ink })
             return
           }
+          entered.add(id)
           const start = performance.now()
           const step = (now: number) => {
             const seconds = (now - start) / 1000

@@ -70,7 +70,7 @@ test('the only program: its day 1 on Today; Start opens today\'s workout from it
 
   await start.click()
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByText('E2E Squat').first()).toBeVisible()
+  await expect(page.getByText('E2E Squat').filter({ visible: true }).first()).toBeVisible()
   const started = await workoutsFromProgram()
   expect(started).toHaveLength(1)
   expect(started[0].program_day_id).toBe(program.days.find((d) => d.position === 1)!.id)
@@ -84,7 +84,7 @@ test("back on Today: today's workout to open, not a second one to start", async 
 
   await card().getByRole('button', { name: 'Continue' }).click()
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByText('E2E Squat').first()).toBeVisible()
+  await expect(page.getByText('E2E Squat').filter({ visible: true }).first()).toBeVisible()
   expect(await workoutsFromProgram()).toHaveLength(1)
 })
 
