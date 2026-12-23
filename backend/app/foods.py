@@ -24,6 +24,7 @@ from app.schemas import (
     PortionResponse,
     RecentFoodResponse,
     SourceCredit,
+    known_group,
 )
 
 router = APIRouter(prefix="/foods", tags=["foods"])
@@ -226,7 +227,7 @@ def own_portions(
 
 def group_of(item: CatalogFood | None) -> str | None:
     """The group of the catalog food a food was copied from, if any."""
-    return item.food_group if item else None
+    return known_group(item.food_group) if item else None
 
 
 def catalog_portions(item: CatalogFood | None) -> list[PortionResponse]:

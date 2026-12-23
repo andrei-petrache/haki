@@ -1,10 +1,11 @@
 from datetime import date, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from fastapi import Path
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
@@ -56,6 +57,15 @@ FoodGroup = Literal[
     "sweet",
     "vegetable",
 ]
+
+
+def known_group(value: str | None) -> str | None:
+    """None for a group this version does not know: after a rollback the
+    table may hold one that a newer import wrote."""
+    return value if value in get_args(FoodGroup) else None
+
+
+ShownFoodGroup = Annotated[FoodGroup | None, BeforeValidator(known_group)]
 
 # Ids are PostgreSQL "integer" columns. A larger number cannot be an id, and
 # sending it to the database raises an error (a 500) instead of "not found".
@@ -378,7 +388,7 @@ class FoodResponse(BaseModel):
     catalog_name: str | None = None
     catalog_name_ro: str | None = None
     # That catalog food's group; null for a food typed in by hand
-    food_group: FoodGroup | None = None
+    food_group: ShownFoodGroup = None
     # The values are Haki's own estimates (app.foods.is_estimated)
     estimated: bool = False
     # The Open Food Facts product this food was made from, and the credit to
@@ -416,7 +426,7 @@ class OwnFoodResult(BaseModel):
     # by hand. If the user renamed the copy, `name` differs from both and wins.
     catalog_name: str | None = None
     catalog_name_ro: str | None = None
-    food_group: FoodGroup | None = None
+    food_group: ShownFoodGroup = None
     # As on FoodResponse
     estimated: bool = False
     source: SourceCredit | None = None
@@ -435,7 +445,7 @@ class CatalogFoodResult(BaseModel):
     protein_per_100g: float
     carbs_per_100g: float
     fat_per_100g: float
-    food_group: FoodGroup | None = None
+    food_group: ShownFoodGroup = None
     # The source's key, as GET /catalog/sources lists it, for the credit line
     source_key: str
     # The source's values are Haki's own estimates. Here too, so the tag never
@@ -491,7 +501,7 @@ class CatalogFoodResponse(BaseModel):
     id: int
     name: str
     name_ro: str | None
-    food_group: FoodGroup | None
+    food_group: ShownFoodGroup
     calories_per_100g: float
     protein_per_100g: float
     carbs_per_100g: float
