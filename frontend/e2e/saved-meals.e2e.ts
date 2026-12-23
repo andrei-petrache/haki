@@ -244,14 +244,34 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   await toast.getByRole('button', { name: 'Anulează' }).click()
   await expect(row('Prânz', '2 alimente')).toBeVisible()
 
-  // Oats waiting to be deleted, then taken out of the meal: the deletion
-  // goes, so no Undo is offered that would put it back
-  await page.locator('.food-list li', { hasText: 'Oats' }).locator('button.food-open').click()
+  // A food waiting to be deleted, then taken out of a meal: the deletion
+  // goes, so no Undo is offered that would put it back. Not Oats: a food in
+  // the log has no Delete
+  const honey = await api(page, 'POST', '/foods', {
+    name: 'Miere',
+    calories_per_100g: 304,
+    protein_per_100g: 0.3,
+    carbs_per_100g: 82,
+    fat_per_100g: 0,
+  })
+  expect(honey.status).toBe(201)
+  const snack = await api(page, 'POST', '/saved-meals', {
+    name: 'Gustare',
+    foods: [{ food_id: (honey.body as { id: number }).id, grams: 20 }],
+    quick_items: [{ name: 'Ceai', calories: 2, protein: 0, carbs: 0, fat: 0 }],
+  })
+  expect(snack.status).toBe(201)
+  await page.reload()
+  await page.getByRole('navigation').getByRole('button', { name: 'Alimente', exact: true }).click()
+  await page.locator('.food-list li', { hasText: 'Miere' }).locator('button.food-open').click()
   await page.getByRole('button', { name: 'Șterge', exact: true }).click()
-  await expect(toast).toContainText('Am șters Oats.')
-  await row('Prânz', '2 alimente').click()
-  await card.getByRole('button', { name: 'Scoate Oats din Prânz' }).click()
-  await expect(toast).toContainText('Am scos Oats din „Prânz”.')
+  await expect(toast).toContainText('Am șters Miere.')
+  await row('Gustare', '2 alimente').click()
+  await card.getByRole('button', { name: 'Scoate Miere din Gustare' }).click()
+  await expect(toast).toContainText('Am scos Miere din „Gustare”.')
   await expect(toast.getByRole('button', { name: 'Anulează' })).toHaveCount(0)
+  await expect
+    .poll(async () => ((await api(page, 'GET', '/foods')).body as { name: string }[]).map((food) => food.name))
+    .not.toContain('Miere')
   await context.close()
 })
