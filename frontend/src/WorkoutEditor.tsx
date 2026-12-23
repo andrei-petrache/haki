@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   ApiError,
   createExercise,
@@ -22,6 +22,7 @@ import type { WeightUnit } from './units'
 import ExerciseChoice from './ExerciseChoice'
 import { RestBar, RestStart } from './RestTimer'
 import { clearStarted, isJustStarted } from './justStarted'
+import { isNetworkError, newKey } from './outbox'
 import { restStore } from './restTimer'
 import { nextWeight } from './progression'
 import { useWakeLock } from './useWakeLock'
@@ -64,6 +65,8 @@ import {
   workoutToFields,
 } from './workoutForm'
 import type { ExerciseFields, FormErrors, SetFields, WorkoutFields } from './workoutForm'
+
+const WAIT_MS = 15_000
 
 function sameSet(a: SetFields, b: SetFields): boolean {
   return a.reps === b.reps && a.weight === b.weight && (a.savedKg ?? null) === (b.savedKg ?? null)
@@ -368,14 +371,18 @@ export default function WorkoutEditor({
   const [busy, setBusy] = useState(false)
   // Set synchronously, unlike busy: a double click must not save twice
   const saving = useRef(false)
+  // Saved without a connection: it goes by itself once there is one
+  const [waiting, setWaiting] = useState(false)
+  // Of the new workout as last sent: an answer lost on the way makes no second one
+  const sent = useRef<{ body: string; key: string } | null>(null)
   const form = useRef<HTMLFormElement>(null)
   // Rows a tick filled from a suggestion, by setKey: as they were, as filled
   const tickFilled = useRef(new Map<string, { before: SetFields; after: SetFields }>())
 
-  // The head is not fixed while typing on a phone: bring its error in view,
-  // once, not on every letter typed after it
   useWakeLock(!initial || running || draft !== null)
 
+  // The head is not fixed while typing on a phone: bring its error in view,
+  // once, not on every letter typed after it
   useEffect(() => {
     const head = form.current?.querySelector('.session-head')
     // A fixed head already shows it; scrolling would only lose the place
@@ -609,6 +616,11 @@ export default function WorkoutEditor({
     block?.focus({ preventScroll: true })
   }
 
+  function keyFor(body: string): string {
+    if (sent.current?.body !== body) sent.current = { body, key: newKey() }
+    return sent.current.key
+  }
+
   async function handleSave(current: WorkoutFields, loaded: Exercise[]) {
     if (saving.current) return
     let known = loaded
@@ -647,7 +659,7 @@ export default function WorkoutEditor({
       const input = toWorkoutInput(current, known, weightUnit)
       const saved = initial
         ? await updateWorkout(token, initial.id, input)
-        : await createWorkout(token, input)
+        : await createWorkout(token, input, keyFor(JSON.stringify(input)))
       clearDraft(localStorage, owner, workoutId)
       if (initial) clearStarted(initial.id)
       // Over: no set left to rest for
@@ -662,13 +674,31 @@ export default function WorkoutEditor({
       if (initial && firstLog) markSummaryShown(localStorage, owner, initial.id)
       const ticked = done.flat().filter(Boolean).length
       onSaved(saved, firstLog ? { ticks, ticked } : null)
+      setWaiting(false)
     } catch (err) {
-      setSaveError(describeError(err))
+      const offline = isNetworkError(err)
+      setWaiting(offline)
+      if (!offline) setSaveError(describeError(err))
     } finally {
       saving.current = false
       setBusy(false)
     }
   }
+
+  const saveAgain = useEffectEvent(() => {
+    if (fields && catalog) void handleSave(fields, catalog)
+  })
+  useEffect(() => {
+    if (!waiting) return
+    const again = () => saveAgain()
+    window.addEventListener('online', again)
+    // Phones do not always say when the signal is back
+    const timer = window.setInterval(again, WAIT_MS)
+    return () => {
+      window.removeEventListener('online', again)
+      window.clearInterval(timer)
+    }
+  }, [waiting])
 
   /** What an exercise of the form is called, for the steps and the dock. */
   function nameOf(item: ExerciseFields): string {
@@ -757,6 +787,11 @@ export default function WorkoutEditor({
             {busy ? t('common.saving') : t('common.save')}
           </button>
         </div>
+        {waiting && (
+          <p className="session-waiting" role="status">
+            {t('session.waiting')}
+          </p>
+        )}
         {saveError && (
           <p className="error" role="alert">
             {saveError}

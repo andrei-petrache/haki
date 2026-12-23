@@ -751,4 +751,5 @@ export const ro: Dictionary = {
   'progression.why': 'Data trecută ai făcut toate seturile la {weight}.',
   'progression.try': 'Încearcă {weight}',
   'today.asYesterday': 'Ca ieri',
+  'session.waiting': 'Fără semnal. Antrenamentul e păstrat pe telefon și se salvează singur când revine semnalul.',
 }
