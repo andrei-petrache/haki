@@ -59,7 +59,7 @@
 
 .strip-letter {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -68,7 +68,7 @@
   position: relative;
   padding: 0 0.25rem;
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: 1.375rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -164,7 +164,7 @@
 .session-panel h2 {
   position: relative;
   margin-top: 1rem;
-  font-size: clamp(3rem, calc(100cqi / (var(--letters) * 0.43)), 9.5rem);
+  font-size: clamp(2.125rem, calc(65cqi / (var(--letters) * 0.43)), 5.6875rem);
   line-height: 0.86;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -264,7 +264,7 @@
 
 .calories .big {
   font-family: var(--font-display);
-  font-size: 6.75rem;
+  font-size: 4.1875rem;
   font-weight: 900;
   line-height: 0.76;
   letter-spacing: -0.015em;
@@ -338,7 +338,7 @@
 .fuel-macros dt {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -366,7 +366,7 @@
 
 .fuel-macros dd {
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.5625rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -378,7 +378,7 @@
 .fuel-macros .share {
   color: var(--muted);
   font-family: var(--font-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
@@ -427,7 +427,7 @@
   background: none;
   color: var(--muted);
   font-family: var(--font-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
@@ -441,7 +441,7 @@
 .meal-tabs strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: 1.375rem;
   font-weight: 800;
   line-height: 1;
 }
@@ -603,7 +603,7 @@
 
 .rank-text strong {
   font-family: var(--font-display);
-  font-size: 2.25rem;
+  font-size: 1.6875rem;
   font-weight: 900;
   line-height: 0.9;
   text-transform: uppercase;
@@ -721,7 +721,7 @@
 
 .recent li strong {
   font-family: var(--font-display);
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   font-weight: 800;
   line-height: 1;
   text-transform: uppercase;
@@ -739,7 +739,7 @@
 }
 
 .weight-trend .kcal {
-  font-size: 3rem;
+  font-size: 2.125rem;
   font-weight: 900;
 }
 
@@ -777,7 +777,7 @@
 
   .home-top .day-label {
     font-family: var(--font-display);
-    font-size: 2.75rem;
+    font-size: 1.9375rem;
     font-weight: 900;
     line-height: 1;
     text-transform: uppercase;
@@ -790,7 +790,7 @@
   }
 
   .strip-date {
-    font-size: 2rem;
+    font-size: 1.5625rem;
   }
 
   .home-grid {
@@ -836,7 +836,7 @@
   }
 
   .session-panel h2 {
-    font-size: clamp(4rem, calc(100cqi / (var(--letters) * 0.43)), 13rem);
+    font-size: clamp(2.625rem, calc(65cqi / (var(--letters) * 0.43)), 7.625rem);
   }
 
   .session-art {
@@ -872,7 +872,7 @@
   }
 
   .calories .big {
-    font-size: 9rem;
+    font-size: 5.375rem;
   }
 
   .gauge {
@@ -885,7 +885,7 @@
   }
 
   .fuel-macros dd {
-    font-size: 2.75rem;
+    font-size: 1.9375rem;
   }
 
   .split {
@@ -978,7 +978,7 @@
 }
 
 .scanner-head h2 {
-  font-size: 1.75rem;
+  font-size: 1.4375rem;
 }
 
 .scanner-typed {
@@ -1026,7 +1026,7 @@
   .session-panel h2 {
     max-width: 64%;
     margin-top: 0.375rem;
-    font-size: clamp(2.25rem, calc(64cqi / (var(--letters) * 0.43)), 4.25rem);
+    font-size: clamp(1.6875rem, calc(41.6cqi / (var(--letters) * 0.43)), 2.8125rem);
   }
 
   .session-art {
@@ -1095,7 +1095,7 @@
   }
 
   .calories .big {
-    font-size: 4rem;
+    font-size: 2.625rem;
   }
 
   .gauge {

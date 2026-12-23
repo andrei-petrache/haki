@@ -89,7 +89,7 @@ test('switching to grams logs no portion', async () => {
 
 test('Undo after a delete or an edit brings the entry back counted in eggs', async () => {
   const counted = async () => (await entries()).filter((entry) => entry.portion?.count === 2).length
-  const row = () => page.locator('section.meal li', { hasText: EGG }).filter({ hasText: '100 g' }).first()
+  const row = () => page.locator('section.meal li', { hasText: EGG }).filter({ hasText: '2 eggs' }).first()
 
   await row().getByRole('button', { name: `Delete ${EGG}` }).click()
   await expect.poll(counted).toBe(1)
@@ -97,7 +97,7 @@ test('Undo after a delete or an edit brings the entry back counted in eggs', asy
   await expect.poll(counted).toBe(2)
 
   // Changed grams drop the portion; Undo puts it back
-  await row().getByRole('button', { name: `Change ${EGG} 100 g` }).click()
+  await row().getByRole('button', { name: `Change ${EGG} 2 eggs` }).click()
   const form = page.getByRole('form', { name: `Change ${EGG}` })
   await form.getByLabel(`Grams of ${EGG}`).fill('150')
   await form.getByRole('button', { name: /^Save/ }).click()
