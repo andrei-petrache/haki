@@ -26,7 +26,7 @@ import type { WeightUnit } from './units'
 const NOTE_PREVIEW_LENGTH = 80
 
 /** The names of the program days the workouts were started from, by day id. */
-function useDayNames(token: string, workouts: Pick<WorkoutSummary, 'program_id'>[] | null): Map<number, string> {
+function useDayNames(token: string, workouts: { program_id?: number | null }[] | null): Map<number, string> {
   const [names, setNames] = useState<Map<number, string>>(new Map())
   const programs = [...new Set((workouts ?? []).flatMap((workout) => workout.program_id ?? []))].sort().join(',')
 
