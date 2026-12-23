@@ -50,6 +50,17 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+// The notice that a rest is over: back to the app that showed it
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: 'window' })
+      await (open ? open.focus() : self.clients.openWindow('/'))
+    })(),
+  )
+})
+
 async function networkFirstPage(request) {
   const cache = await caches.open(SHELL)
   try {

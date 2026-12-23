@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useI18n } from './i18n/context'
+import { canAskNotice, clearRestNotice, noticeRestOver } from './restNotice'
 import { REST_PRESETS, REST_STEP, formatClock, remainingPart, remainingSeconds, restStore } from './restTimer'
 
 function useRest() {
@@ -40,8 +41,17 @@ export function RestBar() {
     if (rest && left === 0 && Date.now() - rest.endsAt < OVER_MS && buzzed.current !== rest.endsAt) {
       buzzed.current = rest.endsAt
       navigator.vibrate?.(300)
+      void noticeRestOver(t('rest.over'), t('rest.overNotice')).catch(() => {})
     }
-  }, [rest, left])
+  }, [rest, left, t])
+
+  useEffect(() => {
+    const clear = () => {
+      if (!document.hidden) void clearRestNotice().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', clear)
+    return () => document.removeEventListener('visibilitychange', clear)
+  }, [])
 
   const past = rest !== null && now - rest.endsAt > OVER_MS
   useEffect(() => {
@@ -87,6 +97,7 @@ export function RestBar() {
 /** The buttons that start a rest, in the workout editor. */
 export function RestStart() {
   const { t } = useI18n()
+  const [askable, setAskable] = useState(canAskNotice)
   return (
     <div className="rest-start">
       <span className="muted">{t('rest.startLabel')}</span>
@@ -101,6 +112,15 @@ export function RestStart() {
           {formatClock(seconds)}
         </button>
       ))}
+      {askable && (
+        <button
+          type="button"
+          className="link"
+          onClick={() => void Notification.requestPermission().then(() => setAskable(canAskNotice()))}
+        >
+          {t('rest.askNotice')}
+        </button>
+      )}
     </div>
   )
 }

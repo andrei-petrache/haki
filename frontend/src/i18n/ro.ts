@@ -765,4 +765,6 @@ export const ro: Dictionary = {
   'cooked.tooMuch': 'Porția ta nu poate cântări mai mult decât toată mâncarea.',
   'app.offline': 'Fără semnal: vezi ce era pe telefon la ultima conexiune.',
   'exercise.instead': 'În locul lui, același mușchi',
+  'rest.askNotice': 'Anunță-mă și cu ecranul stins',
+  'rest.overNotice': 'E timpul pentru următorul set.',
 }

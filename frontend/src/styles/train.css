@@ -1358,3 +1358,12 @@
 .exercise-choice .choice .muted {
   display: block;
 }
+
+/* Under the lengths, on a line of its own */
+.rest-start {
+  flex-wrap: wrap;
+}
+.rest-start .link {
+  flex: 1 0 100%;
+  text-align: left;
+}
