@@ -12,6 +12,8 @@ import {
 } from './api'
 import type { Food, FoodInput } from './api'
 import CatalogFoodPicker from './CatalogFoodPicker'
+import Icon from './Icon'
+import MacroBar from './MacroBar'
 import FoodPortions from './FoodPortions'
 import type { PortionsDraft } from './FoodPortions'
 import { formatDecimal } from './format'
@@ -186,6 +188,8 @@ export default function FoodsPage({ token }: { token: string }) {
   // A deletion waits as long as its Undo shows; the food is hidden meanwhile
   const pending = useRef<Food | null>(null)
   const [hiddenId, setHiddenId] = useState<number | null>(null)
+  // On a phone, one of the two lists at a time
+  const [showSaved, setShowSaved] = useState(false)
   // On a computer the list and what is open sit side by side: one thing
   // open at a time, in the plate beside the list
   const wide = useMediaQuery(WIDE)
@@ -423,7 +427,7 @@ export default function FoodsPage({ token }: { token: string }) {
   )
   // The fastest way in: a food from the catalog, as the user's own copy
   const catalogPicker = (
-    <CatalogFoodPicker token={token} onAdded={reload} embedded initialText={catalogText} onText={setCatalogText} />
+    <CatalogFoodPicker token={token} onAdded={reload} embedded focus={!wide} initialText={catalogText} onText={setCatalogText} />
   )
 
   const savedMeals = (
@@ -453,17 +457,35 @@ export default function FoodsPage({ token }: { token: string }) {
 
   return (
     <div className={wide ? 'page foods-layout' : 'page'}>
-      <section className="card foods-card">
-        <div className="card-head">
-          <h2>{t('foods.yours')}</h2>
-          {foods && foods.length > 0 && (
-            <span className="muted small">{t('foods.countPer100g', { count: foods.length })}</span>
-          )}
+      {!wide && (
+        <nav className="sub-tabs" aria-label={t('nav.foods')}>
+          <button type="button" aria-current={showSaved ? undefined : 'page'} onClick={() => setShowSaved(false)}>
+            {t('foods.yours')}
+          </button>
+          <button type="button" aria-current={showSaved ? 'page' : undefined} onClick={() => setShowSaved(true)}>
+            {t('saved.title')}
+          </button>
+        </nav>
+      )}
+      <section className="foods-card" hidden={!wide && showSaved}>
+        <div className="page-head">
+          <h2>{t('nav.foods')}</h2>
+          <button
+            ref={newRef}
+            type="button"
+            aria-label={t('foods.new')}
+            aria-expanded={panel === 'new'}
+            onClick={() => togglePanel('new')}
+          >
+            <Icon name="plus" />
+            {t('common.new')}
+          </button>
         </div>
         {/* Nothing to filter yet (or the list did not come): the way in comes first */}
         {foods?.length !== 0 && !(foods === null && error) && (
           <label className="search-field">
             <span className="visually-hidden">{t('foods.filter')}</span>
+            <Icon name="search" />
             <input
               ref={filterRef}
               type="search"
@@ -473,30 +495,26 @@ export default function FoodsPage({ token }: { token: string }) {
             />
           </label>
         )}
-        <div className="actions">
-          <button
-            ref={newRef}
-            type="button"
-            className="secondary"
-            aria-expanded={panel === 'new'}
-            onClick={() => togglePanel('new')}
-          >
-            + {t('foods.new')}
-          </button>
-          <button
-            type="button"
-            // With no food yet the catalog is the main way in
-            className={foods?.length === 0 ? undefined : 'secondary'}
-            aria-expanded={panel === 'catalog'}
-            onClick={() => togglePanel('catalog')}
-          >
-            {t('foods.fromCatalog')}
-          </button>
+        <div className="foods-tools">
+          {foods && foods.length > 0 && (
+            <span className="muted small">{t('foods.countPer100g', { count: foods.length })}</span>
+          )}
+          {/* On a computer the catalog waits beside the list */}
+          {!wide && (
+            <button
+              type="button"
+              className="secondary"
+              aria-expanded={panel === 'catalog'}
+              onClick={() => togglePanel('catalog')}
+            >
+              {t('foods.fromCatalog')}
+            </button>
+          )}
         </div>
 
         {!wide && panel === 'new' && (
           <div className="panel">
-            <h3 className="overline">{t('foods.addTitle')}</h3>
+            <h3>{t('foods.addTitle')}</h3>
             {newFood}
           </div>
         )}
@@ -553,6 +571,11 @@ export default function FoodsPage({ token }: { token: string }) {
                           fat: formatDecimal(food.fat_per_100g),
                         })}
                       </span>
+                      <MacroBar
+                        protein={food.protein_per_100g}
+                        carbs={food.carbs_per_100g}
+                        fat={food.fat_per_100g}
+                      />
                     </span>
                     <span className="food-kcal">
                       <span className="kcal">{formatDecimal(food.calories_per_100g)}</span>
@@ -567,7 +590,7 @@ export default function FoodsPage({ token }: { token: string }) {
                     aria-pressed={food.favourite === true}
                     onClick={() => void toggleFavourite(food)}
                   >
-                    {food.favourite ? '★' : '☆'}
+                    <Icon name="star" filled={food.favourite === true} />
                   </button>
                 </li>
               ),
@@ -579,7 +602,7 @@ export default function FoodsPage({ token }: { token: string }) {
           what is open, in the column that stays in view */}
       {wide ? (
         <div className="foods-side">
-        <aside className="card foods-detail" aria-labelledby="foods-detail-title">
+        <aside className="foods-detail" aria-labelledby="foods-detail-title">
           {editing ? (
             <>
               <p className="overline">{t('foods.editTitle')}</p>
@@ -593,26 +616,19 @@ export default function FoodsPage({ token }: { token: string }) {
               <h2 id="foods-detail-title">{t('foods.addTitle')}</h2>
               {newFood}
             </>
-          ) : panel === 'catalog' ? (
+          ) : (
             <>
               <h2 id="foods-detail-title" className="visually-hidden">
                 {t('foods.fromCatalog')}
               </h2>
               {catalogPicker}
             </>
-          ) : (
-            <>
-              <h2 id="foods-detail-title" className="overline">
-                {t('foods.detailTitle')}
-              </h2>
-              <p className="muted">{t('foods.pick')}</p>
-            </>
           )}
         </aside>
         {savedMeals}
         </div>
       ) : (
-        savedMeals
+        <div hidden={!showSaved}>{savedMeals}</div>
       )}
       <Toast message={toast} onDone={toastDone} />
     </div>

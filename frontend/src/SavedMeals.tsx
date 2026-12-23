@@ -8,6 +8,7 @@ import {
   saveMealFromDay,
 } from './api'
 import type { MealType, SavedMeal, SavedMealItem } from './api'
+import Icon from './Icon'
 import { EstimateTag } from './Estimate'
 import { formatDecimal, formatKcal } from './format'
 import { useI18n } from './i18n/context'
@@ -267,7 +268,7 @@ export function SavedMealsCard({
   }
 
   return (
-    <section className="card saved-meals" aria-labelledby="saved-meals-title">
+    <section className="saved-meals" aria-labelledby="saved-meals-title">
       <div className="card-head">
         <h2 id="saved-meals-title" ref={titleRef} tabIndex={-1}>
           {t('saved.title')}
@@ -315,6 +316,7 @@ export function SavedMealsCard({
                     <span className="kcal">{formatKcal(meal.totals.calories)}</span>
                     <span className="muted small"> kcal</span>
                   </span>
+                  <Icon name="down" />
                 </button>
                 {isOpen && (
                   <div id={`saved-meal-${meal.id}`} className="saved-detail">
@@ -369,7 +371,7 @@ export function SavedMealsCard({
                                 disabled={busy}
                                 onClick={() => void removeItem(meal, index)}
                               >
-                                ×
+                                <Icon name="close" />
                               </button>
                             )}
                           </li>

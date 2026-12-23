@@ -16,7 +16,9 @@ type Panel = ComponentType<{ id: MovementId; name: string }>
 export default function Movement({ exercise, startOpen = false }: { exercise: string; startOpen?: boolean }) {
   const { t } = useI18n()
   const panelId = useId()
-  const [open, setOpen] = useState(startOpen)
+  // As the page wants it, until the user opens or closes it
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const open = chosen ?? startOpen
   const [Panel, setPanel] = useState<Panel | null>(null)
   const [failed, setFailed] = useState(false)
   const id = movementFor(exercise)
@@ -41,7 +43,7 @@ export default function Movement({ exercise, startOpen = false }: { exercise: st
   if (!id) return null
 
   function toggle() {
-    setOpen(!open)
+    setChosen(!open)
     // Each opening tries again
     setFailed(false)
   }
