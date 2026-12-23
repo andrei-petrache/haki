@@ -14,6 +14,7 @@ import {
   ApiError,
   describeError,
   fetchFeatures,
+  finishDeletion,
   fetchMe,
   setAccountLanguage,
   login,
@@ -493,6 +494,11 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
   // Bumped when this tab takes up a token another tab stored: the pages
   // start afresh with it, instead of keeping the error the old one got
   const [adopted, setAdopted] = useState(0)
+
+  // The deletion the app was closed with, if the browser dropped it
+  useEffect(() => {
+    if (token) void finishDeletion(token)
+  }, [token])
 
   function handleLoggedIn(newToken: string) {
     localStorage.setItem(TOKEN_KEY, newToken)
