@@ -68,7 +68,7 @@ export default function NextProgramDay({
   unit,
   userId,
   training,
-  onStarted,
+  onOpen,
   onStartFailed,
   onOpenWorkouts,
   onOpenPrograms,
@@ -79,7 +79,8 @@ export default function NextProgramDay({
   training: Training | 'loading' | null
   onOpenWorkouts: () => void
   onOpenPrograms: () => void
-  onStarted: (workoutId: number) => void
+  /** To train it now, or to read it once saved */
+  onOpen: (workoutId: number, train: boolean) => void
   // The day may be gone: look again
   onStartFailed: () => void
 }) {
@@ -115,7 +116,7 @@ export default function NextProgramDay({
     setError(null)
     try {
       const workout = await startWorkout(token, programId, day.id, localDateString())
-      onStarted(workout.id)
+      onOpen(workout.id, true)
     } catch (err) {
       setError(describeError(err))
       setStarting(false)
@@ -161,7 +162,7 @@ export default function NextProgramDay({
       )}
       {/* Named by what it shows; the day comes from the panel's title */}
       {next.kind === 'today' ? (
-        <button type="button" className="slab" aria-describedby={titleId} onClick={() => onStarted(next.workoutId)}>
+        <button type="button" className="slab" aria-describedby={titleId} onClick={() => onOpen(next.workoutId, live)}>
           {live ? t('next.continue') : t('next.open')}
           <Icon name="arrow" />
         </button>

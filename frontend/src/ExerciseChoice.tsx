@@ -25,6 +25,7 @@ export default function ExerciseChoice({
   error,
   onChoose,
   onPickFromCatalog,
+  showMovement = false,
 }: {
   token: string
   /** The user's own exercises, as the editor knows them */
@@ -38,6 +39,8 @@ export default function ExerciseChoice({
   onChoose: (exercise: string, newName: string) => void
   /** The user's copy of a catalog exercise, to add to their list and use */
   onPickFromCatalog: (exercise: Exercise) => void
+  /** The drawn movement open from the start, where there is room for it */
+  showMovement?: boolean
 }) {
   const { t, locale } = useI18n()
   const chosen = own.find((item) => String(item.id) === exercise) ?? null
@@ -192,7 +195,7 @@ export default function ExerciseChoice({
               {t('exercise.change')}
             </button>
           </div>
-          <Movement key={name} exercise={name} />
+          <Movement key={name} exercise={name} startOpen={showMovement} />
         </>
       ) : (
         <>

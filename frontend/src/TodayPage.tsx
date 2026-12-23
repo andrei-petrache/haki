@@ -600,14 +600,15 @@ export default function TodayPage({
   headerSlot,
   weightUnit,
   userId,
-  onWorkoutStarted,
+  onOpenWorkout,
   onOpenTab,
 }: {
   token: string
   // The next step is on another tab: a target in Profile, training to begin
   onOpenTab: (tab: 'profile' | 'workouts' | 'programs' | 'progress') => void
   // A workout just started from the next program day: Workouts opens it
-  onWorkoutStarted: (workoutId: number) => void
+  /** In the Training tab: to train it now, or to read it */
+  onOpenWorkout: (workoutId: number, train: boolean) => void
   // Whose entries the offline outbox holds: only theirs go with this token
   userId: number
   // Where the day picker goes: the app header, next to the wordmark
@@ -1055,7 +1056,7 @@ export default function TodayPage({
             unit={weightUnit}
             userId={userId}
             training={training}
-            onStarted={onWorkoutStarted}
+            onOpen={onOpenWorkout}
             onStartFailed={() => setStarts((count) => count + 1)}
             onOpenWorkouts={() => onOpenTab('workouts')}
             onOpenPrograms={() => onOpenTab('programs')}
@@ -1158,7 +1159,7 @@ export default function TodayPage({
         <div className="home-side">
           <RankCard token={token} onOpen={() => onOpenTab('progress')} />
           {training && training !== 'loading' && (
-            <RecentWorkouts workouts={training.workouts} next={training.next} onOpen={onWorkoutStarted} />
+            <RecentWorkouts workouts={training.workouts} next={training.next} onOpen={(id) => onOpenWorkout(id, false)} />
           )}
           <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
         </div>

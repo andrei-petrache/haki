@@ -440,7 +440,8 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
   const [tab, setTab] = useState<Tab>('today')
   // A workout to open when the Workouts tab shows, e.g. one just started
-  const [openWorkoutId, setOpenWorkoutId] = useState<number | null>(null)
+  // The workout the Training tab opens with: to train it now, or to read it
+  const [openWorkout, setOpenWorkout] = useState<{ id: number; train: boolean } | null>(null)
   // Per device for now: accounts get a setting with the body weight work
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(() => loadWeightUnit())
   // An explicit choice in Profile, kept on this device and with the account
@@ -455,7 +456,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
   }, [locale])
   const { t } = i18n
   const changeTab = (next: Tab) => {
-    setOpenWorkoutId(null)
+    setOpenWorkout(null)
     setTab(next)
     window.scrollTo(0, 0)
   }
@@ -485,7 +486,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     setToken(null)
     setUser(null)
     setTab('today')
-    setOpenWorkoutId(null)
+    setOpenWorkout(null)
     setLoadError(null)
   }, [])
 
@@ -721,8 +722,8 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
           headerSlot={headerSlot}
           weightUnit={weightUnit}
           userId={user.id}
-          onWorkoutStarted={(workoutId) => {
-            setOpenWorkoutId(workoutId)
+          onOpenWorkout={(id, train) => {
+            setOpenWorkout({ id, train })
             setTab('workouts')
           }}
           onOpenTab={changeTab}
@@ -732,14 +733,14 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
       {user && tab === 'progress' && <ProgressPage token={token} unit={weightUnit} />}
       {user && (tab === 'workouts' || tab === 'programs') && <TrainingSwitch tab={tab} onChange={changeTab} />}
       {user && tab === 'workouts' && (
-        <WorkoutsPage token={token} weightUnit={weightUnit} openWorkoutId={openWorkoutId} owner={user.id} />
+        <WorkoutsPage token={token} weightUnit={weightUnit} open={openWorkout} owner={user.id} />
       )}
       {user && tab === 'programs' && (
         <ProgramsPage
           token={token}
           weightUnit={weightUnit}
           onWorkoutStarted={(workoutId) => {
-            setOpenWorkoutId(workoutId)
+            setOpenWorkout({ id: workoutId, train: true })
             setTab('workouts')
           }}
         />

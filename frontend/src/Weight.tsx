@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import BackButton from './BackButton'
+import Icon from './Icon'
 import { ApiError, deleteWeight, describeError, fetchWeights, putWeight } from './api'
 import type { WeightPoint } from './api'
 import {
@@ -78,7 +80,17 @@ function dayWords(t: (key: MessageKey) => string, day: string): string {
  * consent. Without one, the consent's text to agree to (or "Not now", which
  * folds it to one line for this visit); off on the server (404), nothing.
  */
-export function WeightCard(props: { token: string; day: string; unit: WeightUnit; onOpen: () => void }) {
+type WeightCardProps = {
+  token: string
+  day: string
+  unit: WeightUnit
+  /** To the chart; none where it already shows */
+  onOpen?: () => void
+  /** A weigh-in saved or the consent given */
+  onChange?: () => void
+}
+
+export function WeightCard(props: WeightCardProps) {
   const { t } = useI18n()
   const [version, setVersion] = useState(0)
   const consent = useConsent(props.token, version)
@@ -90,7 +102,7 @@ export function WeightCard(props: { token: string; day: string; unit: WeightUnit
   if (!consent.status.valid) {
     if (later) {
       return (
-        <section className="card weight-later">
+        <section className="weight-later">
           <span className="grow">{t('weight.title')}</span>
           <button
             type="button"
@@ -109,7 +121,10 @@ export function WeightCard(props: { token: string; day: string; unit: WeightUnit
       <ConsentCard
         token={props.token}
         status={consent.status}
-        onGiven={() => setVersion((v) => v + 1)}
+        onGiven={() => {
+          setVersion((v) => v + 1)
+          props.onChange?.()
+        }}
         onLater={() => setLater(true)}
         startOpen={asked}
       />
@@ -124,12 +139,8 @@ function WeightCardBody({
   day,
   unit,
   onOpen,
-}: {
-  token: string
-  day: string
-  unit: WeightUnit
-  onOpen: () => void
-}) {
+  onChange,
+}: WeightCardProps) {
   const { t } = useI18n()
   const today = localDateString()
   const [version, setVersion] = useState(0)
@@ -143,12 +154,14 @@ function WeightCardBody({
   const change = weeklyChange(points)
 
   return (
-    <section className="card weight-card" aria-labelledby="weight-title">
+    <section className="weight-card" aria-labelledby="weight-title">
       <div className="card-head">
         <h2 id="weight-title" className="overline">{t('weight.title')}</h2>
-        <button type="button" className="link" onClick={onOpen}>
-          {t('weight.openTrend')}
-        </button>
+        {onOpen && (
+          <button type="button" className="link" onClick={onOpen}>
+            {t('weight.openTrend')}
+          </button>
+        )}
       </div>
       {loaded.kind === 'error' && <p className="error">{loaded.message}</p>}
       <TargetStatus token={token} unit={unit} version={version} />
@@ -168,7 +181,10 @@ function WeightCardBody({
         day={day}
         unit={unit}
         savedKg={saved?.weight_kg ?? null}
-        onSaved={() => setVersion((v) => v + 1)}
+        onSaved={() => {
+          setVersion((v) => v + 1)
+          onChange?.()
+        }}
       />
     </section>
   )
@@ -251,7 +267,7 @@ const RANGES: { days: number; label: MessageKey }[] = [
 ]
 
 /** The trend: a period, the chart, and every weigh-in in it, newest first. */
-export function WeightView({ token, unit, onBack }: { token: string; unit: WeightUnit; onBack: () => void }) {
+export function WeightView({ token, unit, onBack }: { token: string; unit: WeightUnit; onBack?: () => void }) {
   const { t } = useI18n()
   const today = localDateString()
   const [days, setDays] = useState(90)
@@ -290,11 +306,9 @@ export function WeightView({ token, unit, onBack }: { token: string; unit: Weigh
   const points = loaded.kind === 'ok' ? loaded.points : []
 
   return (
-    <div className="page weight-page">
-      <section className="card weight-view">
-        <button type="button" className="link" onClick={onBack}>
-          {t('weight.back')}
-        </button>
+    <div className="weight-page">
+      <section className="weight-view">
+        {onBack && <BackButton label={t('weight.back')} onClick={onBack} />}
         <h2>{t('weight.chartTitle')}</h2>
         <div className="segmented range-choice" role="group" aria-label={t('weight.rangeLabel')}>
           {RANGES.map((range) => (
@@ -316,7 +330,7 @@ export function WeightView({ token, unit, onBack }: { token: string; unit: Weigh
       </section>
 
       {points.length > 0 && (
-        <section className="card">
+        <section>
           <h3>{t('weight.list')}</h3>
           <ul className="rows weight-list">
             {[...points].reverse().map((point) => (
@@ -330,7 +344,7 @@ export function WeightView({ token, unit, onBack }: { token: string; unit: Weigh
                   aria-label={t('weight.delete', { day: formatShortDay(point.measured_on) })}
                   onClick={() => void handleDelete(point)}
                 >
-                  ×
+                  <Icon name="close" />
                 </button>
               </li>
             ))}

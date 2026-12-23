@@ -9,15 +9,16 @@ import {
   updateWorkout,
 } from './api'
 import type { Exercise, PlannedExercise, ProgramDay, Workout, WorkoutSet } from './api'
-import { formatDay, formatSet, localDateString } from './format'
+import { localDateString } from './format'
 import { liveRecordIndex, useExerciseHistory } from './history'
 import DayChoice from './DayChoice'
 import { withoutKeys } from './formErrors'
+import Icon from './Icon'
 import { useI18n } from './i18n/context'
 import { weightToSend } from './units'
 import type { WeightUnit } from './units'
 import ExerciseChoice from './ExerciseChoice'
-import { RestStart } from './RestTimer'
+import { RestBar, RestStart } from './RestTimer'
 import { restStore } from './restTimer'
 import { stillAsStarted, withTick } from './sessionSummary'
 import { markSummaryShown, summaryShown } from './summaryShown'
@@ -31,6 +32,7 @@ import {
   suggestedSet,
   untouchedPlan,
 } from './workoutRows'
+import { WIDE, useMediaQuery } from './useMediaQuery'
 import WeightInput from './WeightInput'
 import { clearDraft, draftFields, saveDraft } from './workoutDraft'
 import type { WorkoutDraft } from './workoutDraft'
@@ -85,7 +87,6 @@ function ExerciseBlock({
   onRemove,
   onRemoveSet,
   unit,
-  last,
   record,
   token,
   onPickFromCatalog,
@@ -93,6 +94,7 @@ function ExerciseBlock({
   planned,
   done,
   onToggleDone,
+  showMovement,
 }: {
   index: number
   item: ExerciseFields
@@ -102,8 +104,6 @@ function ExerciseBlock({
   onRemove: () => void
   onRemoveSet: (setIndex: number) => void
   unit: WeightUnit
-  /** What the history says about last time, ready to show; null for nothing */
-  last: string | null
   /** The set that would be a new record, as typed so far; null for none */
   record: number | null
   token: string
@@ -116,6 +116,7 @@ function ExerciseBlock({
   /** Which rows are ticked as done (this visit only) */
   done: boolean[]
   onToggleDone: (setIndex: number) => void
+  showMovement: boolean
 }) {
   const { t } = useI18n()
   const firstOpen = firstOpenRow(done, item.sets.length)
@@ -138,7 +139,7 @@ function ExerciseBlock({
       className={`exercise-block${item.sets.length > 0 && firstOpen === -1 ? ' complete' : ''}`}
       tabIndex={-1}
     >
-      <legend className="muted">{t('workouts.exerciseN', { n: index + 1 })}</legend>
+      <legend className="visually-hidden">{t('workouts.exerciseN', { n: index + 1 })}</legend>
       <div className="exercise-head">
         <div className="grow">
           <ExerciseChoice
@@ -149,13 +150,13 @@ function ExerciseBlock({
             error={errors[exerciseKey(index)] ?? null}
             onChoose={(exercise, newName) => onChange({ ...item, exercise, newName })}
             onPickFromCatalog={onPickFromCatalog}
+            showMovement={showMovement}
           />
         </div>
         <button type="button" className="icon remove-block" aria-label={t('workouts.removeExercise')} title={t('workouts.removeExercise')} onClick={onRemove}>
-          ×
+          <Icon name="close" />
         </button>
       </div>
-      {last && <p className="muted last-time">{last}</p>}
 
       {item.sets.length > 0 && (
         <div className="set-table-head" aria-hidden="true">
@@ -175,9 +176,8 @@ function ExerciseBlock({
         return (
           // Rows have no state of their own (the inputs are controlled), so the
           // index is a safe key even when a row in the middle is removed
-          // The first row carries the cells' labels on a phone, where the
-          // column heads are hidden: a head for the rows below it
-          <div key={setIndex} className={`set-row-wrap${setIndex === 0 ? ' labelled' : ''}`}>
+          // The one to do now is blown up in a live session (see train.css)
+          <div key={setIndex} className={`set-row-wrap${setIndex === firstOpen ? ' now' : ''}`}>
             <div className={`set-row${isDone ? ' done' : ''}${isDone && struck === setIndex ? ' struck' : ''}${note === 'plan' ? ' plan' : ''}`}>
               <span className="set-n">{setIndex + 1}</span>
               <span className="set-last">
@@ -206,6 +206,22 @@ function ExerciseBlock({
                   onChange={(event) => setSet(setIndex, { reps: event.target.value })}
                 />
               </label>
+              {([-1, 1] as const).map((by) => {
+                const reps = Number(set.reps.trim() === '' ? suggestion?.reps : set.reps) || 0
+                const of = t('workouts.setOf', { set: setIndex + 1, exercise: index + 1 })
+                return (
+                  <button
+                    key={by}
+                    type="button"
+                    className={by < 0 ? 'icon reps-less' : 'icon reps-more'}
+                    aria-label={t(by < 0 ? 'reps.less' : 'reps.more', { of })}
+                    disabled={by < 0 ? reps <= 1 : reps >= MAX_REPS}
+                    onClick={() => setSet(setIndex, { reps: String(reps + by) })}
+                  >
+                    <Icon name={by < 0 ? 'minus' : 'plus'} />
+                  </button>
+                )
+              })}
               <button
                 type="button"
                 className="tick"
@@ -216,7 +232,7 @@ function ExerciseBlock({
                   onToggleDone(setIndex)
                 }}
               >
-                ✓
+                <Icon name="check" />
               </button>
               <button
                 type="button"
@@ -227,7 +243,7 @@ function ExerciseBlock({
                   onRemoveSet(setIndex)
                 }}
               >
-                ×
+                <Icon name="close" />
               </button>
             </div>
             <FieldError errors={errors} field={setKey(index, setIndex)} alert />
@@ -240,14 +256,21 @@ function ExerciseBlock({
         )
       })}
       <FieldError errors={errors} field={setsKey(index)} />
-      <button
-        type="button"
-        className="link"
-        disabled={item.sets.length >= MAX_SETS}
-        onClick={() => onChange({ ...item, sets: [...item.sets, emptySet()] })}
-      >
-        {t('workouts.addSet')}
-      </button>
+      <div className="actions set-actions">
+        <button
+          type="button"
+          className="link"
+          disabled={item.sets.length >= MAX_SETS}
+          onClick={() => onChange({ ...item, sets: [...item.sets, emptySet()] })}
+        >
+          {t('workouts.addSet')}
+        </button>
+        {item.sets.length > 1 && (
+          <button type="button" className="link" onClick={() => onRemoveSet(item.sets.length - 1)}>
+            {t('session.removeLast')}
+          </button>
+        )}
+      </div>
     </fieldset>
   )
 }
@@ -266,6 +289,7 @@ export default function WorkoutEditor({
   weightUnit,
   owner,
   draft = null,
+  running = false,
 }: {
   token: string
   initial: Workout | null
@@ -280,8 +304,11 @@ export default function WorkoutEditor({
   owner: number
   /** The same workout as typed before, to carry on from (see workoutDraft) */
   draft?: WorkoutDraft | null
+  /** Just started: kept as a draft at once, so that Today shows it running */
+  running?: boolean
 }) {
   const { t } = useI18n()
+  const wide = useMediaQuery(WIDE)
   const [catalog, setCatalog] = useState<Exercise[] | null>(null)
   // A key per block that stays with it when a block above is removed, so
   // what a block holds itself (its search, its message) does not move to
@@ -299,11 +326,14 @@ export default function WorkoutEditor({
   const [ticks, setTicks] = useState<SessionTimes | null>(() => draft?.ticks ?? null)
   // The form as it opened (null until loaded): a draft is kept only once
   // something changed; one carried on from is kept from the start
-  const opened = useRef<string | null>(draft ? '' : null)
+  const opened = useRef<string | null>(draft || running ? '' : null)
   // Whether this editor carries on from a draft, as it was opened
   const [restored] = useState(draft !== null)
   // The program day this workout was started from, for its plan
   const [planDay, setPlanDay] = useState<ProgramDay | null>(null)
+  // The exercise on screen in a live session; null follows the work: the
+  // first one with a set still open
+  const [chosenAt, setChosenAt] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   // Set synchronously, unlike busy: a double click must not save twice
   const saving = useRef(false)
@@ -440,15 +470,6 @@ export default function WorkoutEditor({
     return histories.get(Number(item.exercise))?.last?.sets ?? null
   }
 
-  function lastText(item: ExerciseFields): string | null {
-    const last = histories.get(Number(item.exercise))?.last
-    if (!last) return null
-    return t('history.lastTime', {
-      day: formatDay(last.performed_on),
-      sets: last.sets.map((set) => formatSet(set.reps, set.weight_kg, weightUnit)).join(', '),
-    })
-  }
-
   /** A catalog pick: the user's copy joins the choices, and the row uses it. */
   function pickFromCatalog(index: number, exercise: Exercise) {
     setCatalog((current) =>
@@ -508,6 +529,7 @@ export default function WorkoutEditor({
     // Rows move up: what a tick filled is no longer known by place
     tickFilled.current.clear()
     setBlockKeys((old) => old.filter((_, i) => i !== index))
+    setChosenAt(null)
     setErrors((old) => clearRemovedExercise(old, index))
     const left = done.filter((_, i) => i !== index)
     setDone(left)
@@ -521,8 +543,13 @@ export default function WorkoutEditor({
     )
   }
 
-  /** To an exercise further up or down, its title under the fixed head. */
+  /** To another exercise: alone on screen in a live session, else scrolled to. */
   function goTo(index: number) {
+    setChosenAt(index)
+    if (form.current?.classList.contains('live')) {
+      window.scrollTo({ top: 0 })
+      return
+    }
     const block = form.current?.querySelectorAll<HTMLElement>('.exercise-block')[index]
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     block?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
@@ -538,6 +565,10 @@ export default function WorkoutEditor({
     setSaveError(null)
     if (Object.keys(found).length > 0) {
       // Save is in reach from anywhere: show what stopped it
+      const wrong = current.exercises.findIndex((_, index) =>
+        Object.keys(found).some((key) => key === exerciseKey(index) || key.startsWith(`${exerciseKey(index)}.`)),
+      )
+      if (wrong >= 0) setChosenAt(wrong)
       window.setTimeout(() => form.current?.querySelector('.error')?.scrollIntoView({ block: 'center' }), 0)
       return
     }
@@ -584,11 +615,17 @@ export default function WorkoutEditor({
     }
   }
 
+  /** What an exercise of the form is called, for the steps and the dock. */
+  function nameOf(item: ExerciseFields): string {
+    const known = catalog?.find((exercise) => String(exercise.id) === item.exercise)
+    return known?.name ?? (item.newName.trim() || t('exercise.label'))
+  }
+
   const title = initial ? t('workouts.edit') : t('workouts.new')
 
   if (!fields || !catalog) {
     return (
-      <section className="card">
+      <section className="session">
         <h2>{title}</h2>
         {saveError ? (
           <p className="error">{saveError}</p>
@@ -615,10 +652,28 @@ export default function WorkoutEditor({
   const doneSets = fields.exercises.reduce((sum, _, index) => sum + doneOf(index), 0)
   const allSets = fields.exercises.reduce((sum, item) => sum + item.sets.length, 0)
 
+  const openIn = (index: number) => firstOpenRow(done[index] ?? [], fields.exercises[index].sets.length)
+  // Training now, one exercise at a time; a workout already logged is
+  // corrected as one list instead
+  const live = !initial || running || doneSets > 0 || stillAsStarted(initial, planDay)
+  const firstWithWork = fields.exercises.findIndex((_, index) => openIn(index) !== -1)
+  const at = Math.min(chosenAt ?? Math.max(0, firstWithWork), Math.max(0, fields.exercises.length - 1))
+  const openSet = fields.exercises.length > 0 ? openIn(at) : -1
+  // After this one, or back to one skipped before it
+  const later = fields.exercises.findIndex((_, index) => index > at && openIn(index) !== -1)
+  const upNext = later !== -1 ? later : firstWithWork
+  const tickOpenSet = () => {
+    // The next set's row takes the place of this one, over the dock
+    window.setTimeout(() => form.current?.querySelector('.set-row-wrap.now')?.scrollIntoView({ block: 'nearest' }), 60)
+    // Stays on this exercise when its last set is done: the dock goes on
+    setChosenAt(at)
+    toggleDone(at, openSet)
+  }
+
   return (
     <form
       ref={form}
-      className="card session"
+      className={live ? 'session live' : 'session'}
       // Our own validation shows each error next to its row
       noValidate
       onSubmit={(event) => {
@@ -643,7 +698,7 @@ export default function WorkoutEditor({
               {doneSets > 0 && <p className="session-count">{t('session.count', { done: doneSets, count: allSets })}</p>}
             </div>
           </div>
-          <button type="submit" disabled={busy}>
+          <button type="submit" className="secondary" disabled={busy}>
             {busy ? t('common.saving') : t('common.save')}
           </button>
         </div>
@@ -658,28 +713,34 @@ export default function WorkoutEditor({
               <button
                 key={blockKeys[index] ?? `new-${index}`}
                 type="button"
-                className={`chip session-step${item.sets.length > 0 && doneOf(index) === item.sets.length ? ' complete' : ''}`}
+                className={`session-step${item.sets.length > 0 && doneOf(index) === item.sets.length ? ' complete' : ''}`}
                 aria-label={t('session.goTo', { n: index + 1, done: doneOf(index), count: item.sets.length })}
+                aria-current={live && index === at ? 'step' : undefined}
                 onClick={() => goTo(index)}
               >
-                {index + 1}
-                <progress max={Math.max(item.sets.length, 1)} value={doneOf(index)} aria-hidden="true" />
+                <span className="step-name">{nameOf(item)}</span>
+                <span className="step-sets" aria-hidden="true">
+                  {item.sets.map((_, set) => (
+                    <span key={set} className={done[index]?.[set] ? 'on' : undefined} />
+                  ))}
+                </span>
               </button>
             ))}
           </div>
         )}
       </div>
       <FieldError errors={errors} field={DATE_KEY} />
-      {restored && <p className="muted draft-note">{t('workouts.draftKept')}</p>}
+      {restored && !live && <p className="muted draft-note">{t('workouts.draftKept')}</p>}
       {(() => {
         const plans = plannedForBlocks(fields.exercises, planDay)
-        return fields.exercises.map((item, index) => (
+        return fields.exercises.map((item, index) => live && index !== at ? null : (
         <ExerciseBlock
           key={blockKeys[index] ?? `new-${index}`}
           lastSets={lastSetsOf(item)}
           planned={plans[index]}
           done={done[index] ?? []}
           onToggleDone={(setIndex) => toggleDone(index, setIndex)}
+          showMovement={live && wide}
           index={index}
           item={item}
           catalog={catalog}
@@ -688,7 +749,6 @@ export default function WorkoutEditor({
           onRemove={() => removeExercise(index)}
           onRemoveSet={(setIndex) => removeSet(index, setIndex)}
           unit={weightUnit}
-          last={lastText(item)}
           record={recordIndex(item, plans[index], done[index] ?? [])}
           token={token}
           onPickFromCatalog={(exercise) => pickFromCatalog(index, exercise)}
@@ -703,6 +763,7 @@ export default function WorkoutEditor({
         onClick={() => {
           setErrors((old) => withoutKeys(old, EXERCISES_KEY))
           setFields({ ...fields, exercises: [...fields.exercises, emptyExercise()] })
+          setChosenAt(fields.exercises.length)
         }}
       >
         {t('workouts.addExercise')}
@@ -728,6 +789,28 @@ export default function WorkoutEditor({
           {t('workouts.discard')}
         </button>
       </div>
+
+      {live && (
+        <div className="session-dock">
+          <RestBar />
+          {openSet !== -1 ? (
+            <button type="button" className="slab" onClick={tickOpenSet}>
+              {t('session.setDone', { n: String(openSet + 1) })}
+              <Icon name="check" />
+            </button>
+          ) : upNext !== -1 ? (
+            <button type="button" className="slab" onClick={() => goTo(upNext)}>
+              <span className="slab-text">{t('session.nextUp', { name: nameOf(fields.exercises[upNext]) })}</span>
+              <Icon name="arrow" />
+            </button>
+          ) : (
+            <button type="submit" className="slab" disabled={busy}>
+              {busy ? t('common.saving') : t('session.finish')}
+              <Icon name="arrow" />
+            </button>
+          )}
+        </div>
+      )}
     </form>
   )
 }

@@ -1,19 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import {
   WORKOUTS_PAGE_SIZE,
   deleteWorkout,
   describeError,
+  fetchProgram,
   fetchWorkout,
   fetchWorkouts,
 } from './api'
 import type { Workout, WorkoutSummary } from './api'
+import BackButton from './BackButton'
 import { formatSet, formatShortDay, shorten } from './format'
 import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import { recordPositions, useExerciseHistory } from './history'
-import ProgressView from './ProgressView'
+import Icon from './Icon'
+import { monthName } from './progress'
 import SessionSummary from './SessionSummary'
 import type { SessionTiming } from './sessionSummary'
+import { weekdayShort } from './week'
 import WorkoutEditor from './WorkoutEditor'
 import { clearDraft, latestDraft, loadDraft } from './workoutDraft'
 import type { WorkoutDraft } from './workoutDraft'
@@ -21,14 +25,49 @@ import type { WeightUnit } from './units'
 
 const NOTE_PREVIEW_LENGTH = 80
 
+/** The names of the program days the workouts were started from, by day id. */
+function useDayNames(token: string, workouts: Pick<WorkoutSummary, 'program_id'>[] | null): Map<number, string> {
+  const [names, setNames] = useState<Map<number, string>>(new Map())
+  const programs = [...new Set((workouts ?? []).flatMap((workout) => workout.program_id ?? []))].sort().join(',')
+
+  useEffect(() => {
+    if (programs === '') return
+    let cancelled = false
+    // One that fails to load only leaves its workouts without a name
+    void Promise.allSettled(programs.split(',').map((id) => fetchProgram(token, Number(id)))).then((results) => {
+      if (cancelled) return
+      const days = results.flatMap((result) => (result.status === 'fulfilled' ? result.value.days : []))
+      setNames(new Map(days.map((day) => [day.id, day.name])))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [token, programs])
+
+  return names
+}
+
+/** Newest first, in groups of one month. */
+function byMonth(workouts: WorkoutSummary[]): { month: string; items: WorkoutSummary[] }[] {
+  const groups: { month: string; items: WorkoutSummary[] }[] = []
+  for (const workout of workouts) {
+    const month = `${workout.performed_on.slice(0, 7)}-01`
+    const last = groups[groups.length - 1]
+    if (last?.month === month) last.items.push(workout)
+    else groups.push({ month, items: [workout] })
+  }
+  return groups
+}
+
 type View =
   | { kind: 'list' }
-  | { kind: 'progress' }
   | { kind: 'detail'; id: number }
   // Right after a session is first saved, once; Done goes on to its detail
   | { kind: 'summary'; workout: Workout; timing: SessionTiming }
   | { kind: 'new'; draft: WorkoutDraft | null }
-  | { kind: 'edit'; workout: Workout; draft: WorkoutDraft | null }
+  | { kind: 'edit'; workout: Workout; draft: WorkoutDraft | null; train?: boolean }
+  // To train now: on its way from the server
+  | { kind: 'starting'; id: number }
 
 /**
  * The workouts, newest first, a page at a time.
@@ -40,12 +79,10 @@ function WorkoutList({
   token,
   onOpen,
   onNew,
-  onProgress,
 }: {
   token: string
   onOpen: (id: number) => void
   onNew: () => void
-  onProgress: () => void
 }) {
   const { t } = useI18n()
   const [workouts, setWorkouts] = useState<WorkoutSummary[] | null>(null)
@@ -70,6 +107,8 @@ function WorkoutList({
     }
   }, [token])
 
+  const names = useDayNames(token, workouts)
+
   async function handleLoadMore(loaded: WorkoutSummary[]) {
     setError(null)
     setLoadingMore(true)
@@ -87,46 +126,46 @@ function WorkoutList({
   }
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <h2>{t('workouts.yours')}</h2>
-        <button type="button" onClick={onNew}>
-          {t('workouts.new')}
+    <section className="history">
+      <div className="page-head">
+        <h2>{t('nav.training')}</h2>
+        <button type="button" aria-label={t('workouts.new')} onClick={onNew}>
+          <Icon name="plus" />
+          {t('common.new')}
         </button>
       </div>
       {error && <p className="error">{error}</p>}
       {workouts === null && !error && <p className="muted">{t('app.loading')}</p>}
-      {workouts && workouts.length > 0 && (
-        <button type="button" className="choice progress-open" onClick={onProgress}>
-          {t('progress.open')}
-        </button>
-      )}
       {workouts?.length === 0 && <p className="muted empty">{t('workouts.none')}</p>}
-      {workouts && workouts.length > 0 && (
-        <ul className="workout-list">
-          {workouts.map((workout) => (
-            <li key={workout.id}>
-              <button
-                type="button"
-                className="workout-card"
-                onClick={() => onOpen(workout.id)}
-              >
-                <span className="card-tile" aria-hidden="true">
-                  {Number(workout.performed_on.slice(8))}
-                </span>
-                <span className="grow">
-                  <strong>{formatShortDay(workout.performed_on)}</strong>
-                  {workout.note && <span>{shorten(workout.note, NOTE_PREVIEW_LENGTH)}</span>}
-                  <span className="muted">
-                    {t('count.exercises', { count: workout.exercise_count })} ·{' '}
-                    {t('count.sets', { count: workout.set_count })}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {byMonth(workouts ?? []).map((group) => (
+        <section key={group.month} className="month" aria-labelledby={`month-${group.month}`}>
+          <h3 id={`month-${group.month}`}>
+            {monthName(group.month)}
+            <span className="muted">{group.month.slice(0, 4)}</span>
+          </h3>
+          <ul role="list">
+            {group.items.map((workout) => {
+              const name = names.get(workout.program_day_id ?? -1)
+              return (
+                <li key={workout.id}>
+                  <button type="button" className="history-row" onClick={() => onOpen(workout.id)}>
+                    <span className="history-day">
+                      <span className="num">{Number(workout.performed_on.slice(8))}</span>
+                      <span className="muted">{weekdayShort(workout.performed_on)}</span>
+                    </span>
+                    <span className="grow">
+                      <strong>{name || t('count.exercises', { count: workout.exercise_count })}</strong>
+                      {workout.note && <span className="muted">{shorten(workout.note, NOTE_PREVIEW_LENGTH)}</span>}
+                    </span>
+                    <span className="num">{t('count.sets', { count: workout.set_count })}</span>
+                    <Icon name="right" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
       {workouts && hasMore && (
         <button
           type="button"
@@ -186,6 +225,9 @@ function WorkoutDetail({
   const bests = new Map([...histories].map(([exerciseId, history]) => [exerciseId, history.best]))
   const records = workout ? recordPositions(workout, bests) : new Set<string>()
 
+  const names = useDayNames(token, workout ? [workout] : null)
+  const name = names.get(workout?.program_day_id ?? -1)
+
   async function handleDelete(loaded: Workout) {
     if (!window.confirm(t('workouts.deleteConfirm', { day: formatShortDay(loaded.performed_on) }))) {
       return
@@ -202,15 +244,24 @@ function WorkoutDetail({
   }
 
   return (
-    <section className="card">
-      <button type="button" className="link" onClick={onBack}>
-        {t('workouts.back')}
-      </button>
+    <section className="workout-detail">
+      <BackButton label={t('workouts.back')} onClick={onBack} />
       {error && <p className="error">{error}</p>}
       {!workout && !error && <p className="muted">{t('app.loading')}</p>}
       {workout && (
         <>
-          <h2>{formatShortDay(workout.performed_on)}</h2>
+          <div className="page-head">
+            <h2>{name || formatShortDay(workout.performed_on)}</h2>
+            <p className="num">
+              {name && (
+                <>
+                  {formatShortDay(workout.performed_on)}
+                  <br />
+                </>
+              )}
+              {t('count.sets', { count: workout.exercises.reduce((sum, item) => sum + item.sets.length, 0) })}
+            </p>
+          </div>
           {workout.note && <p className="workout-note">{workout.note}</p>}
           {workout.exercises.length === 0 && <p className="muted">{t('workouts.noExercises')}</p>}
           {workout.exercises.map((item, index) => (
@@ -221,7 +272,7 @@ function WorkoutDetail({
               {/* The role: without list markers Safari would not call it a list */}
               <ol className="sets" role="list">
                 {item.sets.map((set, setIndex) => (
-                  <li key={setIndex}>
+                  <li key={setIndex} className={records.has(`${index}.${setIndex}`) ? 'best' : undefined}>
                     {formatSet(set.reps, set.weight_kg, weightUnit)}
                     {records.has(`${index}.${setIndex}`) && (
                       <span
@@ -247,7 +298,7 @@ function WorkoutDetail({
             </button>
             <button
               type="button"
-              className="secondary"
+              className="link danger"
               disabled={deleting}
               onClick={() => void handleDelete(workout)}
             >
@@ -260,16 +311,55 @@ function WorkoutDetail({
   )
 }
 
-/** The workouts tab; openWorkoutId opens one workout first, e.g. one just started. */
+/** A workout just started, fetched to be trained at once. */
+function Starting({
+  token,
+  id,
+  onLoaded,
+  onBack,
+}: {
+  token: string
+  id: number
+  onLoaded: (workout: Workout) => void
+  onBack: () => void
+}) {
+  const { t } = useI18n()
+  const [error, setError] = useState<string | null>(null)
+  const loaded = useEffectEvent(onLoaded)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchWorkout(token, id)
+      .then((workout) => {
+        if (!cancelled) loaded(workout)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(describeError(err))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, id])
+
+  if (!error) return <p className="muted">{t('app.loading')}</p>
+  return (
+    <>
+      <BackButton label={t('workouts.back')} onClick={onBack} />
+      <p className="error">{error}</p>
+    </>
+  )
+}
+
+/** The workouts tab; `open` opens one workout first, e.g. one just started. */
 export default function WorkoutsPage({
   token,
   weightUnit,
-  openWorkoutId = null,
+  open = null,
   owner,
 }: {
   token: string
   weightUnit: WeightUnit
-  openWorkoutId?: number | null
+  open?: { id: number; train: boolean } | null
   /** The signed-in account, whose unsaved workout this device keeps */
   owner: number
 }) {
@@ -277,8 +367,9 @@ export default function WorkoutsPage({
   // A workout left unsaved here opens again where it was, unless the app
   // asked for another one (just started from a program); then a line says so
   const [view, setView] = useState<View>(() => {
-    if (openWorkoutId !== null) return { kind: 'detail', id: openWorkoutId }
-    const draft = latestDraft(localStorage, owner)
+    if (open && !open.train) return { kind: 'detail', id: open.id }
+    const draft = open ? loadDraft(localStorage, owner, open.id) : latestDraft(localStorage, owner)
+    if (open && !draft) return { kind: 'starting', id: open.id }
     if (!draft) return { kind: 'list' }
     return draft.initial ? { kind: 'edit', workout: draft.initial, draft } : { kind: 'new', draft }
   })
@@ -292,7 +383,7 @@ export default function WorkoutsPage({
     setView({ kind: 'edit', workout, draft: loadDraft(localStorage, owner, workout.id) })
   // Read again on every view: Save or Discard may just have cleared it
   const pending =
-    view.kind === 'list' || view.kind === 'progress' || view.kind === 'detail' || view.kind === 'summary'
+    view.kind === 'list' || view.kind === 'detail' || view.kind === 'summary'
       ? latestDraft(localStorage, owner)
       : null
 
@@ -320,10 +411,16 @@ export default function WorkoutsPage({
           token={token}
           onOpen={showDetail}
           onNew={openNew}
-          onProgress={() => setView({ kind: 'progress' })}
         />
       )}
-      {view.kind === 'progress' && <ProgressView token={token} unit={weightUnit} onBack={showList} />}
+      {view.kind === 'starting' && (
+        <Starting
+          token={token}
+          id={view.id}
+          onLoaded={(workout) => setView({ kind: 'edit', workout, draft: null, train: true })}
+          onBack={showList}
+        />
+      )}
       {view.kind === 'detail' && (
         <WorkoutDetail
           token={token}
@@ -361,6 +458,7 @@ export default function WorkoutsPage({
         <WorkoutEditor
           token={token}
           initial={view.workout}
+          running={view.train}
           onSaved={showSaved}
           onCancel={() => showDetail(view.workout.id)}
           weightUnit={weightUnit}

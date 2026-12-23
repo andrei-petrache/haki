@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { ComponentType } from 'react'
+import Icon from './Icon'
 import { useI18n } from './i18n/context'
 import { movementFor } from './movements/names'
 import type { MovementId } from './movements/names'
@@ -12,24 +13,37 @@ type Panel = ComponentType<{ id: MovementId; name: string }>
  * texts load only then. Not React's `lazy`: when that fails to load (no
  * signal in the gym) it throws, and takes the workout off the screen.
  */
-export default function Movement({ exercise }: { exercise: string }) {
+export default function Movement({ exercise, startOpen = false }: { exercise: string; startOpen?: boolean }) {
   const { t } = useI18n()
   const panelId = useId()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const [Panel, setPanel] = useState<Panel | null>(null)
   const [failed, setFailed] = useState(false)
   const id = movementFor(exercise)
+  const needed = open && id !== null && Panel === null
+
+  useEffect(() => {
+    if (!needed) return
+    let gone = false
+    import('./movements/MovementPanel').then(
+      (module) => {
+        if (!gone) setPanel(() => module.default)
+      },
+      () => {
+        if (!gone) setFailed(true)
+      },
+    )
+    return () => {
+      gone = true
+    }
+  }, [needed])
+
   if (!id) return null
 
   function toggle() {
     setOpen(!open)
-    if (open || Panel) return
     // Each opening tries again
     setFailed(false)
-    import('./movements/MovementPanel').then(
-      (module) => setPanel(() => module.default),
-      () => setFailed(true),
-    )
   }
 
   return (
@@ -42,6 +56,7 @@ export default function Movement({ exercise }: { exercise: string }) {
         aria-label={t(open ? 'movement.hideName' : 'movement.showName', { name: exercise })}
         onClick={toggle}
       >
+        <Icon name="play" filled />
         {open ? t('movement.hide') : t('movement.show')}
       </button>
       {open && (

@@ -1,0 +1,1159 @@
+/* Training: the history, a workout, a live session, the programs. */
+
+/* ---- The head of a page ---- */
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.5rem 0 1.5rem;
+}
+
+.page-head h2 {
+  font-size: clamp(2.75rem, 13vw, 4.5rem);
+}
+
+.page-head p {
+  flex: none;
+  color: var(--muted);
+  text-align: right;
+}
+
+.page-head button {
+  flex: none;
+}
+
+.back {
+  margin-left: -0.375rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.empty {
+  padding: 2rem 0;
+  font-size: 1.125rem;
+}
+
+/* ---- The history, by month ---- */
+
+.month {
+  margin-bottom: 2.5rem;
+}
+
+.month h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 0.625rem;
+  border-bottom: 3px solid var(--text);
+}
+
+.month h3 .muted {
+  font-size: 1.125rem;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+
+.history-row > .ico {
+  margin-left: -0.5rem;
+  color: var(--muted);
+}
+
+.history-row > .num {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.history-day {
+  display: grid;
+  flex: none;
+  grid-template-columns: 2.625rem 2rem;
+  align-items: baseline;
+}
+
+.history-day .num {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.history-day .muted {
+  font-size: 0.8125rem;
+}
+
+.history-row strong,
+.program-row strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.history-row .grow > .muted {
+  display: block;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A session left unsaved: live, so crimson */
+.draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 calc(-1 * var(--gutter)) 1.25rem;
+  padding: 0.75rem var(--gutter);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.draft-banner button {
+  flex: none;
+  background: var(--ink);
+}
+
+/* ---- One workout ---- */
+
+.workout-note {
+  margin: -0.5rem 0 1.5rem;
+  color: var(--muted);
+}
+
+.workout-exercise {
+  padding: 1rem 0 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.workout-exercise h3 {
+  font-size: 1.875rem;
+}
+
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.sets li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.sets li.best {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+/* A record: stamped, on paper */
+.record {
+  display: inline-block;
+  padding: 0.1875rem 0.625rem 0.1875rem 0.5rem;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+
+.workout-detail > .actions,
+.program-detail > .actions {
+  margin-top: 1.5rem;
+  gap: 1.5rem;
+}
+
+/* ---- The movement ---- */
+
+.movement > .link .ico {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--accent-text);
+  stroke: none;
+}
+
+.movement-panel {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.movement-stage {
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.movement-stage svg {
+  display: block;
+  width: 100%;
+  max-height: 20rem;
+}
+
+.movement-phase {
+  margin: 0.5rem 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.movement-stage .actions {
+  justify-content: center;
+}
+
+.movement-stage [aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.movement-text {
+  display: grid;
+  gap: 0.375rem;
+  max-width: 60ch;
+}
+
+.movement-text .overline:not(:first-child) {
+  margin-top: 0.75rem;
+}
+
+.movement-text ol {
+  display: grid;
+  gap: 0.375rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
+.movement-muscles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--muted);
+}
+
+.movement-muscles .main {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* ---- The editor ---- */
+
+.session {
+  display: grid;
+  gap: 1rem;
+}
+
+.session.live .session-head {
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 1rem var(--gutter) 0.75rem;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.editor-head .secondary {
+  flex: none;
+}
+
+.live .editor-head h2 {
+  font-size: 2.25rem;
+}
+
+.live .editor-head .secondary {
+  border-color: currentColor;
+}
+
+.live .session-head :focus-visible {
+  outline-color: var(--on-accent);
+}
+
+.session-when {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.session-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-count::before {
+  content: '/';
+  margin-right: 0.75rem;
+}
+
+/* One part an exercise, one cut a set */
+.session-steps {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.session-step {
+  display: grid;
+  flex: 1 0 2.75rem;
+  align-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.step-name {
+  display: none;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step-sets {
+  display: flex;
+  gap: 3px;
+  height: 0.5rem;
+}
+
+.step-sets > span {
+  flex: 1;
+  background: rgb(255 255 255 / 32%);
+  transform: skewX(-20deg);
+}
+
+.step-sets > .on {
+  background: #fff;
+}
+
+.session-step[aria-current] .step-sets {
+  height: 1rem;
+}
+
+/* The first set's own labels say it */
+.live .set-table-head:has(+ .now) {
+  display: none;
+}
+
+.exercise-block {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline-offset: 0.5rem;
+}
+
+.session:not(.live) .exercise-block {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.exercise-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.exercise-choice {
+  display: grid;
+}
+
+.exercise-choice > p:empty {
+  display: none;
+}
+
+.exercise-chosen {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.exercise-chosen .field-label {
+  display: none;
+}
+
+.exercise-chosen strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 0.92;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.choices-head {
+  color: var(--muted);
+  font-family: var(--font-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  align-content: center;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+.choice .muted {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.choice.create {
+  border-bottom: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* The sets: a ledger. Number, last time, weight, reps, tick */
+.set-table-head,
+.set-row {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) 5.5rem 4rem 2.75rem;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.set-table-head {
+  padding: 0.5rem 0;
+  border-bottom: 3px solid var(--text);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.set-table-head > :nth-child(n + 3) {
+  text-align: center;
+}
+
+.set-row-wrap {
+  border-bottom: 1px solid var(--line);
+}
+
+.set-row {
+  min-height: 3.5rem;
+}
+
+.set-n {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.set-last {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.set-note {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.set-note.next,
+.set-row .icon,
+.set-row .cell-label {
+  display: none;
+}
+
+.set-row label {
+  min-width: 0;
+}
+
+.set-row input {
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border-color: transparent;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.set-row input::placeholder {
+  color: var(--muted);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: none;
+  color: transparent;
+}
+
+.set-row.done .tick {
+  border-color: var(--bone);
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.set-row.done input {
+  background: none;
+}
+
+/* Struck off as it is ticked */
+.set-row.struck {
+  animation: struck 380ms ease-out;
+}
+
+@keyframes struck {
+  from {
+    background: linear-gradient(105deg, var(--accent-fill) 60%, transparent 60%) 0 0 / 200% 100% no-repeat;
+  }
+
+  to {
+    background: linear-gradient(105deg, var(--accent-fill) 60%, transparent 60%) 220% 0 / 200% 100% no-repeat;
+  }
+}
+
+/* Correcting a workout: no ticks, each set can go */
+.session:not(.live) .tick {
+  display: none;
+}
+
+.session:not(.live) .set-remove {
+  display: grid;
+  grid-column: 5;
+}
+
+.record-line {
+  padding: 0 0 0.75rem 2.25rem;
+}
+
+.set-row-wrap > .error {
+  margin-bottom: 0.75rem;
+}
+
+/* The set to do now, on paper and read from a bench away */
+.live .set-row-wrap.now {
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0.75rem var(--gutter) 1rem;
+  border: 0;
+  /* Clear of the dock and the running rest when it scrolls into view */
+  scroll-margin: 1rem 0 15rem;
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.live .now .set-row {
+  grid-template: 'n last last last' auto 'weight weight reps reps' auto 'less more rless rmore' auto / 1fr 1fr 1fr 1fr;
+  gap: 0.25rem;
+}
+
+.live .now .set-n {
+  grid-area: n;
+  font-size: 2.5rem;
+}
+
+.live .now .set-last {
+  grid-area: last;
+  color: var(--ink-muted);
+  font-weight: 600;
+  text-align: right;
+}
+
+.live .now .cell-label {
+  display: inline;
+  margin-right: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.live .now label .cell-label {
+  display: block;
+  margin: 0;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.live .now .set-note {
+  display: none;
+}
+
+.live .now .weight-input {
+  display: contents;
+}
+
+.live .now .weight-input > label {
+  grid-area: weight;
+}
+
+.live .now .set-reps {
+  grid-area: reps;
+}
+
+.live .now input {
+  min-height: 5.25rem;
+  background: none;
+  color: var(--ink);
+  font-size: 5.25rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.live .now input::placeholder {
+  color: var(--ink-muted);
+}
+
+.live .now input:focus-visible {
+  outline-color: var(--ink);
+}
+
+.live .now .icon {
+  display: grid;
+  width: 100%;
+  height: 3.25rem;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+}
+
+.live .now .reps-less {
+  grid-area: rless;
+}
+
+.live .now .reps-more {
+  grid-area: rmore;
+}
+
+.live .now .weight-input > .icon + .icon {
+  grid-area: more;
+}
+
+.live .now :is(.weight-input > .icon + .icon, .reps-more) {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.live .now .icon:focus-visible {
+  outline-color: var(--accent-fill);
+}
+
+.live .now :is(.tick, .set-remove) {
+  display: none;
+}
+
+.live .now .record-line {
+  padding: 0.75rem 0 0;
+}
+
+.set-actions {
+  gap: 1.5rem;
+}
+
+.add-exercise {
+  justify-self: start;
+}
+
+.rest-start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rest-start .muted {
+  margin-right: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.rest-start .secondary {
+  padding: 0 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-note textarea {
+  min-height: 3.5rem;
+}
+
+/* The one thing to press next, over the bar */
+.session-dock {
+  position: sticky;
+  z-index: 10;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0.75rem var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.slab-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- The rest ---- */
+
+.rest-bar {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  overflow: hidden;
+  background: var(--raised);
+}
+
+.rest-drain {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #3b3e47;
+  transform-origin: left;
+  transition: transform 260ms linear;
+}
+
+.rest-clock {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.rest-bar .secondary {
+  padding: 0 0.625rem;
+  border-color: var(--muted);
+}
+
+.rest-bar.over {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.rest-bar.over .rest-drain {
+  display: none;
+}
+
+.rest-bar.over .secondary {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* In a session the rest counts beside its button instead */
+.container:has(.session-dock) > .rest-bar {
+  display: none;
+}
+
+/* ---- Saved ---- */
+
+.session-summary h2 {
+  margin: 1rem 0 0.75rem;
+  font-size: clamp(3.5rem, 17vw, 7rem);
+}
+
+.session-summary h2:focus-visible {
+  outline: none;
+}
+
+.summary-stats,
+.week-stats,
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  margin: 1.5rem 0 0.75rem;
+  border-top: 3px solid var(--text);
+}
+
+:is(.summary-stats, .week-stats, .progress-stats) > div {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+:is(.summary-stats, .week-stats, .progress-stats) dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+:is(.summary-stats, .week-stats) dd {
+  margin-top: 0.25rem;
+  font-size: 2.25rem;
+  font-weight: 900;
+}
+
+.session-summary h3 {
+  margin-top: 2rem;
+}
+
+.summary-lines li {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+.session-summary > .actions {
+  margin-top: 1.5rem;
+}
+
+/* ---- Programs ---- */
+
+.program-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0 1rem;
+  width: 100%;
+  min-height: 5rem;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+
+.program-row strong {
+  font-size: 2rem;
+}
+
+.program-detail > h2 {
+  margin: 0.5rem 0 1rem;
+  font-size: clamp(2.75rem, 12vw, 5.5rem);
+}
+
+.start-day {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.plan-days {
+  margin-top: 1.5rem;
+}
+
+.plan-day {
+  padding: 1.25rem 0 2rem;
+  border-top: 3px solid var(--text);
+}
+
+.plan-day h3 {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 2.5rem;
+  font-weight: 900;
+}
+
+.plan-day h3 .muted {
+  font-family: var(--font-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.plan-list {
+  margin-top: 0.75rem;
+}
+
+.plan-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.plan-dose {
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-list .movement {
+  flex-basis: 100%;
+}
+
+.plan-list .movement > .link {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.program-editor {
+  display: grid;
+  gap: 1rem;
+}
+
+.program-editor h2 {
+  margin-top: 0.5rem;
+}
+
+.program-editor .exercise-block {
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 3px solid var(--text);
+}
+
+.program-editor legend {
+  float: left;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.program-editor .exercise-head {
+  align-items: flex-end;
+}
+
+.planned {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.planned-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2.75rem;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.planned-row .weight-input {
+  grid-row: 2;
+  grid-column: 1 / 3;
+}
+
+.weight-input {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: end;
+}
+
+.weight-input .icon {
+  border: 1px solid var(--edge);
+  border-left: 0;
+  height: 3rem;
+}
+
+.set-row .weight-input {
+  display: block;
+}
+
+@media (min-width: 40rem) {
+  .planned-row {
+    grid-template-columns: 6rem 6rem 1fr 2.75rem;
+  }
+
+  .planned-row .weight-input {
+    grid-area: auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .page-head {
+    margin-top: 1.5rem;
+  }
+
+  .sub-tabs {
+    padding-top: 1rem;
+  }
+
+  .history .month {
+    display: grid;
+    grid-template-columns: 16rem 1fr;
+    gap: 0 3rem;
+  }
+
+  .month h3 {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    padding-top: 0.875rem;
+    border: 0;
+    border-top: 3px solid var(--text);
+    font-size: 2.5rem;
+  }
+
+  .month ul {
+    border-top: 3px solid var(--text);
+  }
+
+  .draft-banner {
+    margin-inline: 0;
+    padding-inline: 1.25rem;
+  }
+
+  .workout-exercise {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 3rem;
+    padding-bottom: 1rem;
+  }
+
+  .workout-exercise .movement {
+    grid-area: 2 / 1;
+  }
+
+  .workout-exercise .sets {
+    grid-area: 1 / 2 / 3;
+    align-content: start;
+    margin: 0;
+  }
+
+  .workout-exercise .movement:has(.movement-panel) {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+
+  .movement-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .session.live .session-head {
+    margin: 1.5rem 0 0.5rem;
+    padding: 1.5rem 2rem 1rem;
+  }
+
+  .live .session-head h2 {
+    font-size: 5rem;
+  }
+
+  .step-name {
+    display: block;
+  }
+
+  .session-step {
+    min-height: 3.5rem;
+  }
+
+  .session-step:not([aria-current]) .step-name {
+    opacity: 0.85;
+  }
+
+  /* What to do on the left, the sets on the right */
+  .live .exercise-block {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    column-gap: 3rem;
+    padding: 1.5rem 0;
+  }
+
+  .live .exercise-block > * {
+    grid-column: 2;
+  }
+
+  .live .exercise-head {
+    grid-area: 1 / 1 / span 40;
+  }
+
+  .live .exercise-chosen strong {
+    font-size: 3.5rem;
+  }
+
+  .live .movement-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .live .set-row-wrap.now {
+    margin: 0;
+    padding: 1rem 1.5rem 1.5rem;
+  }
+
+  .session-dock {
+    bottom: 0;
+    margin: 0;
+    padding: 0.75rem 0 1rem;
+  }
+
+  .session-dock .slab,
+  .session-dock .rest-bar {
+    display: flex;
+    width: calc(50% - 1.5rem);
+    margin-left: auto;
+  }
+
+  .plan-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: 0 3rem;
+  }
+
+  .program-editor,
+  .session:not(.live) {
+    max-width: 52rem;
+  }
+}
+
+/* Training now: nothing else to choose from */
+.container:has(.session.live) > .sub-tabs {
+  display: none;
+}

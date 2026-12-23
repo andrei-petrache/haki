@@ -1,5 +1,6 @@
 import { maxWeightIn, stepWeight, weightStep } from './units'
 import type { WeightUnit } from './units'
+import Icon from './Icon'
 import { useI18n } from './i18n/context'
 
 /**
@@ -64,7 +65,7 @@ export default function WeightInput({
         disabled={!(current > 0)}
         onClick={() => onChange(stepWeight(base, unit, -1))}
       >
-        −
+        <Icon name="minus" />
       </button>
       <button
         type="button"
@@ -73,7 +74,7 @@ export default function WeightInput({
         disabled={current >= max}
         onClick={() => onChange(stepWeight(base, unit, 1))}
       >
-        +
+        <Icon name="plus" />
       </button>
     </div>
   )
