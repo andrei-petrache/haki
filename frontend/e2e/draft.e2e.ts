@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, chooseExercise, openTraining, signUp } from './helpers'
+import { api, chooseExercise, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -17,8 +17,6 @@ function tab(name: string): Locator {
 function firstRow(): Locator {
   return page.locator('fieldset.exercise-block').first().locator('.set-row').first()
 }
-
-const kept = 'Not saved yet: kept on this device until you save or discard it'
 
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({ viewport: { width: 390, height: 844 } })
@@ -37,40 +35,38 @@ test('a set typed, then another tab and a reload: the workout is still there', a
   await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Squat')
   await firstRow().getByLabel('Weight (kg)', { exact: true }).fill('100')
   await firstRow().getByLabel('Reps', { exact: true }).fill('5')
-  await page.getByRole('button', { name: 'Set 1 of exercise 1 done' }).click()
+  await page.getByRole('button', { name: 'Set 1 done' }).click()
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
 
   await tab('Today').click()
-  await openTraining(page, 'Workouts')
+  // Straight back to the workout under way
+  await tab('Training').click()
 
-  await expect(page.getByText(kept)).toBeVisible()
   await expect(firstRow().getByLabel('Weight (kg)', { exact: true })).toHaveValue('100')
   await expect(page.getByRole('button', { name: 'Set 1 of exercise 1 done' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.reload()
-  await openTraining(page, 'Workouts')
+  await tab('Training').click()
   await expect(firstRow().getByLabel('Reps', { exact: true })).toHaveValue('5')
   await expect(page.locator('.exercise-chosen')).toContainText('E2E Squat')
-  await page.screenshot({ path: `${SHOTS}/41-draft-kept-phone.png` })
 })
 
 test('pounds chosen meanwhile: the weight is converted, not misread', async () => {
   await tab('Profile').click()
   await page.getByLabel('Weights in').selectOption('lb')
-  await openTraining(page, 'Workouts')
+  await tab('Training').click()
 
   await expect(firstRow().getByLabel('Weight (lb)', { exact: true })).toHaveValue('220.46')
 
   await tab('Profile').click()
   await page.getByLabel('Weights in').selectOption('kg')
-  await openTraining(page, 'Workouts')
+  await tab('Training').click()
   await expect(firstRow().getByLabel('Weight (kg)', { exact: true })).toHaveValue('100')
 })
 
 test('Discard drops it: a new workout starts blank', async () => {
   await page.getByRole('button', { name: 'Discard' }).click()
   await page.getByRole('button', { name: 'New workout' }).click()
-  await expect(page.getByText(kept)).toHaveCount(0)
   await expect(firstRow().getByLabel('Weight (kg)', { exact: true })).toHaveValue('')
 
   // Opened and left untouched: nothing kept

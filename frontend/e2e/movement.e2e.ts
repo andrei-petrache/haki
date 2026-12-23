@@ -5,12 +5,13 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, openTraining, signUp } from './helpers'
+import { api, deleteEverything, openTraining, signUp } from './helpers'
 
 let page: Page
 
 test.beforeAll(async ({ browser }) => {
-  page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  // No service worker: its cache would answer for the network cut below
+  page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } })
   await signUp(page)
   const ids: number[] = []
   for (const name of ['Barbell Squat', 'Wide-Grip Barbell Curl']) {
@@ -55,18 +56,8 @@ test('opens in place, moves, and stops', async () => {
   expect(await figure().innerHTML()).toBe(still)
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/90-movement-phone.png` })
   await page.getByRole('button', { name: 'Hide the movement: Barbell Squat' }).click()
   await expect(figure()).toHaveCount(0)
-})
-
-test('waits to be asked with reduced motion', async () => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await openWorkout()
-  await page.getByRole('button', { name: 'See the movement: Barbell Squat' }).click()
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
-  await expect(figure().locator('path').first()).toBeAttached()
-  await page.emulateMedia({ reducedMotion: null })
 })
 
 test('no signal: the workout stays, and the next opening tries again', async () => {

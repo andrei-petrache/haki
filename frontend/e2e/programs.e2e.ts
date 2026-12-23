@@ -7,7 +7,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import * as session from './helpers'
-import { SHOTS, openTraining } from './helpers'
+import { openTraining } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -109,7 +109,6 @@ test('creates a two-day program with new exercises', async () => {
   await expect(daySelect(pull)).toHaveValue('2')
   await pull.getByLabel('Name', { exact: true }).fill('Pull')
   await plan(pull, 0, { create: 'E2E Row' }, '4', '10', '52.5')
-  await page.screenshot({ path: `${SHOTS}/3-editor.png`, fullPage: true })
 
   await page.getByRole('button', { name: 'Save' }).click()
 
@@ -119,7 +118,6 @@ test('creates a two-day program with new exercises', async () => {
   await expect(page.locator('.plan-list li', { hasText: 'E2E Dips' })).toHaveText('E2E Dips3 × 10 × bodyweight')
   await expect(page.getByRole('heading', { name: 'Day 2 Pull' })).toBeVisible()
   await expect(page.locator('.plan-list li', { hasText: 'E2E Row' })).toHaveText(/^E2E Row4 × 10 × 52[.,]5 kg$/)
-  await page.screenshot({ path: `${SHOTS}/2-detail.png`, fullPage: true })
 })
 
 test('reuses a catalog exercise in a second program', async () => {
@@ -151,7 +149,6 @@ test('lists the programs by name with their day counts', async () => {
   await expect(cards.nth(0)).toContainText('1 day')
   await expect(cards.nth(1)).toContainText('E2E Push/Pull')
   await expect(cards.nth(1)).toContainText('2 days')
-  await page.screenshot({ path: `${SHOTS}/1-list.png`, fullPage: true })
 })
 
 test('refuses a duplicate name, ignoring case, next to the name', async () => {
@@ -174,15 +171,16 @@ test('starts a workout from a day, with the planned sets copied', async () => {
 
   await page.getByRole('button', { name: 'Start a workout from day 1, Push' }).click()
 
-  // Straight to the new workout, in the Workouts tab
+  // Straight to training it; Discard leaves the workout as planned
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('button', { name: 'Set 1 done' })).toBeVisible()
+  await page.getByRole('button', { name: 'Discard' }).click()
   await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
   const bench = page.locator('.workout-exercise', { hasText: 'E2E Bench' })
   await expect(bench.locator('.sets li')).toHaveText(Array(3).fill('8 × 60 kg'))
   const dips = page.locator('.workout-exercise', { hasText: 'E2E Dips' })
   await expect(dips.locator('.sets li')).toHaveText(Array(3).fill('10 × bodyweight'))
   await expect(page.locator('.workout-exercise')).toHaveCount(2)
-  await page.screenshot({ path: `${SHOTS}/4-started-workout.png`, fullPage: true })
   expect(await ids('/workouts')).toHaveLength(1)
 })
 
@@ -227,7 +225,6 @@ test('edits a program in place: renamed, the rest kept exactly', async () => {
   // The planned exercises, weights included, come back unchanged
   expect(after.days.map((day) => day.exercises)).toEqual(before.days.map((day) => day.exercises))
   expect(await ids('/programs')).toHaveLength(2)
-  await page.screenshot({ path: `${SHOTS}/5-edited-program.png`, fullPage: true })
   // The next test opens the list from the tab, which keeps the current view
   await page.getByRole('button', { name: 'Back to programs' }).click()
 })

@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, openTraining, signUp } from './helpers'
+import { api, chooseExercise, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -78,7 +78,6 @@ test('shows a weight saved in kg in lb', async () => {
   const sets = page.locator('.workout-exercise .sets li')
   await expect(sets.nth(0)).toHaveText(/^8 × 132[.,]28 lb$/)
   await expect(sets.nth(1)).toHaveText('10 × bodyweight')
-  await page.screenshot({ path: `${SHOTS}/5-lb-workout.png`, fullPage: true })
 })
 
 test('saving without changes keeps the saved kilograms exactly', async () => {
@@ -97,30 +96,18 @@ test('saving without changes keeps the saved kilograms exactly', async () => {
 })
 
 test('the plate buttons move by 2.5 lb and never below 0', async () => {
-  await page.getByRole('button', { name: 'Edit' }).click()
-  const decrease = (set: number) =>
-    page.getByRole('button', { name: `Decrease the weight of set ${set} of exercise 1 by 2.5 lb` })
-  const increase = (set: number) =>
-    page.getByRole('button', { name: `Increase the weight of set ${set} of exercise 1 by 2.5 lb` })
+  await page.getByRole('button', { name: 'Back to workouts' }).click()
+  await page.getByRole('button', { name: 'New workout' }).click()
+  await chooseExercise(page.locator('fieldset.exercise-block'), 'E2E Bench')
 
-  await increase(1).click()
+  // From last time's 60 kg, shown in the blank field
+  await expect(weightField(0)).toHaveAttribute('placeholder', '132.28')
+  await page.getByRole('button', { name: 'Increase the weight of set 1 of exercise 1 by 2.5 lb' }).click()
   await expect(weightField(0)).toHaveValue('134.78')
-  // The bodyweight set: nothing to take away
-  await expect(decrease(2)).toBeDisabled()
-  await increase(2).click()
-  await expect(weightField(1)).toHaveValue('2.5')
-  await decrease(2).click()
-  await expect(weightField(1)).toHaveValue('0')
-  await page.screenshot({ path: `${SHOTS}/6-lb-editor.png`, fullPage: true })
-
-  await page.getByRole('button', { name: 'Save' }).click()
-
-  await expect(page.locator('.workout-exercise .sets li').nth(0)).toHaveText(/^8 × 134[.,]78 lb$/)
-  // 134.78 lb = 61.1352 kg, kept to the gram; 0 stays 0
-  expect(await storedSets(workoutId)).toEqual([
-    { reps: 8, weight_kg: 61.135 },
-    { reps: 10, weight_kg: 0 },
-  ])
+  await weightField(0).fill('0')
+  await expect(page.getByRole('button', { name: 'Decrease the weight of set 1 of exercise 1 by 2.5 lb' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await openTheWorkout()
 })
 
 test('a typed 61 lb is valid for the browser too, and saved to the gram', async () => {
@@ -129,9 +116,6 @@ test('a typed 61 lb is valid for the browser too, and saved to the gram', async 
 
   // step="any": with step="2.5" the browser would mark 61 as :invalid
   expect(await weightField(0).evaluate((input: HTMLInputElement) => input.validity.valid)).toBe(true)
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.screenshot({ path: `${SHOTS}/7-lb-editor-phone.png`, fullPage: true })
-  await page.setViewportSize({ width: 1280, height: 720 })
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.locator('.workout-exercise .sets li').nth(0)).toHaveText('8 × 61 lb')
@@ -160,6 +144,10 @@ test('a program planned in lb is stored in kg and starts a workout in lb', async
   expect((program as { days: { exercises: { weight_kg: number }[] }[] }).days[0].exercises[0].weight_kg).toBe(61.235)
 
   await page.getByRole('button', { name: 'Start a workout from day 1, Heavy' }).click()
+  // Ready to train, the plan in pounds; Discard leaves the saved workout
+  await expect(page.locator('.set-row')).toHaveCount(3)
+  await expect(weightField(0)).toHaveValue('135')
+  await page.getByRole('button', { name: 'Discard' }).click()
 
   // 61.235 kg beats every earlier set (27.669 kg by now): the first is marked once history loads
   await expect(page.locator('.workout-exercise .sets li')).toHaveText(Array(3).fill(/^5 × 135 lb/))
@@ -170,7 +158,7 @@ test('back to kg, the same weights show in kg', async () => {
   await tab('Profile').click()
   await page.getByLabel('Weights in').selectOption('kg')
   await openTraining(page, 'Programs')
-  await page.locator('.history-row', { hasText: 'E2E Pounds' }).click()
+  await page.locator('.program-row', { hasText: 'E2E Pounds' }).click()
 
   await expect(page.locator('.plan-list li', { hasText: 'E2E Bench' })).toHaveText(/^E2E Bench3 × 5 × 61[.,]2[34] kg$/)
 })

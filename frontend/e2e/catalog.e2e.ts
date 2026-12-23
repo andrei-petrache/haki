@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, openTraining, signUp } from './helpers'
+import { api, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -41,7 +41,6 @@ test('Credits lists the catalog sources with licence and version', async () => {
   // Neither licence requires an on-screen attribution today
   await expect(page.locator('.attribution')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/16-credits-phone.png`, fullPage: true })
 
   await page.getByRole('button', { name: 'Back to profile' }).click()
   await expect(page.getByLabel('Weights in')).toBeVisible()
@@ -59,11 +58,10 @@ test('a food from the catalog: search, add, add again, and a name taken by hand'
     'USDA FoodData Central',
   )
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/17-catalog-foods-phone.png`, fullPage: true })
 
   await page.getByRole('button', { name: 'Add Feta cheese', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Added "Feta cheese" to your foods.')
-  const yours = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your foods' }) })
+  const yours = page.locator('section.foods-card')
   await expect(yours.locator('.food-list').getByText('Feta cheese', { exact: true })).toBeVisible()
 
   // Asking twice is harmless: the same copy, nothing duplicated
@@ -106,8 +104,8 @@ test('a catalog food over 900 kcal (lard, 902) can be edited and saved', async (
   await expect(page.getByRole('status')).toHaveText('Added "Lard" to your foods.')
 
   // Saving the copy unchanged: with the old 900 the browser refused the form
-  const yours = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your foods' }) })
-  await yours.locator('.food-list li', { hasText: 'Lard' }).getByRole('button', { name: 'Edit' }).click()
+  const yours = page.locator('section.foods-card')
+  await yours.locator('.food-list li', { hasText: 'Lard' }).locator('button.food-open').click()
   const calories = yours.getByLabel('Calories')
   await expect(calories).toHaveValue('902')
   expect(await calories.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(true)
@@ -116,7 +114,7 @@ test('a catalog food over 900 kcal (lard, 902) can be edited and saved', async (
   await expect(yours.locator('.food-list li', { hasText: 'Lard' })).toContainText('902 kcal')
 
   // Over the backend's 950 the browser still says no, before any request
-  await yours.locator('.food-list li', { hasText: 'Lard' }).getByRole('button', { name: 'Edit' }).click()
+  await yours.locator('.food-list li', { hasText: 'Lard' }).locator('button.food-open').click()
   await yours.getByLabel('Calories').fill('951')
   expect(
     await yours.getByLabel('Calories').evaluate((input: HTMLInputElement) => input.validity.rangeOverflow),
@@ -127,77 +125,53 @@ test('a catalog food over 900 kcal (lard, 902) can be edited and saved', async (
 test('an exercise from the catalog in the workout editor: new, again, and a name taken', async () => {
   await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
-  const blocks = page.locator('fieldset.exercise-block')
+  // One exercise on screen at a time while training
+  const block = page.locator('fieldset.exercise-block')
+  const search = block.getByRole('searchbox', { name: 'Exercise' })
+  const catalog = block.getByRole('list', { name: 'Catalog' })
 
   // One search box: nothing of theirs yet, so the catalog, then "new"
-  await blocks.nth(0).getByRole('searchbox', { name: 'Exercise' }).fill('bench press barbell medium')
-  const catalog = (n: number) => blocks.nth(n).getByRole('list', { name: 'Catalog' })
-  await expect(blocks.nth(0).getByRole('button', { name: '+ New exercise "bench press barbell medium"' })).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/17-exercise-search-phone.png`, fullPage: true })
-  await catalog(0).getByRole('button', { name: /^Barbell Bench Press - Medium Grip/ }).click()
+  await search.fill('bench press barbell medium')
+  await expect(block.getByRole('button', { name: '+ New exercise "bench press barbell medium"' })).toBeVisible()
+  await catalog.getByRole('button', { name: /^Barbell Bench Press - Medium Grip/ }).click()
+  await expect(block.getByRole('status')).toHaveText('Added "Barbell Bench Press - Medium Grip" to your exercises.')
+  await expect(block.locator('.exercise-chosen')).toContainText('Barbell Bench Press - Medium Grip')
 
-  await expect(blocks.nth(0).getByRole('status')).toHaveText(
-    'Added "Barbell Bench Press - Medium Grip" to your exercises.',
-  )
-  await expect(blocks.nth(0).locator('.exercise-chosen')).toContainText('Barbell Bench Press - Medium Grip')
-
-  // The same search on a second row: now theirs, listed once, first
+  // The same search for a second exercise: now theirs, listed once
   await page.getByRole('button', { name: 'Add exercise' }).click()
-  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).fill('bench press barbell medium')
-  await expect(blocks.nth(1).getByRole('list', { name: 'Yours' }).getByRole('button')).toHaveText([
+  await search.fill('bench press barbell medium')
+  await expect(block.getByRole('list', { name: 'Yours' }).getByRole('button')).toHaveText([
     'Barbell Bench Press - Medium Grip',
   ])
-  await expect(catalog(1).getByRole('button', { name: /^Barbell Bench Press - Medium Grip/ })).toHaveCount(0)
+  await expect(catalog.getByRole('button', { name: /^Barbell Bench Press - Medium Grip/ })).toHaveCount(0)
 
   // One of the user's own, typed by hand after the editor opened: 409, and theirs is used
   const { status } = await api(page, 'POST', '/exercises', { name: 'Dumbbell Bench Press' })
   expect(status).toBe(201)
-  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).fill('dumbbell bench')
-  await catalog(1).getByRole('button', { name: /^Dumbbell Bench Press/ }).click()
-  await expect(blocks.nth(1).getByRole('status')).toHaveText(
+  await search.fill('dumbbell bench')
+  await catalog.getByRole('button', { name: /^Dumbbell Bench Press/ }).click()
+  await expect(block.getByRole('status')).toHaveText(
     'You already have an exercise called "Dumbbell Bench Press": using yours.',
   )
-  await expect(blocks.nth(1).locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
+  await expect(block.locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
 
-  // Change, then keep: the choice stays, and focus follows each step
-  const change = blocks.nth(1).getByRole('button', { name: 'Change the exercise Dumbbell Bench Press' })
-  await change.click()
-  await expect(blocks.nth(1).getByRole('searchbox', { name: 'Exercise' })).toBeFocused()
-  await blocks.nth(1).getByRole('button', { name: 'Keep Dumbbell Bench Press' }).click()
-  await expect(blocks.nth(1).locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
-  await expect(change).toBeFocused()
-
-  // Enter takes the only one of theirs that matches, without saving
-  await change.click()
-  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).fill('dumbbell bench')
-  await blocks.nth(1).getByRole('searchbox', { name: 'Exercise' }).press('Enter')
-  await expect(blocks.nth(1).locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
-  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible()
+  // Change, then keep: the choice stays
+  await block.getByRole('button', { name: 'Change the exercise Dumbbell Bench Press' }).click()
+  await block.getByRole('button', { name: 'Keep Dumbbell Bench Press' }).click()
+  await expect(block.locator('.exercise-chosen')).toContainText('Dumbbell Bench Press')
 
   // Saved with nothing chosen: the block says so, next to its search
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
-  const empty = blocks.nth(2).getByRole('searchbox', { name: 'Exercise' })
-  await expect(empty).toHaveAccessibleDescription('Choose an exercise')
-  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
-
-  // A block removed: the one taking its place keeps its own (empty) search
-  await page.getByRole('button', { name: 'Add exercise' }).click()
-  await page.getByRole('button', { name: 'Add exercise' }).click()
-  await blocks.nth(2).getByRole('searchbox', { name: 'Exercise' }).fill('E2E only in this block')
-  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
-  await expect(blocks).toHaveCount(3)
-  await expect(blocks.nth(2).getByRole('searchbox', { name: 'Exercise' })).toHaveValue('')
-  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
+  // Save opened the first exercise with something missing: back to this one
+  await page.locator('.session-steps button').last().click()
+  await expect(search).toHaveAccessibleDescription('Choose an exercise')
 
   // Neither theirs nor in the catalog: a new one, only when picked
-  await page.getByRole('button', { name: 'Add exercise' }).click()
-  await blocks.nth(2).getByRole('searchbox', { name: 'Exercise' }).fill('E2E Zercher hold')
-  await blocks.nth(2).getByRole('button', { name: '+ New exercise "E2E Zercher hold"' }).click()
-  await expect(blocks.nth(2).locator('.exercise-chosen')).toContainText('E2E Zercher hold (new: added when you save)')
-  await blocks.nth(2).getByRole('button', { name: 'Remove exercise' }).click()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/18-catalog-exercises-phone.png`, fullPage: true })
+  await search.fill('E2E Zercher hold')
+  await block.getByRole('button', { name: '+ New exercise "E2E Zercher hold"' }).click()
+  await expect(block.locator('.exercise-chosen')).toContainText('E2E Zercher hold (new: added when you save)')
+  await block.getByRole('button', { name: 'Remove exercise' }).click()
 
   const { body: exercises } = await api(page, 'GET', '/exercises')
   const names = (exercises as { name: string }[]).map((exercise) => exercise.name).sort()

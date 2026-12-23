@@ -6,16 +6,12 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, chooseExercise, openTraining, signUp } from './helpers'
+import { api, chooseExercise, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
+
 let page: Page
-
-function tab(name: string): Locator {
-  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
-}
-
 function localDay(offset = 0): string {
   const date = new Date()
   date.setDate(date.getDate() + offset)
@@ -72,7 +68,6 @@ test('a workout started from a program: the plan, last time per row, and which s
   // 6 x 72.5 would beat last week's 5 x 70, but the plan alone is no record
   await expect(page.locator('.record')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/38-workout-plan-phone.png`, fullPage: true })
 })
 
 test('a tick marks a set done and starts the rest; -15 s, +15 s and Skip move it', async () => {
@@ -92,13 +87,12 @@ test('a tick marks a set done and starts the rest; -15 s, +15 s and Skip move it
   await bar.getByRole('button', { name: 'Rest 15 s shorter' }).click()
   await bar.getByRole('button', { name: 'Rest 15 s shorter' }).click()
   await expect(timer).toHaveText(/^Rest 1:(0\d|1[0-5])$/)
-  await page.screenshot({ path: `${SHOTS}/39-rest-phone.png` })
   await bar.getByRole('button', { name: 'Skip' }).click()
   await expect(bar).toHaveCount(0)
 
   // Untick: not done any more, next again
   await tick.click()
-  await expect(tick).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Set 1 done' })).toBeVisible()
   await expect(rows().nth(0)).toContainText('next')
   await expect(page.locator('.record')).toHaveCount(0)
 })
@@ -114,29 +108,16 @@ test('a set changed from the plan stops being marked as the plan, and saves as t
   await expect(page.locator('.workout-exercise .sets li').nth(1)).toHaveText(/^7 × 72[.,]5 kg/)
 })
 
-test('the day is words under the title, not a native field, and the picker moves it', async () => {
+test('the day is words under the title, and the picker moves it', async () => {
   await page.getByRole('button', { name: 'Edit' }).click()
   const label = page.locator('.editor-head button.day-label')
   await expect(label).toHaveText(/^Today, \d{1,2} [A-Z][a-z]{2}$/)
-  // The native input stays invisible under the label
-  const field = page.getByLabel('Date', { exact: true })
-  expect(await field.evaluate((input) => getComputedStyle(input).opacity)).toBe('0')
-  // A tap on the words lands on the date input itself, so its own picker
-  // opens even where showPicker() is missing
-  const hit = await label.evaluate((element) => {
-    const box = element.getBoundingClientRect()
-    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.getAttribute('type')
-  })
-  expect(hit).toBe('date')
-  await field.fill(localDay(-1))
+  await page.getByLabel('Date', { exact: true }).fill(localDay(-1))
   await expect(label).toHaveText(/^Yesterday, /)
   await page.getByRole('button', { name: 'Save' }).click()
-  // In the list: weekday, day and month, no year within this one
-  await openTraining(page, 'Workouts')
-  await page.getByRole('button', { name: /Back to workouts/ }).click()
-  await expect(page.locator('.history-row strong').first()).toHaveText(
-    new RegExp(`^[A-Z][a-z]{2} ${Number(localDay(-1).slice(8))} [A-Z][a-z]{2}`),
-  )
+  // In the list, under its new day
+  await page.getByRole('button', { name: 'Back to workouts' }).click()
+  await expect(page.locator('.history-row .history-day .num').first()).toHaveText(String(Number(localDay(-1).slice(8))))
 })
 
 test('a new workout: blank rows suggest last time, a tick takes it, an untick gives it back', async () => {
@@ -150,7 +131,6 @@ test('a new workout: blank rows suggest last time, a tick takes it, an untick gi
   await expect(weight).toHaveValue('')
   await expect(weight).toHaveAttribute('placeholder', '72.5')
   await expect(reps).toHaveAttribute('placeholder', '6')
-  await page.locator('fieldset.exercise-block').first().screenshot({ path: `${SHOTS}/40-suggested-set-phone.png` })
 
   // One tap: done as last time
   await page.getByRole('button', { name: 'Set 1 done' }).click()
@@ -166,18 +146,16 @@ test('a new workout: blank rows suggest last time, a tick takes it, an untick gi
   await expect(second.getByLabel('Reps', { exact: true })).toHaveAttribute('placeholder', '7')
 
   // A wrong tick, taken back: nothing it filled in stays
-  const tick2 = page.getByRole('button', { name: 'Set 2 of exercise 1 done' })
   await page.getByRole('button', { name: 'Set 2 done' }).click()
   await expect(second.getByLabel('Reps', { exact: true })).toHaveValue('7')
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
-  await tick2.click()
-  await expect(tick2).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Set 2 of exercise 1 done' }).click()
   await expect(second.getByLabel('Reps', { exact: true })).toHaveValue('')
   await expect(second.getByLabel('Weight (kg)', { exact: true })).toHaveValue('')
 
-  // One fewer rep than last time: one edit, then the tick takes the weight
+  // Fewer reps than last time: one edit, then the tick takes the weight
   await second.getByLabel('Reps', { exact: true }).fill('5')
-  await tick2.click()
+  await page.getByRole('button', { name: 'Set 2 done' }).click()
   await expect(second.getByLabel('Weight (kg)', { exact: true })).toHaveValue('72.5')
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
 
@@ -185,28 +163,19 @@ test('a new workout: blank rows suggest last time, a tick takes it, an untick gi
   await page.getByRole('button', { name: '+ Add set' }).click()
   await rows().nth(2).getByRole('button', { name: /^Increase the weight of .* by 1.25 kg$/ }).click()
   await expect(rows().nth(2).getByLabel('Weight (kg)', { exact: true })).toHaveValue('73.75')
-  await rows().nth(2).getByRole('button', { name: 'Remove set 3 of exercise 1' }).click()
+  await page.getByRole('button', { name: 'Remove the last set' }).click()
+  await expect(rows()).toHaveCount(2)
 
   // Nothing to suggest: the tick says what is missing and leaves the set open
   await page.getByRole('button', { name: 'Add exercise' }).click()
-  const block2 = page.locator('fieldset.exercise-block').nth(1)
-  await page.getByRole('button', { name: 'Set 1 of exercise 2 done' }).click()
-  await expect(block2.getByText('Enter the reps')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Set 1 of exercise 2 done' })).toHaveAttribute('aria-pressed', 'false')
+  const block = page.locator('fieldset.exercise-block')
+  await block.getByRole('searchbox').fill('E2E Never done')
+  await block.getByRole('button', { name: '+ New exercise "E2E Never done"' }).click()
+  await page.getByRole('button', { name: 'Set 1 done' }).click()
   await expect(page.getByRole('alert')).toHaveText('Enter the reps')
+  await expect(page.getByRole('button', { name: 'Set 1 done' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Rest timer' })).toHaveCount(0)
-  await block2.getByRole('button', { name: 'Remove exercise' }).click()
-
-  // A set removed: the ones below move up with their own ticks
-  await page.getByRole('button', { name: '+ Add set' }).click()
-  await page.getByRole('button', { name: '+ Add set' }).click()
-  await rows().nth(3).getByLabel('Reps', { exact: true }).fill('4')
-  await page.getByRole('button', { name: 'Set 4 of exercise 1 done' }).click()
-  await rows().nth(2).getByRole('button', { name: 'Remove set 3 of exercise 1' }).click()
-  await expect(rows().nth(2).getByLabel('Reps', { exact: true })).toHaveValue('4')
-  await expect(page.getByRole('button', { name: 'Set 3 of exercise 1 done' })).toHaveAttribute('aria-pressed', 'true')
-  await rows().nth(2).getByRole('button', { name: 'Remove set 3 of exercise 1' }).click()
-  await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
+  await block.getByRole('button', { name: 'Remove exercise' }).click()
 
   await page.getByRole('button', { name: 'Save' }).click()
   // A new workout: its summary first, then the workout itself

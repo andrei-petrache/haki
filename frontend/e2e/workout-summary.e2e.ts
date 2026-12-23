@@ -8,7 +8,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, chooseExercise, deleteEverything, openTraining, signUp } from './helpers'
+import { api, chooseExercise, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -39,9 +39,8 @@ async function doSet(exercise: number, set: number, weight: string, reps: string
   const row = block(exercise).locator('.set-row').nth(set)
   await row.getByLabel('Weight (kg)', { exact: true }).fill(weight)
   await row.getByLabel('Reps', { exact: true }).fill(reps)
-  const tick = page.getByRole('button', { name: `Set ${set + 1} of exercise ${exercise + 1} done` })
-  await tick.click()
-  await expect(tick).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: `Set ${set + 1} done` }).click()
+  await expect(page.getByRole('button', { name: `Set ${set + 1} of exercise ${exercise + 1} done` })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
 }
 
@@ -83,10 +82,11 @@ test('a new workout saved: a summary against last time, then Done to the workout
     await doSet(0, set, '60', '8')
   }
   await page.getByRole('button', { name: 'Add exercise' }).click()
-  await chooseExercise(block(1), 'E2E Pull-up')
+  // One exercise on screen at a time while training
+  await chooseExercise(block(0), 'E2E Pull-up')
   // Typed in, not ticked: it does not move the time
-  await block(1).locator('.set-row').first().getByLabel('Weight (kg)', { exact: true }).fill('0')
-  await block(1).locator('.set-row').first().getByLabel('Reps', { exact: true }).fill('6')
+  await block(0).locator('.set-row').first().getByLabel('Weight (kg)', { exact: true }).fill('0')
+  await block(0).locator('.set-row').first().getByLabel('Reps', { exact: true }).fill('6')
 
   await page.getByRole('button', { name: 'Save' }).click()
 
@@ -109,7 +109,6 @@ test('a new workout saved: a summary against last time, then Done to the workout
   )
   await expect(line('E2E Pull-up').locator('.record')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/86-workout-summary-phone.png`, fullPage: true })
 
   // By keyboard: Done goes on to the workout itself
   await page.getByRole('button', { name: 'Done', exact: true }).focus()
@@ -139,13 +138,12 @@ test('a workout started from a program: the summary on its first save, not on la
   expect(status).toBe(201)
   await page.reload()
   await tab('Today').click()
-  await page.locator('section.next-day').getByRole('button', { name: 'Start workout' }).click()
+  await page.locator('.session-panel').getByRole('button', { name: 'Start' }).click()
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
-  await page.getByRole('button', { name: 'Edit' }).click()
   // The plan is in: the editor can tell the workout still holds only it
   await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
   // One set ticked: no time to show
-  await page.getByRole('button', { name: 'Set 1 of exercise 1 done' }).click()
+  await page.getByRole('button', { name: 'Set 1 done' }).click()
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
 
   await page.getByRole('button', { name: 'Save' }).click()

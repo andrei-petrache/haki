@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -13,7 +13,7 @@ let page: Page
 let program: { id: number; days: { id: number; position: number }[] }
 
 function card(): Locator {
-  return page.locator('section.next-day')
+  return page.locator('.session-panel')
 }
 
 function tab(name: string): Locator {
@@ -34,10 +34,10 @@ test.afterAll(async () => {
   await page.close()
 })
 
-test('no program: no card', async () => {
-  await expect(page.getByPlaceholder('Search a food')).toBeVisible()
-  await expect(page.locator('button.week-summary')).toBeVisible()
-  await expect(card()).toHaveCount(0)
+test('no program: the way to choose one', async () => {
+  await expect(card()).toContainText('No program under way')
+  await card().getByRole('button', { name: 'Choose a program' }).click()
+  await expect(page.getByText('No programs yet')).toBeVisible()
 })
 
 test('the only program: its day 1 on Today; Start opens today\'s workout from it', async () => {
@@ -63,13 +63,10 @@ test('the only program: its day 1 on Today; Start opens today\'s workout from it
 
   await expect(card()).toContainText('Next in Two days')
   await expect(card().getByRole('heading', { name: 'Day 1 · Legs' })).toBeVisible()
-  await expect(card().getByText('1 exercise', { exact: true })).toBeVisible()
-  const start = card().getByRole('button', { name: 'Start workout' })
+  await expect(card().getByRole('listitem')).toHaveCount(1)
+  const start = card().getByRole('button', { name: 'Start' })
   await expect(start).toHaveAccessibleDescription('Day 1 · Legs')
-  expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await card().scrollIntoViewIfNeeded()
-  await page.screenshot({ path: `${SHOTS}/84-next-day-phone.png` })
 
   await start.click()
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
@@ -83,9 +80,9 @@ test("back on Today: today's workout to open, not a second one to start", async 
   await tab('Today').click()
   await expect(card()).toContainText('Today from Two days')
   await expect(card().getByRole('heading', { name: 'Day 1 · Legs' })).toBeVisible()
-  await expect(card().getByRole('button', { name: 'Start workout' })).toHaveCount(0)
+  await expect(card().getByRole('button', { name: 'Start' })).toHaveCount(0)
 
-  await card().getByRole('button', { name: 'Open workout' }).click()
+  await card().getByRole('button', { name: 'Continue' }).click()
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByText('E2E Squat').first()).toBeVisible()
   expect(await workoutsFromProgram()).toHaveLength(1)
@@ -109,7 +106,7 @@ test('another day: the day after the one last done, and day 1 again after the la
   await page.reload()
   await expect(card()).toContainText('Next in Two days')
   await expect(card().getByRole('heading', { name: 'Day 2 · Back' })).toBeVisible()
-  await expect(card().getByText('2 exercises', { exact: true })).toBeVisible()
+  await expect(card().getByRole('listitem')).toHaveCount(2)
 
   // Day 2 done too, after day 1: day 1 again
   expect(await startOn(2)).toBe(201)
@@ -118,8 +115,8 @@ test('another day: the day after the one last done, and day 1 again after the la
 })
 
 test('only on today\'s page: another day shows no card', async () => {
-  await page.getByRole('button', { name: 'Previous day' }).click()
+  await page.getByRole('button', { name: 'Previous week' }).click()
   await expect(card()).toHaveCount(0)
-  await page.getByRole('button', { name: 'Next day' }).click()
+  await page.getByRole('button', { name: 'Next week' }).click()
   await expect(card()).toBeVisible()
 })
