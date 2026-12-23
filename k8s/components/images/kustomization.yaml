@@ -10,9 +10,9 @@ kind: Component
 
 images:
   - name: ghcr.io/andrei-petrache/haki-backend
-    newTag: "dfda26aa6b6c90862536e4a4000ca32b106f66a9"
+    newTag: "4877cf7632feab01623af809df9f3aa9ab8c1d10"
   - name: ghcr.io/andrei-petrache/haki-frontend
-    newTag: "dfda26aa6b6c90862536e4a4000ca32b106f66a9"
+    newTag: "4877cf7632feab01623af809df9f3aa9ab8c1d10"
   - name: haki-migrate
-    newTag: "dfda26aa6b6c90862536e4a4000ca32b106f66a9"
+    newTag: "4877cf7632feab01623af809df9f3aa9ab8c1d10"
     newName: ghcr.io/andrei-petrache/haki-backend
