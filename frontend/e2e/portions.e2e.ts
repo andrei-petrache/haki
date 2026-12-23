@@ -17,7 +17,7 @@ const EGG = 'Egg, whole, hard-boiled'
 type Entry = { food_name: string; grams: number; portion: { count: number; name: string } | null }
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 function today(): string {

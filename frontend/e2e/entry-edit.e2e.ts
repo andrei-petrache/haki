@@ -26,9 +26,8 @@ async function entriesToday(): Promise<Entry[]> {
 
 async function openMeal(name: string) {
   await page
-    .locator('section.logger')
-    .getByRole('group', { name: 'Add to' })
-    .getByRole('button', { name, exact: true })
+    .locator('.meal-tabs')
+    .getByRole('button', { name })
     .click()
 }
 
@@ -108,7 +107,7 @@ test('a tap on the name: grams and meal in place; Save says the kcal, Undo puts 
   await expect(toast()).toContainText('Changed Apple: 160 g, Dinner.')
   await expect(form).toHaveCount(0)
   // Focus goes to the meal it moved to, not the page's top
-  await expect(page.getByRole('button', { name: 'Open Dinner' })).toBeFocused()
+  await expect(page.locator('#meal-line-dinner')).toBeFocused()
   await expect
     .poll(async () => (await entriesToday()).find((e) => e.id === entryId))
     .toMatchObject({ grams: 160, meal_type: 'dinner' })

@@ -29,7 +29,7 @@ async function tokenFor(page: Page, email: string, password: string): Promise<st
   }
 }
 
-const loggedIn = (page: Page) => page.getByRole('navigation').getByRole('button').first()
+const loggedIn = (page: Page) => page.locator('nav.tabs').getByRole('button').first()
 const loginForm = (page: Page) => page.getByRole('button', { name: 'Log in', exact: true })
 const outbox = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('haki_outbox') ?? '[]') as unknown[])
@@ -58,7 +58,7 @@ test('a logout or another account in one tab logs the other out; a queued meal s
   await second.getByRole('button', { name: 'Log out', exact: true }).click()
   await expect(loginForm(second)).toBeVisible()
   await expect(loginForm(first)).toBeVisible()
-  await expect(first.getByRole('navigation')).toHaveCount(0)
+  await expect(first.locator('nav.tabs')).toHaveCount(0)
   expect(await outbox(first)).toHaveLength(1)
 
   // Back online, Bea signs up in the second tab: Ana's meal stays queued and

@@ -62,7 +62,7 @@ test('Today: a recent food with a long name is cut, its amount is not', async ()
 })
 
 test('the list and, beside it, the food that is open', async () => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await expect(detail()).toContainText('Choose a food in the list')
 
   const open = row('Rye bread').locator('button.food-open')
@@ -99,7 +99,7 @@ test('a change saved beside the list shows in it', async () => {
 test('New food and the catalog open in the same place, one at a time', async () => {
   const card = page.locator('.foods-card')
   await row('Rye bread').locator('button.food-open').click()
-  await card.getByRole('button', { name: '+ New food' }).click()
+  await card.getByRole('button', { name: 'New food' }).click()
   await expect(detail().getByRole('heading', { name: 'Add a food' })).toBeVisible()
   await expect(row('Rye bread').locator('button.food-open')).not.toHaveAttribute('aria-current', 'true')
 
@@ -139,7 +139,7 @@ test('what was typed stays: another food and back, and across the width', async 
 
 test('New food: focus on its name, typed text across the width, back on its button', async () => {
   const card = page.locator('.foods-card')
-  const button = card.getByRole('button', { name: '+ New food' })
+  const button = card.getByRole('button', { name: 'New food' })
   await button.click()
   const name = detail().getByLabel('Name', { exact: true })
   await expect(name).toBeFocused()
@@ -192,7 +192,7 @@ test('a 320 px phone in Romanian: one column, nothing sideways', async ({ browse
   await signUp(ro)
   await food(ro, LONG, 99)
   await ro.reload()
-  await ro.getByRole('navigation').getByRole('button', { name: 'Nutriție', exact: true }).click()
+  await ro.locator('nav.tabs').getByRole('button', { name: 'Nutriție', exact: true }).click()
   await expect(ro.locator('aside.foods-detail')).toHaveCount(0)
   await ro.locator('.food-list li', { hasText: LONG }).locator('button.food-open').click()
   await expect(ro.locator('.food-list li.food-editing')).toBeVisible()

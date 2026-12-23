@@ -13,7 +13,7 @@ let page: Page
 let account: { email: string; password: string }
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -53,7 +53,7 @@ test('change the password: checked here first, then by the server', async () => 
   const other = await page.context().newPage()
   await other.setViewportSize({ width: 390, height: 844 })
   await other.goto('/')
-  await expect(other.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(other.locator('nav.tabs').getByRole('button').first()).toBeVisible()
   await form.getByLabel('Current password').fill(account.password)
   await form.getByRole('button', { name: 'Change password' }).click()
   await expect(page.getByRole('status')).toContainText('Password changed.')
@@ -67,7 +67,7 @@ test('change the password: checked here first, then by the server', async () => 
   // The other tab's next call is refused (401): it takes up the new token
   // instead of logging out, and leaves it in storage for this tab
   const refused = other.waitForResponse((response) => response.status() === 401)
-  await other.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
+  await other.locator('nav.tabs').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await refused
   await expect(other.getByText('No foods yet. Take your first from the catalog, or add one of your own.')).toBeVisible()
   await expect(other.locator('.error')).toHaveCount(0)
@@ -77,7 +77,7 @@ test('change the password: checked here first, then by the server', async () => 
 
   await page.reload()
   // Still logged in: the tabs show (Log out sits in Profile on a phone)
-  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
   const me = (value: string | null) =>
     page.request.get('/api/auth/me', { headers: { Authorization: `Bearer ${value}` } })
   expect((await me(oldToken)).status()).toBe(401)
@@ -127,7 +127,7 @@ test('delete the account: a step that names it, the password, and nothing withou
   await step.getByRole('checkbox').check()
   await submitPatiently(confirm, step)
   await expect(step).toContainText('The password is wrong. Nothing was deleted.')
-  await expect(page.getByRole('navigation')).toBeVisible()
+  await expect(page.locator('nav.tabs')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: `${SHOTS}/40-delete-account-phone.png`, fullPage: true })
 

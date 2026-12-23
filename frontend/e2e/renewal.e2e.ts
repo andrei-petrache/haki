@@ -15,7 +15,7 @@ let context: BrowserContext
 let page: Page
 
 const stored = () => page.evaluate(() => localStorage.getItem('haki_token'))
-const loggedIn = () => page.getByRole('navigation').getByRole('button').first()
+const loggedIn = () => page.locator('nav.tabs').getByRole('button').first()
 
 function localDay(): string {
   const date = new Date()

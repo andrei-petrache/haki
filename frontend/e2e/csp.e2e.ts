@@ -44,7 +44,7 @@ test('every answer carries the strict policy', async () => {
 })
 
 test('no screen breaks it', async () => {
-  const nav = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true })
+  const nav = (name: string) => page.locator('nav.tabs').getByRole('button', { name, exact: true })
   await expect(nav('Today')).toBeVisible()
   // The bundled fonts are in use, so they were loaded under the policy
   await page.evaluate(() => document.fonts.ready)

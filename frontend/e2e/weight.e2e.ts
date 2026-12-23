@@ -106,14 +106,14 @@ test('a weigh-in is deleted at once, with Undo', async () => {
   await expect(page.locator('.weight-list li')).toHaveCount(10)
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('.weight-list li')).toHaveCount(11)
-  await page.getByRole('button', { name: '‹ Back to today' }).click()
+  await page.getByRole('button', { name: 'Back to today' }).click()
   await expect(card()).toBeVisible()
 })
 
 test('in pounds: typed and shown in lb, stored in kg', async () => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Profile', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByLabel('Weights in').selectOption('lb')
-  await page.getByRole('navigation').getByRole('button', { name: 'Today', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Today', exact: true }).click()
   // Today's 81.2 kg, shown in pounds
   await expect(card().getByLabel('Weight (lb)')).toHaveValue('179')
   await card().getByLabel('Weight (lb)').fill('180')
@@ -121,12 +121,12 @@ test('in pounds: typed and shown in lb, stored in kg', async () => {
   await expect(card().getByRole('status')).toHaveText(/^Saved 180 lb/)
   const today = (await api(page, 'GET', `/weights?from=${localDay()}&to=${localDay()}`)).body as { weight_kg: number }[]
   expect(today[0].weight_kg).toBeCloseTo(81.65, 2)
-  await page.getByRole('navigation').getByRole('button', { name: 'Profile', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByLabel('Weights in').selectOption('kg')
 })
 
 test('the goal: adaptive in Profile, and Today says what the target still waits for', async () => {
-  const nav = (name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true })
+  const nav = (name: string) => page.locator('nav.tabs').getByRole('button', { name, exact: true })
   await nav('Profile').click()
   const form = page.locator('form.goal-form')
   await expect(form.getByRole('heading', { name: 'Target from your weight' })).toBeVisible()
@@ -171,13 +171,13 @@ test('with the server switch off (404), Today shows no weight at all', async () 
     route.fulfill({ status: 404, contentType: 'application/json', body: '{"detail":"Not Found","code":"not_found"}' })
   await page.route('**/api/weights**', off)
   await page.route('**/api/targets/**', off)
-  await page.getByRole('navigation').getByRole('button', { name: 'Today', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Today', exact: true }).click()
   await page.reload()
   await expect(page.getByPlaceholder('Search a food')).toBeVisible()
   await expect(card()).toHaveCount(0)
   await expect(page.locator('.error')).toHaveCount(0)
   // Nor the goal in Profile
-  await page.getByRole('navigation').getByRole('button', { name: 'Profile', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profile', exact: true }).click()
   await expect(page.getByLabel('Weights in')).toBeVisible()
   await expect(page.locator('form.goal-form')).toHaveCount(0)
   await page.unroute('**/api/weights**')

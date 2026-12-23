@@ -20,7 +20,7 @@ const NOON = new Date()
 NOON.setHours(12, 0, 0, 0)
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 function localDay(offset: number): string {
@@ -115,7 +115,7 @@ test('a new workout saved: a summary against last time, then Done to the workout
   await page.getByRole('button', { name: 'Done', exact: true }).focus()
   await page.keyboard.press('Enter')
 
-  await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
   await expect(page.locator('.workout-exercise .sets li').first()).toHaveText(/^8 × 60 kg/)
   await expect(summary).toHaveCount(0)
 })
@@ -126,7 +126,7 @@ test('an edit saves straight to the workout, with no summary', async () => {
 
   await page.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
   await expect(page.locator('.workout-exercise .sets li').nth(2)).toHaveText(/^7 × 60 kg/)
   await expect(page.getByRole('heading', { name: 'Workout saved' })).toHaveCount(0)
 })
@@ -140,7 +140,7 @@ test('a workout started from a program: the summary on its first save, not on la
   await page.reload()
   await tab('Today').click()
   await page.locator('section.next-day').getByRole('button', { name: 'Start workout' }).click()
-  await expect(tab('Workouts')).toHaveAttribute('aria-current', 'page')
+  await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
   await page.getByRole('button', { name: 'Edit' }).click()
   // The plan is in: the editor can tell the workout still holds only it
   await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
@@ -159,7 +159,7 @@ test('a workout started from a program: the summary on its first save, not on la
     'E2E BenchNew record3 × 5 × 65 kglast time 2 × 8 × 60 kg, 7 × 60 kg ↑, above last time',
   )
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
 
   // Logged now, exactly as planned: a later edit still saves straight to
   // the workout
@@ -168,7 +168,7 @@ test('a workout started from a program: the summary on its first save, not on la
   await block(0).locator('.set-row').nth(2).getByLabel('Reps', { exact: true }).fill('4')
   await page.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
   await expect(page.locator('.workout-exercise .sets li').nth(2)).toHaveText(/^4 × 65 kg/)
   await expect(page.getByRole('heading', { name: 'Workout saved' })).toHaveCount(0)
 })

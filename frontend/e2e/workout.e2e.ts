@@ -13,7 +13,7 @@ test.describe.configure({ mode: 'serial' })
 let page: Page
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 function localDay(offset = 0): string {
@@ -57,7 +57,7 @@ test.afterAll(async () => {
 
 test('a workout started from a program: the plan, last time per row, and which set is next', async () => {
   await openTraining(page, 'Workouts')
-  await page.locator('.workout-card').first().click()
+  await page.locator('.history-row').first().click()
   await page.getByRole('button', { name: 'Edit' }).click()
 
   await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
@@ -133,7 +133,7 @@ test('the day is words under the title, not a native field, and the picker moves
   // In the list: weekday, day and month, no year within this one
   await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: /Back to workouts/ }).click()
-  await expect(page.locator('.workout-card strong').first()).toHaveText(
+  await expect(page.locator('.history-row strong').first()).toHaveText(
     new RegExp(`^[A-Z][a-z]{2} ${Number(localDay(-1).slice(8))} [A-Z][a-z]{2}`),
   )
 })

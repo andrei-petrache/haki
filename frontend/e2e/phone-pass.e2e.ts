@@ -22,7 +22,7 @@ const KEYBOARD = { width: 390, height: 480 }
 const TEXT = {
   en: {
     toSignUp: 'New here? Create an account',
-    newFood: '+ New food',
+    newFood: 'New food',
     fromCatalog: 'From the catalog',
     searchCatalog: 'Search the catalog',
     newWorkout: 'New workout',
@@ -46,7 +46,7 @@ const TEXT = {
 let page: Page
 
 function tab(index: number): Locator {
-  return page.getByRole('navigation').getByRole('button').nth(index)
+  return page.locator('nav.tabs').getByRole('button').nth(index)
 }
 
 async function switchLanguage(page: Page, lang: Lang) {
@@ -314,9 +314,9 @@ for (const lang of ['en', 'ro'] as const) {
 
     // Workouts: the list, one, its editor, and a draft kept
     await tab(2).click()
-    await expect(page.locator('.workout-card').first()).toBeVisible()
+    await expect(page.locator('.history-row').first()).toBeVisible()
     await check(page, '94-phone-workouts', lang)
-    await page.locator('.workout-card').first().click()
+    await page.locator('.history-row').first().click()
     await page.getByRole('button', { name: text.edit, exact: true }).waitFor()
     await check(page, '94-phone-workout-detail', lang)
     await page.getByRole('button', { name: text.edit, exact: true }).click()
@@ -338,9 +338,9 @@ for (const lang of ['en', 'ro'] as const) {
 
     // Programs: the list, one, its editor
     await tab(3).click()
-    await expect(page.locator('.workout-card').first()).toBeVisible()
+    await expect(page.locator('.history-row').first()).toBeVisible()
     await check(page, '95-phone-programs', lang)
-    await page.locator('.workout-card').first().click()
+    await page.locator('.history-row').first().click()
     await page.getByRole('button', { name: text.edit, exact: true }).waitFor()
     await check(page, '95-phone-program-detail', lang)
     await page.getByRole('button', { name: text.edit, exact: true }).click()

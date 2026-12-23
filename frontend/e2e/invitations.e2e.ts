@@ -87,7 +87,7 @@ test('Profile: make a link, copy it, take it back; the limit and a gone one', as
   await mayInvite(page)
   const fake = await fakeInvitations(page)
   await page.reload()
-  await page.getByRole('navigation').getByRole('button', { name: 'Profile' }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profile' }).click()
   const plate = page.getByRole('region', { name: 'Invite someone' })
   await expect(plate.getByText('No open invitations.', { exact: false })).toBeVisible()
 
@@ -138,7 +138,7 @@ test('Profile: make a link, copy it, take it back; the limit and a gone one', as
 test('Profile: no plate for an account that may not invite', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })
   await signUp(page)
-  await page.getByRole('navigation').getByRole('button', { name: 'Profile' }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profile' }).click()
   await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Invite someone' })).toHaveCount(0)
   await page.close()
@@ -150,7 +150,7 @@ test('Profile on a computer: the plate under the target (RO)', async ({ browser 
   await mayInvite(page)
   await fakeInvitations(page)
   await page.reload()
-  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profil' }).click()
   const plate = page.getByRole('region', { name: 'Invită pe cineva' })
   await plate.getByRole('button', { name: 'Fă un link de invitație' }).click()
   await expect(plate.getByLabel('Linkul tău nou')).toHaveValue(LINK)

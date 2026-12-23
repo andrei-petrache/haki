@@ -94,6 +94,6 @@ test('last week through the arrow; no week after this one', async () => {
   await expect(page.getByRole('heading', { name: /^\d{1,2}( \w{3})? – \d{1,2} \w{3}$/ })).toBeVisible()
   await expect(page.locator('.week-hero')).toContainText(/1[,.]?300/)
   await expect(page.getByRole('button', { name: 'Next week' })).toBeEnabled()
-  await page.getByRole('button', { name: '‹ Back to today' }).click()
+  await page.getByRole('button', { name: 'Back to today' }).click()
   await expect(page.locator('button.week-summary')).toBeVisible()
 })

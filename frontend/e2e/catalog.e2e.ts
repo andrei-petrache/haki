@@ -11,7 +11,7 @@ test.describe.configure({ mode: 'serial' })
 let page: Page
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -43,7 +43,7 @@ test('Credits lists the catalog sources with licence and version', async () => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.screenshot({ path: `${SHOTS}/16-credits-phone.png`, fullPage: true })
 
-  await page.getByRole('button', { name: '‹ Back to profile' }).click()
+  await page.getByRole('button', { name: 'Back to profile' }).click()
   await expect(page.getByLabel('Weights in')).toBeVisible()
 })
 

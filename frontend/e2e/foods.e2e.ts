@@ -51,7 +51,7 @@ test.beforeAll(async ({ browser }) => {
   const today = new Date().toISOString().slice(0, 10)
   const entry = await api(page, 'POST', '/entries', { food_id: oats, eaten_on: today, meal_type: 'breakfast', grams: 60 })
   expect(entry.status).toBe(201)
-  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await expect(row('Oats')).toBeVisible()
 })
 
@@ -78,8 +78,8 @@ test('the list comes first, filtered while typing, diacritics or not', async () 
 })
 
 test('New food opens a panel; adding closes it and says so', async () => {
-  await page.getByRole('button', { name: '+ New food' }).click()
-  await expect(page.getByRole('button', { name: '+ New food' })).toHaveAttribute('aria-expanded', 'true')
+  await page.getByRole('button', { name: 'New food' }).click()
+  await expect(page.getByRole('button', { name: 'New food' })).toHaveAttribute('aria-expanded', 'true')
   const form = page.locator('.panel form')
   await form.getByLabel('Name').fill('Zacuscă')
   await form.getByLabel('Calories (kcal)').fill('120')
@@ -120,7 +120,7 @@ test('a deletion still waiting goes even when the page reloads', async () => {
   await expect
     .poll(async () => ((await api(page, 'GET', '/foods')).body as { name: string }[]).map((f) => f.name))
     .not.toContain('Zacuscă')
-  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await expect(row('Oats')).toBeVisible()
   await expect(row('Zacuscă')).toHaveCount(0)
 })

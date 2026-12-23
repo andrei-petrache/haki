@@ -80,7 +80,7 @@ test('back online, both go by themselves, each once', async () => {
 
   // A reload sends nothing again
   await page.reload()
-  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
   await page.waitForTimeout(500)
   expect(await todayEntries()).toBe(2)
 })
@@ -165,7 +165,7 @@ test('a meal the server refuses stays on screen, across loads and a reload, unti
     await expect(refused.locator('li')).toHaveCount(0)
     await expect(refused).toBeFocused()
     await page.reload()
-    await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+    await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
     await expect(page.locator('.refused li')).toHaveCount(0)
   } finally {
     await page.unroute('**/api/entries/quick')
