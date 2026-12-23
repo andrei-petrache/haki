@@ -108,7 +108,7 @@ export function ConsentCard({
   }
 
   return (
-    <section className="card consent-card" aria-labelledby="consent-title">
+    <section className="consent-card" aria-labelledby="consent-title">
       <h2 id="consent-title">{t('weight.title')}</h2>
       {/* Given before, for an older text: the data waits, it is not gone */}
       {stillGiven(status) && !status.valid && <p className="notice">{t('consent.renew')}</p>}

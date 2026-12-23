@@ -1,3 +1,4 @@
+import BackButton from './BackButton'
 import { useEffect, useState } from 'react'
 import { describeError, fetchCatalogSources } from './api'
 import type { CatalogSource } from './api'
@@ -28,16 +29,14 @@ export default function Credits({ token, onBack }: { token: string; onBack: () =
   }, [token])
 
   return (
-    <section className="card">
-      <button type="button" className="link" onClick={onBack}>
-        {t('credits.back')}
-      </button>
+    <section className="page credits">
+      <BackButton label={t('credits.back')} onClick={onBack} />
       <h2>{t('credits.title')}</h2>
       <p className="muted">{t('credits.intro')}</p>
       {error && <p className="error">{error}</p>}
       {!sources && !error && <p className="muted">{t('app.loading')}</p>}
       {sources?.map((source) => (
-        <div key={source.key} className="workout-exercise credit">
+        <div key={source.key} className="credit">
           <h3>
             <a href={source.url} target="_blank" rel="noreferrer">
               {source.name}

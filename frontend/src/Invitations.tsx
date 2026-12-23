@@ -104,8 +104,8 @@ export default function Invitations({ token }: { token: string }) {
   const share = typeof navigator.share === 'function'
 
   return (
-    <section className="card invitations" aria-labelledby="profile-invitations">
-      <h3 className="overline" id="profile-invitations">
+    <section className="invitations" aria-labelledby="profile-invitations">
+      <h3 id="profile-invitations">
         {t('invite.title')}
       </h3>
       <p className="muted">{t('invite.intro')}</p>
