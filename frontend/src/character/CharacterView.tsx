@@ -4,9 +4,11 @@ import { formatDecimal } from '../format'
 import { useI18n } from '../i18n/context'
 import type { MessageKey } from '../i18n/i18n'
 import Body3D from './Body3D'
-import { GROUPS, NAMES, characterLevel, levelOf } from './muscles'
+import { GROUPS, NAMES, levelOf } from './muscles'
 import type { MuscleId } from './muscles'
 import { useMuscles } from './useMuscles'
+import { Badges, HunterRules, HunterStats, HunterStatus } from '../HunterPanel'
+import { useHunter } from '../useHunter'
 
 /** Days without a workout that cost nothing (REST_DAYS in app/muscles.py). */
 const REST_DAYS = 3
@@ -102,6 +104,7 @@ function Row({ muscle, chosen, onChoose }: { muscle: MusclePoints; chosen: boole
 export default function CharacterView({ token }: { token: string }) {
   const { t } = useI18n()
   const loaded = useMuscles(token)
+  const hunter = useHunter(token)
   const [chosen, setChosen] = useState<MuscleId | null>(null)
   const lit = useMemo(() => new Set(chosen ? [chosen] : []), [chosen])
   if (loaded.kind === 'loading') return <p className="muted">{t('app.loading')}</p>
@@ -112,6 +115,9 @@ export default function CharacterView({ token }: { token: string }) {
 
   return (
     <div className="character">
+      <HunterStatus hunter={hunter} />
+      {hunter && <HunterStats hunter={hunter} />}
+      {hunter && <Badges hunter={hunter} />}
       <section id="character-stage" className="character-stage" aria-labelledby="character-title">
         <Body3D character={character} lit={lit} focus={chosen} onPick={setChosen} />
         <div className="character-words">
@@ -120,7 +126,7 @@ export default function CharacterView({ token }: { token: string }) {
           ) : (
             <>
               <h2 id="character-title">
-                <span>{t('body.level')}</span> {characterLevel(character.muscles)}
+                {t('body.title')}
               </h2>
               <State character={character} />
             </>
@@ -157,6 +163,7 @@ export default function CharacterView({ token }: { token: string }) {
       {character.unknown.length > 0 && (
         <p className="muted small">{t('body.unknown', { names: character.unknown.join(', ') })}</p>
       )}
+      {hunter && <HunterRules />}
       <details className="character-rules">
         <summary>{t('body.rules')}</summary>
         <ul>

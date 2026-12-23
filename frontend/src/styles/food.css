@@ -220,7 +220,6 @@
   font-family: var(--font-display);
   font-size: 1.1875rem;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .food-portions > .small {
@@ -302,7 +301,6 @@
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .saved-list .food-open > .ico {

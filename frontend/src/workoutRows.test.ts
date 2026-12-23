@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  filledIn,
   filledSet,
   firstOpenRow,
   lastSetText,
@@ -93,4 +94,16 @@ describe('filling rows from last time', () => {
     expect(filledSet(blank, null)).toBe(blank)
   })
 
+})
+
+describe('filledIn', () => {
+  const sets = [
+    { reps: '8', weight: '40' },
+    { reps: '8', weight: '40' },
+    { reps: '8', weight: '45' },
+  ]
+
+  it('keeps what was typed and drops what went down from the first set', () => {
+    expect(sets.map((_, index) => filledIn(sets, index, { reps: '8', weight: '0' }))).toEqual([false, true, false])
+  })
 })

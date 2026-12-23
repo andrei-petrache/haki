@@ -89,16 +89,21 @@ export const NOTE_KEY = 'note'
 export const EXERCISES_KEY = 'exercises'
 
 /**
- * A session ended early: the sets neither ticked nor given a weight were not
- * done, so they are left out, and so is an exercise with none left. Nothing
- * ticked at all: as typed, to be checked.
+ * A session ended early: the sets not ticked that have no weight, or only what
+ * the program or the set above filled in (`filledIn`), were not done. They are
+ * left out, and so is an exercise with none left. What was typed by hand
+ * stays. Nothing ticked at all: as typed, to be checked.
  */
-export function withoutSkipped(fields: WorkoutFields, done: boolean[][]): WorkoutFields {
+export function withoutSkipped(
+  fields: WorkoutFields,
+  done: boolean[][],
+  filledIn: (index: number, setIndex: number) => boolean = () => false,
+): WorkoutFields {
   if (!done.some((row) => row.some(Boolean))) return fields
   const exercises = fields.exercises
     .map((item, index) => ({
       ...item,
-      sets: item.sets.filter((set, setIndex) => done[index]?.[setIndex] || set.weight.trim() !== ''),
+      sets: item.sets.filter((set, setIndex) => done[index]?.[setIndex] || (set.weight.trim() !== '' && !filledIn(index, setIndex))),
     }))
     .filter((item) => item.sets.length > 0)
   return exercises.length > 0 ? { ...fields, exercises } : fields

@@ -142,7 +142,7 @@ test('a workout started from a program: the summary on its first save, not on la
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
   // The plan is in: the editor can tell the workout still holds only it
   await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
-  // One set ticked: no time to show
+  // One set ticked: no time to show, and the two not done are not saved
   await page.getByRole('button', { name: 'Set 1 done' }).click()
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
 
@@ -150,23 +150,23 @@ test('a workout started from a program: the summary on its first save, not on la
 
   const summary = page.getByRole('region', { name: 'Workout saved' })
   await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeFocused()
-  await expect(summary.locator('.summary-stats > div', { hasText: 'Sets' }).locator('dd')).toHaveText('3')
+  await expect(summary.locator('.summary-stats > div', { hasText: 'Sets' }).locator('dd')).toHaveText('1')
   await expect(summary.locator('.summary-stats > div', { hasText: 'Time' })).toHaveCount(0)
   // Last time is the workout logged earlier today: 8 x 60 kg at best
   await expect(summary.locator('.summary-lines li', { hasText: 'E2E Bench' })).toHaveText(
-    'E2E BenchNew record3 × 5 × 65 kglast time 2 × 8 × 60 kg, 7 × 60 kg ↑, above last time',
+    'E2E BenchNew record5 × 65 kglast time 2 × 8 × 60 kg, 7 × 60 kg ↑, above last time',
   )
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
 
-  // Logged now, exactly as planned: a later edit still saves straight to
+  // Logged now: a later edit still saves straight to
   // the workout
   await page.getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible()
-  await block(0).locator('.set-row').nth(2).getByLabel('Reps', { exact: true }).fill('4')
+  await block(0).locator('.set-row').nth(0).getByLabel('Reps', { exact: true }).fill('4')
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
-  await expect(page.locator('.workout-exercise .sets li').nth(2)).toHaveText(/^4 × 65 kg/)
+  await expect(page.locator('.workout-exercise .sets li').nth(0)).toHaveText(/^4 × 65 kg/)
   await expect(page.getByRole('heading', { name: 'Workout saved' })).toHaveCount(0)
 })

@@ -482,7 +482,7 @@ function WeightChart({ points, from, to, unit }: { points: WeightPoint[]; from: 
             // The list under the chart says the same to a screen reader
             aria-hidden="true"
             // Over the chart, kept inside it near the edges
-            style={{ left: `${Math.min(70, Math.max(30, (activeX / BOX.width) * 100))}%` }}
+            style={{ left: `${Math.min(66, Math.max(34, (activeX / BOX.width) * 100))}%` }}
           >
             {t('weight.tooltip', {
               day: formatShortDay(active.measured_on),

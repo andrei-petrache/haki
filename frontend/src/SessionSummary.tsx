@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Workout, WorkoutSet } from './api'
 import Gains from './character/Gains'
 import { formatKcal, formatSet, formatShortDay, localDateString } from './format'
+import { XpToday } from './HunterPanel'
 import { useExerciseHistory } from './history'
 import { useI18n } from './i18n/context'
 import { exerciseLines, groupSets, sessionMinutes, sessionTotals } from './sessionSummary'
@@ -100,6 +101,7 @@ export default function SessionSummary({
       </div>
       {totals.volumeKg > 0 && <p className="muted small">{t('summary.volumeNote')}</p>}
 
+      {workout.performed_on === localDateString() && <XpToday token={token} />}
       {workout.performed_on === localDateString() && <Gains token={token} />}
 
       {lines.length > 0 && (

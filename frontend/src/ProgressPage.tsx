@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { CSSProperties } from 'react'
 import { WeekCuts } from './HomeSide'
 import CharacterView from './character/CharacterView'
 import ProgressView from './ProgressView'
@@ -18,35 +17,32 @@ import type { WeightUnit } from './units'
 function RankHero({ weeks }: { weeks: Progress['weeks'] }) {
   const { t } = useI18n()
   const { level, weeksTrained, next } = rankOf(weeks)
-  const name = level === null ? t('rank.none') : t(RANKS[level].name)
+  const name = level === null ? t('rank.none') : t('rank.name', { rank: RANKS[level].id })
   return (
     <section className="rank-hero" aria-labelledby="rank-name">
       <div className="rank-hero-emblem">
         <RankEmblem level={level} />
       </div>
       <div className="rank-hero-text">
-        <p>{t('rank.title')}</p>
-        <h2 id="rank-name" style={{ '--letters': Math.max(...name.split(' ').map((word) => word.length)) } as CSSProperties}>
-          {name}
-        </h2>
+        <h2 id="rank-name">{name}</h2>
         <WeekCuts weeks={weeks} />
         <p>
           <strong>
-            {next ? t('rank.next', { count: next.missing, rank: t(RANKS[next.level].name) }) : t('rank.top')}
+            {next ? t('rank.next', { count: next.missing, rank: RANKS[next.level].id }) : t('rank.top')}
           </strong>
         </p>
-        <p className="rank-rule">{t('rank.rule')}</p>
       </div>
+      <p className="rank-rule">{t('rank.rule')}</p>
       <ol className="rank-ladder">
         {RANKS.map((rank, index) => (
           <li
-            key={rank.name}
+            key={rank.id}
             className={weeksTrained >= rank.from ? 'reached' : undefined}
             aria-current={index === level ? 'true' : undefined}
           >
             <RankEmblem level={index} />
-            <strong>{t(rank.name)}</strong>
-            <span>{t('rank.needs', { count: rank.from })}</span>
+            <strong>{rank.id}</strong>
+            <span>{rank.from}/12</span>
           </li>
         ))}
       </ol>

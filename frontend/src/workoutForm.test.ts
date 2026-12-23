@@ -400,6 +400,12 @@ describe('withoutSkipped', () => {
     expect(withoutSkipped(fields, [[true, false, false], [false]]).exercises).toEqual([block('60')])
   })
 
+  it('leaves out what the program filled in, unless ticked', () => {
+    const planned = { ...fields, exercises: [block('60', '60'), block('40')] }
+
+    expect(withoutSkipped(planned, [[true, false], [false]], () => true).exercises).toEqual([block('60')])
+  })
+
   it('changes nothing when no set is ticked', () => {
     expect(withoutSkipped(fields, [[false, false, false], [false]])).toBe(fields)
   })

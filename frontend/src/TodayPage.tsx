@@ -31,7 +31,7 @@ import type {
   SavedMeal,
 } from './api'
 import EntryEdit from './EntryEdit'
-import { RankCard, RecentWorkouts } from './HomeSide'
+import { RecentWorkouts } from './HomeSide'
 import CookedForm from './CookedForm'
 import Icon from './Icon'
 import { defaultCopyDay } from './copyTarget'
@@ -48,6 +48,8 @@ import Toast from './Toast'
 import type { WeightUnit } from './units'
 import WeekStrip from './WeekStrip'
 import { WIDE, useMediaQuery } from './useMediaQuery'
+import { HunterStatus, Quests } from './HunterPanel'
+import { useHunter } from './useHunter'
 import { useTraining } from './useTraining'
 import { WeightCard, WeightView } from './Weight'
 import type { ToastMessage } from './Toast'
@@ -746,6 +748,7 @@ export default function TodayPage({
   // Bumped after a failed start, to look for the next day again
   const [starts, setStarts] = useState(0)
   const training = useTraining(token, starts)
+  const hunter = useHunter(token, version)
   // Entries logged with no connection, waiting on this device (outbox.ts)
   const [pending, setPending] = useState<OutboxItem[]>(() => loadOutbox(localStorage).filter((i) => i.owner === userId))
   // Those the server refused, shown until dismissed: not the page's error,
@@ -1133,6 +1136,7 @@ export default function TodayPage({
 
       {/* Mounted while hidden, so the cards below start loading at once */}
       <div className={isToday ? 'home-grid' : 'home-grid other-day'} hidden={!shown}>
+        {isToday && <HunterStatus hunter={hunter} onOpen={() => onOpenTab('progress')} />}
         {/* Only on today's page: it starts a workout for today */}
         {isToday && (
           <NextProgramDay
@@ -1241,7 +1245,7 @@ export default function TodayPage({
         <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
         </div>
         <div className="home-side">
-          <RankCard token={token} onOpen={() => onOpenTab('progress')} />
+          {isToday && <Quests hunter={hunter} />}
           {training && training !== 'loading' && (
             <RecentWorkouts workouts={training.workouts} next={training.next} onOpen={(id) => onOpenWorkout(id, false)} />
           )}

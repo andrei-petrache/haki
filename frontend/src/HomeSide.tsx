@@ -1,10 +1,6 @@
-import Icon from './Icon'
-import RankEmblem from './RankEmblem'
 import type { Progress, WorkoutSummary } from './api'
 import { formatShortDay } from './format'
 import { useI18n } from './i18n/context'
-import { RANKS, rankOf } from './rank'
-import { useProgress } from './useProgress'
 import type { Next } from './useTraining'
 
 /** Twelve cuts, one a week, the oldest first: struck when it had a workout. */
@@ -15,29 +11,6 @@ export function WeekCuts({ weeks }: { weeks: Progress['weeks'] }) {
         <span key={week.week_start} className={week.workouts > 0 ? 'on' : undefined} />
       ))}
     </span>
-  )
-}
-
-/** The rank so far and what the next one takes; opens Progress. */
-export function RankCard({ token, onOpen }: { token: string; onOpen: () => void }) {
-  const { t } = useI18n()
-  const loaded = useProgress(token)
-  // A shortcut: Progress itself says when it cannot load
-  if (loaded.kind !== 'ok') return null
-  const { level, next } = rankOf(loaded.progress.weeks)
-  return (
-    <button type="button" className="rank-card" onClick={onOpen}>
-      <RankEmblem level={level} />
-      <span className="rank-text">
-        <span className="overline">{t('rank.title')}</span>
-        <strong>{level === null ? t('rank.none') : t(RANKS[level].name)}</strong>
-        <WeekCuts weeks={loaded.progress.weeks} />
-        <span className="muted small">
-          {next ? t('rank.next', { count: next.missing, rank: t(RANKS[next.level].name) }) : t('rank.top')}
-        </span>
-      </span>
-      <Icon name="right" />
-    </button>
   )
 }
 

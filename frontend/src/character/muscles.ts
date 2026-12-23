@@ -1,5 +1,4 @@
 /** The character's muscles, and how points make levels. */
-import type { Muscles } from '../api'
 import type { MessageKey } from '../i18n/i18n'
 
 /** In the order of the ids in body.bin (scripts/sculpt-character.py). */
@@ -76,8 +75,4 @@ export function levelOf(points: number): Level {
 /** 0 to 1: quick at first, then ever slower, as muscle is. */
 export function sizeOf(points: number): number {
   return points / (points + 40)
-}
-
-export function characterLevel(muscles: Muscles['muscles']): number {
-  return muscles.reduce((sum, muscle) => sum + levelOf(muscle.points).level, 0)
 }

@@ -154,7 +154,7 @@ test('reuses a catalog exercise in a second program', async () => {
 test('lists the programs by name with their day counts', async () => {
   await page.getByRole('button', { name: 'Back to programs' }).click()
 
-  const cards = page.locator('.program-row')
+  const cards = page.locator('.program-row:not(.starter)')
   await expect(cards).toHaveCount(2)
   await expect(cards.nth(0)).toContainText('E2E Full body')
   await expect(cards.nth(0)).toContainText('1 day')
@@ -247,7 +247,7 @@ test('deletes a program and keeps the workout started from it', async () => {
 
   await page.getByRole('button', { name: 'Delete' }).click()
 
-  await expect(page.locator('.program-row')).toHaveCount(1)
-  await expect(page.locator('.program-row')).toContainText('E2E Full body')
+  await expect(page.locator('.program-row:not(.starter)')).toHaveCount(1)
+  await expect(page.locator('.program-row:not(.starter)')).toContainText('E2E Full body')
   expect(await ids('/workouts')).toHaveLength(1)
 })
