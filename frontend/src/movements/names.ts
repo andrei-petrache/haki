@@ -25,6 +25,15 @@ export type MovementId =
   | 'dips'
   | 'frontRaise'
   | 'pushdown'
+  | 'latPulldown'
+  | 'straightArmPulldown'
+  | 'seatedRow'
+  | 'inclineBench'
+  | 'inclineDumbbell'
+  | 'skullcrusher'
+  | 'overheadExtension'
+  | 'hammerCurl'
+  | 'legExtension'
 
 const NAMES: Record<MovementId, readonly string[]> = {
   squat: ['Barbell Squat', 'Genuflexiuni cu bara'],
@@ -57,6 +66,29 @@ const NAMES: Record<MovementId, readonly string[]> = {
   dips: ['Dips - Triceps Version', 'Flotări la paralele, pentru triceps'],
   frontRaise: ['Dumbbell Front Raise', 'Ridicări frontale cu gantere'],
   pushdown: ['Triceps Pushdown', 'Extensii pentru triceps la scripete'],
+  latPulldown: [
+    'Wide-Grip Lat Pulldown',
+    'Tras la helcometru, priză largă',
+    'Close-Grip Front Lat Pulldown',
+    'Tras la helcometru, priză îngustă',
+    'Underhand Lat Pulldown',
+    'Tras la helcometru, priză supinată',
+    'V-Bar Lat Pulldown',
+    'Tras la helcometru, cu bara V',
+  ],
+  straightArmPulldown: [
+    'Straight-Arm Pulldown',
+    'Tras la scripete cu brațele întinse',
+    'Rope Straight-Arm Pulldown',
+    'Tras la scripete cu brațele întinse, cu frânghie',
+  ],
+  seatedRow: ['Seated Cable Rows', 'Ramat la scripete, șezând'],
+  inclineBench: ['Barbell Incline Bench Press - Medium Grip', 'Împins înclinat cu bara'],
+  inclineDumbbell: ['Incline Dumbbell Press', 'Împins înclinat cu gantere'],
+  skullcrusher: ['EZ-Bar Skullcrusher', 'Extensii franceze cu bara EZ'],
+  overheadExtension: ['Standing Dumbbell Triceps Extension', 'Extensii pentru triceps deasupra capului, din picioare'],
+  hammerCurl: ['Hammer Curls', 'Flexii ciocan cu gantere'],
+  legExtension: ['Leg Extensions', 'Extensii pentru cvadricepși la aparat'],
 }
 
 const BY_NAME = new Map(
