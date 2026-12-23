@@ -168,6 +168,8 @@ export type Exercise = {
   name: string
   // The catalog exercise this one was copied from; null when typed in by hand
   catalog_exercise_id?: number | null
+  // The catalog's word, "barbell" for one; missing in a list kept from before
+  equipment?: string | null
 }
 
 export type WorkoutSet = {

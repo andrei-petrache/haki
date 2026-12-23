@@ -609,6 +609,7 @@ def test_copy_a_catalog_exercise(
         "id": body["id"],
         "name": "Genuflexiuni cu bara",
         "catalog_exercise_id": item_id,
+        "equipment": "barbell",
     }
     again = copy_exercise(client, auth_headers, item_id)
     assert again.status_code == 200
