@@ -213,10 +213,34 @@ def update_days(
             )
 
 
-def to_response(program: Program) -> ProgramResponse:
+# In a program of so many weeks, every sixth is an easy one: half the sets, for
+# recovery (coaches plan one every four to eight weeks)
+EASY_EVERY_WEEKS = 6
+
+
+def sessions_done(session: Session, program: Program) -> int:
+    """Workouts started from the program's days, as they are now."""
+    query = select(func.count(Workout.id)).where(
+        Workout.program_day_id.in_([day.id for day in program.days])
+    )
+    return session.scalar(query) or 0
+
+
+def is_easy_week(program: Program, done: int) -> bool:
+    """Whether the next workout falls in an easy week. Weeks are counted in
+    workouts, not on the calendar: a week missed is not a week trained."""
+    if program.weeks is None:
+        return False
+    week = done // len(program.days) + 1
+    return week <= program.weeks and week % EASY_EVERY_WEEKS == 0
+
+
+def to_response(session: Session, program: Program) -> ProgramResponse:
     return ProgramResponse(
         id=program.id,
         name=program.name,
+        weeks=program.weeks,
+        sessions_done=sessions_done(session, program),
         days=[
             ProgramDayResponse(
                 id=day.id,
@@ -273,7 +297,7 @@ def read_program(
     program_id: IdPath, current_user: CurrentUser, session: SessionDep
 ) -> ProgramResponse:
     """Return one of the current user's programs with its days and exercises."""
-    return to_response(get_own_program(session, current_user, program_id))
+    return to_response(session, get_own_program(session, current_user, program_id))
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=ProgramResponse)
@@ -284,13 +308,14 @@ def create_program(
     program = Program(
         user_id=current_user.id,
         name=data.name,
+        weeks=data.weeks,
         days=build_days(session, current_user, data),
     )
     session.add(program)
     # The name is unique per user ignoring case, the position per program
     commit_or_conflict(session, ErrorCode.PROGRAM_CONFLICT)
     # The rows just written, still in the session (expire_on_commit=False)
-    return to_response(program)
+    return to_response(session, program)
 
 
 @router.put("/{program_id}", response_model=ProgramResponse)
@@ -319,11 +344,13 @@ def replace_program(
     try:
         update_days(session, program, data, own)
         program.name = data.name
+        if "weeks" in data.model_fields_set:
+            program.weeks = data.weeks
         session.commit()
     except IntegrityError:
         session.rollback()
         raise ApiError(ErrorCode.PROGRAM_CONFLICT) from None
-    return to_response(program)
+    return to_response(session, program)
 
 
 @router.delete("/{program_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -384,6 +411,7 @@ def start_workout(
         for item in day.exercises
         if not item.weight_kg
     }
+    easy = is_easy_week(program, sessions_done(session, program))
     workout = Workout(
         user_id=current_user.id,
         performed_on=data.performed_on,
@@ -397,7 +425,7 @@ def start_workout(
                         reps=item.reps,
                         weight_kg=item.weight_kg or weights[item.exercise_id],
                     )
-                    for _ in range(item.sets)
+                    for _ in range((item.sets + 1) // 2 if easy else item.sets)
                 ],
             )
             for item in day.exercises

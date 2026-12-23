@@ -82,6 +82,8 @@ def test_create_program_returns_it_with_days_and_exercises(
     assert created == {
         "id": created["id"],
         "name": "PPL",
+        "weeks": None,
+        "sessions_done": 0,
         "days": [
             {
                 "id": created["days"][0]["id"],
@@ -611,7 +613,7 @@ def test_editing_the_started_workout_leaves_the_program_alone(
     client.put(f"/workouts/{started['id']}", json=edited, headers=auth_headers)
 
     stored = client.get(f"/programs/{created['id']}", headers=auth_headers)
-    assert stored.json() == created
+    assert stored.json() == created | {"sessions_done": 1}
 
 
 def test_start_workout_rejects_a_day_of_another_program(
@@ -717,3 +719,35 @@ def test_start_workout_rejects_out_of_range_ids(
     response = client.post(path, json={"performed_on": DAY}, headers=auth_headers)
 
     assert response.status_code == 422
+
+
+def test_the_sixth_week_is_easy_and_weeks_are_counted_in_workouts(
+    client: TestClient, auth_headers: dict[str, str], squat: int
+) -> None:
+    created = create_program(client, auth_headers, program(squat, weeks=12))
+    url = f"/programs/{created['id']}"
+    start = f"{url}/days/{created['days'][0]['id']}/workouts"
+
+    sets = [
+        len(
+            client.post(start, json={"performed_on": DAY}, headers=auth_headers).json()[
+                "exercises"
+            ][0]["sets"]
+        )
+        for _ in range(7)
+    ]
+
+    assert sets == [3, 3, 3, 3, 3, 2, 3]
+    assert client.get(url, headers=auth_headers).json()["sessions_done"] == 7
+
+
+def test_a_put_without_weeks_keeps_them(
+    client: TestClient, auth_headers: dict[str, str], squat: int
+) -> None:
+    created = create_program(client, auth_headers, program(squat, weeks=12))
+
+    replaced = client.put(
+        f"/programs/{created['id']}", json=program(squat), headers=auth_headers
+    )
+
+    assert replaced.json()["weeks"] == 12

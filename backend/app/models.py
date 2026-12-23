@@ -961,6 +961,9 @@ class Program(Base):
     """A user's weekly training plan, e.g. "Push/Pull/Legs"."""
 
     __tablename__ = "programs"
+    __table_args__ = (
+        CheckConstraint("weeks BETWEEN 1 AND 52", name="ck_programs_weeks"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
@@ -968,6 +971,9 @@ class Program(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    # How long it is meant to be followed; null for one with no end
+    weeks: Mapped[int | None] = mapped_column(default=None)
 
     # Deleting the program leaves its days to ON DELETE CASCADE (passive_deletes)
     days: Mapped[list[ProgramDay]] = relationship(

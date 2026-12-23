@@ -681,6 +681,8 @@ class ProgramIn(BaseModel):
     """A whole program, created in one request."""
 
     name: ProgramName
+    # Left out of a PUT, it stays as it was (the previous client does not know it)
+    weeks: int | None = Field(default=None, ge=1, le=52)
     # Two days with the same position are a 409, from the database
     days: list[ProgramDayIn] = Field(min_length=1, max_length=MAX_DAYS_PER_PROGRAM)
 
@@ -711,6 +713,9 @@ class ProgramDayResponse(BaseModel):
 class ProgramResponse(BaseModel):
     id: int
     name: str
+    weeks: int | None = None
+    # Workouts started from its days: they say which week it is in
+    sessions_done: int = 0
     days: list[ProgramDayResponse]
 
 
