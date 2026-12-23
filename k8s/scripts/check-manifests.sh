@@ -394,6 +394,26 @@ EOF
     [[ -z "$backup" ]] || fail "$overlay: the nightly backup belongs to prod only"
   fi
 
+  # The weekly Open Food Facts import: on staging, and in prod only once Andrei
+  # decides (then this check changes too). Never two at once, both steps on the
+  # migration's image, the download with no settings, the import with only the
+  # database's
+  off_import="$(yq -N 'select(.kind == "CronJob" and .metadata.name == "haki-off-import")' <<<"$rendered")"
+  if [[ "$overlay" == k8s/overlays/staging ]]; then
+    got="$(yq -N '.spec.concurrencyPolicy + " " + (.spec.jobTemplate.spec.template.spec
+      | [.initContainers[0].image, (.initContainers[0].env // [] | length | tostring),
+         .containers[0].image, (.containers[0].env | map(.name) | join(","))] | join(" "))' <<<"$off_import")"
+    [[ "$got" == "Forbid $job_image 0 $job_image DB_HOST,DB_PORT,DB_NAME,DB_USER,DB_PASSWORD" ]] \
+      || fail "$overlay: haki-off-import must be Forbid, run $job_image, and give only its import the database settings (got '$got')"
+    # A policy that selects no pod would leave them open
+    [[ "$(yq -N 'select(.kind == "NetworkPolicy" and .metadata.name == "haki-off-import")
+        | .spec.podSelector.matchLabels["app.kubernetes.io/name"]' <<<"$rendered")" \
+      == "$(yq -N '.spec.jobTemplate.spec.template.metadata.labels["app.kubernetes.io/name"]' <<<"$off_import")" ]] \
+      || fail "$overlay: the NetworkPolicy haki-off-import must select the import's pods"
+  else
+    [[ -z "$off_import" ]] || fail "$overlay: the Open Food Facts import is on staging only"
+  fi
+
   echo "PostgreSQL: $k8s_db_image"
   echo "Backend URL: $backend_url"
   echo "Images: $(tr '\n' ' ' <<<"$images")"
