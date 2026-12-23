@@ -4,8 +4,9 @@
 
 FILE is their CSV export, still compressed (docs/research/off-import.md):
 https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
-Download it with `curl -LR`, which keeps the export's own date on the file:
-that date becomes each row's fetched_at. So an imported product is served
+Download it with `python -m app.off_download FILE`, which checks that it is
+whole and keeps the export's own date on the file (as `curl -LR` does): that
+date becomes each row's fetched_at. So an imported product is served
 like a looked-up one, asked for again once the export is 30 days old, and
 dropped then if Open Food Facts no longer has it. The import itself deletes
 nothing and downloads nothing.

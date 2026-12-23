@@ -1,0 +1,138 @@
+# Every week: download Open Food Facts' data export, then write the products
+# sold in Romania into off_products (backend/app/off_download.py and
+# off_import.py). It deletes no row, and a download that fails, is cut short
+# or does not unpack ends the Job before the import starts.
+# Weekly, because a row goes stale after 30 days: three missed runs do no harm.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: haki-off-import
+  annotations:
+    # The last wave, as prod's backup and for its reason: a failed run shows as
+    # Degraded and blocks no sync (k8s/README.md, "Nightly backups")
+    argocd.argoproj.io/sync-wave: "5"
+  labels: &labels
+    app.kubernetes.io/name: haki-off-import
+    app.kubernetes.io/component: off-import
+    app.kubernetes.io/part-of: haki
+spec:
+  # Sunday noon: the PC is likely on, and prod's backup is at 02:30
+  schedule: "0 12 * * 0"
+  timeZone: Europe/Bucharest
+  concurrencyPolicy: Forbid
+  # A run the PC missed starts when it is back, until midnight; with the hour
+  # below it is over before 02:30
+  startingDeadlineSeconds: 43200
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    metadata:
+      labels: *labels
+    spec:
+      backoffLimit: 1
+      # For both tries together: 1.6 GB over a home connection, then about a
+      # minute each to check and to import it
+      activeDeadlineSeconds: 3600
+      podReplacementPolicy: Failed
+      # Three days to read the logs; HakiJobFailed fires while a failed Job is
+      # listed
+      ttlSecondsAfterFinished: 259200
+      # 2 = not the export, or too big; 4 = another import is running. A retry
+      # would only download it all again
+      podFailurePolicy:
+        rules:
+          - action: FailJob
+            onExitCodes:
+              operator: In
+              values: [2, 4]
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+      template:
+        metadata:
+          labels: *labels
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            # Gone with the pod. The download refuses more than 2,000,000,000
+            # bytes, which is under this
+            - name: export
+              emptyDir:
+                sizeLimit: 2Gi
+          initContainers:
+            # No settings and no secret: it needs none
+            - name: download
+              image: haki-migrate
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "app.off_download", "/export/products.csv.gz"]
+              volumeMounts:
+                - name: export
+                  mountPath: /export
+              securityContext: &container-security
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources: &resources
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                  ephemeral-storage: 2Gi
+                limits:
+                  cpu: "1"
+                  memory: 256Mi
+                  ephemeral-storage: 2Gi
+          containers:
+            # The migration's image, as the catalog import: its code matches
+            # the schema, also during a rollback pin
+            - name: import
+              image: haki-migrate
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - -m
+                - app.off_import
+                - /export/products.csv.gz
+                - --region
+                - romania
+              env:
+                - name: DB_HOST
+                  valueFrom:
+                    configMapKeyRef:
+                      name: haki-backend-config
+                      key: DB_HOST
+                - name: DB_PORT
+                  valueFrom:
+                    configMapKeyRef:
+                      name: haki-backend-config
+                      key: DB_PORT
+                - name: DB_NAME
+                  valueFrom:
+                    configMapKeyRef:
+                      name: haki-backend-config
+                      key: DB_NAME
+                - name: DB_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: haki-secrets
+                      key: DB_USER
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: haki-secrets
+                      key: DB_PASSWORD
+              volumeMounts:
+                - name: export
+                  mountPath: /export
+                  readOnly: true
+              securityContext: *container-security
+              resources: *resources
