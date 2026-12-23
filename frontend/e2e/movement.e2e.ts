@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, signUp } from './helpers'
+import { SHOTS, api, deleteEverything, openTraining, signUp } from './helpers'
 
 let page: Page
 
@@ -35,7 +35,7 @@ const figure = () => page.getByRole('img', { name: 'Barbell Squat, the movement 
 
 async function openWorkout() {
   await page.reload()
-  await page.getByRole('navigation').getByRole('button', { name: 'Workouts' }).click()
+  await openTraining(page, 'Workouts')
   await page.locator('.workout-card').first().click()
 }
 

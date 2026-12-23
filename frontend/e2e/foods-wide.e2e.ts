@@ -62,7 +62,7 @@ test('Today: a recent food with a long name is cut, its amount is not', async ()
 })
 
 test('the list and, beside it, the food that is open', async () => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Foods', exact: true }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await expect(detail()).toContainText('Choose a food in the list')
 
   const open = row('Rye bread').locator('button.food-open')
@@ -192,7 +192,7 @@ test('a 320 px phone in Romanian: one column, nothing sideways', async ({ browse
   await signUp(ro)
   await food(ro, LONG, 99)
   await ro.reload()
-  await ro.getByRole('navigation').getByRole('button', { name: 'Alimente', exact: true }).click()
+  await ro.getByRole('navigation').getByRole('button', { name: 'Nutriție', exact: true }).click()
   await expect(ro.locator('aside.foods-detail')).toHaveCount(0)
   await ro.locator('.food-list li', { hasText: LONG }).locator('button.food-open').click()
   await expect(ro.locator('.food-list li.food-editing')).toBeVisible()

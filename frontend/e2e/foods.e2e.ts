@@ -51,7 +51,7 @@ test.beforeAll(async ({ browser }) => {
   const today = new Date().toISOString().slice(0, 10)
   const entry = await api(page, 'POST', '/entries', { food_id: oats, eaten_on: today, meal_type: 'breakfast', grams: 60 })
   expect(entry.status).toBe(201)
-  await page.getByRole('navigation').getByRole('button', { name: 'Foods', exact: true }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await expect(row('Oats')).toBeVisible()
 })
 
@@ -120,7 +120,7 @@ test('a deletion still waiting goes even when the page reloads', async () => {
   await expect
     .poll(async () => ((await api(page, 'GET', '/foods')).body as { name: string }[]).map((f) => f.name))
     .not.toContain('Zacuscă')
-  await page.getByRole('navigation').getByRole('button', { name: 'Foods', exact: true }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await expect(row('Oats')).toBeVisible()
   await expect(row('Zacuscă')).toHaveCount(0)
 })

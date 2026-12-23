@@ -70,6 +70,12 @@ export async function api(
   return { status: response.status(), body: text ? JSON.parse(text) : null }
 }
 
+/** Training, on one of its two pages: its name in the page's language. */
+export async function openTraining(page: Page, name: string) {
+  await page.getByRole('navigation').first().getByRole('button').nth(1).click()
+  await page.locator('.sub-tabs').getByRole('button', { name, exact: true }).click()
+}
+
 /** The ids in a list the API returns, e.g. /workouts. */
 export async function ids(page: Page, path: string): Promise<number[]> {
   const { body } = await api(page, 'GET', path)

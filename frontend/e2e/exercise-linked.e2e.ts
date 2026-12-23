@@ -8,13 +8,13 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { api, signUp } from './helpers'
+import { api, openTraining, signUp } from './helpers'
 
 const COPY = 'Împins la piept cu bara'
 const CATALOG = 'Barbell Bench Press - Medium Grip'
 
 async function searchInNewWorkout(page: Page, words: { workouts: string; newWorkout: string; exercise: string }) {
-  await page.getByRole('navigation').getByRole('button', { name: words.workouts, exact: true }).click()
+  await openTraining(page, words.workouts)
   await page.getByRole('button', { name: words.newWorkout }).click()
   const block = page.locator('fieldset.exercise-block').first()
   await block.getByRole('searchbox', { name: words.exercise }).fill('bench press barbell medium')

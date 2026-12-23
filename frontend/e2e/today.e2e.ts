@@ -317,7 +317,7 @@ test('long food names keep their room: Your foods on a phone, Today on a desktop
 
   // Your foods at 390 px: the name gets most of the row, its kcal and the
   // star stay beside it on the right, inside the row
-  await page.getByRole('navigation').getByRole('button', { name: 'Foods', exact: true }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
   const row = page.locator('.food-list li', { hasText: name })
   const nameBox = await box(row.locator('.grow'))
   const rowBox = await box(row)

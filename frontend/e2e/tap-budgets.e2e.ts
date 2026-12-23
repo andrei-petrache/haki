@@ -20,7 +20,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { api, chooseExercise, signUp } from './helpers'
+import { api, chooseExercise, openTraining, signUp } from './helpers'
 import { Taps } from './taps'
 
 test.describe.configure({ mode: 'serial' })
@@ -216,7 +216,7 @@ test('log a set like last time: the tick takes the suggested row', async () => {
   // Set-up, not counted: a new workout with the exercise chosen, last time
   // standing in its first row
   await freshToday()
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
   await chooseExercise(page.locator('fieldset.exercise-block').first(), 'Tap Bench')
   const row = page.locator('fieldset.exercise-block').first().locator('.set-row').first()

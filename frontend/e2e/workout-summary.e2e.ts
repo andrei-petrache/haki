@@ -8,7 +8,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, chooseExercise, deleteEverything, signUp } from './helpers'
+import { SHOTS, api, chooseExercise, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -72,7 +72,7 @@ test.afterAll(async () => {
 })
 
 test('a new workout saved: a summary against last time, then Done to the workout', async () => {
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
   await chooseExercise(block(0), 'E2E Bench')
   await doSet(0, 0, '60', '8')
