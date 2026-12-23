@@ -39,6 +39,15 @@ export function untouchedPlan(
   )
 }
 
+/**
+ * Whether nobody typed this row of a workout just started from a program: it is
+ * as the start filled it, or holds the weight that went down from the first set.
+ */
+export function filledIn(sets: SetFields[], index: number, started: SetFields): boolean {
+  const { reps, weight } = sets[index]
+  return reps === started.reps && (weight === started.weight || (index > 0 && weight === sets[0].weight))
+}
+
 /** The first row not ticked as done, or -1 when every row is. */
 export function firstOpenRow(done: boolean[], count: number): number {
   for (let i = 0; i < count; i++) if (!done[i]) return i

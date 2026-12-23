@@ -24,7 +24,6 @@ const SAME_IN_BOTH = new Set([
   'equipment.kettlebell',
   'progress.before',
   'body.round',
-  'rank.obsidian',
   'progress.record',
   'log.portionGrams',
   'auth.email',

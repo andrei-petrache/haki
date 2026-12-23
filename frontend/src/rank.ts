@@ -1,30 +1,29 @@
 /**
- * The rank: how many of the last twelve weeks had a workout. Only that, from
- * GET /progress, so it can be read and checked by hand: a week off costs a
- * step, coming back earns it again. Five metals, each harder than the last.
+ * The rank, E to S: how many of the last twelve weeks had a workout. Only
+ * that, so it can be read and checked by hand: a week off costs a step, coming
+ * back earns it again. The level (app/hunter.py) counts all the work done; the
+ * rank says whether it goes on.
  */
-import type { MessageKey } from './i18n/i18n'
+export type RankId = 'E' | 'D' | 'C' | 'B' | 'A' | 'S'
 
-export type RankId = 'iron' | 'steel' | 'tempered' | 'damascus' | 'obsidian'
-
-export const RANKS: { id: RankId; from: number; name: MessageKey }[] = [
-  { id: 'iron', from: 1, name: 'rank.iron' },
-  { id: 'steel', from: 3, name: 'rank.steel' },
-  { id: 'tempered', from: 6, name: 'rank.tempered' },
-  { id: 'damascus', from: 9, name: 'rank.damascus' },
-  { id: 'obsidian', from: 12, name: 'rank.obsidian' },
+export const RANKS: { id: RankId; from: number }[] = [
+  { id: 'E', from: 1 },
+  { id: 'D', from: 2 },
+  { id: 'C', from: 4 },
+  { id: 'B', from: 7 },
+  { id: 'A', from: 10 },
+  { id: 'S', from: 12 },
 ]
 
 export type Rank = {
-  // Null before the first workout
+  // Its place in RANKS; null before the first workout
   level: number | null
   weeksTrained: number
-  // The next metal and how many more weeks it takes; null at the top
+  // The next rank and how many more weeks it takes; null at the top
   next: { level: number; missing: number } | null
 }
 
-export function rankOf(weeks: { workouts: number }[]): Rank {
-  const weeksTrained = weeks.filter((week) => week.workouts > 0).length
+export function rankFor(weeksTrained: number): Rank {
   const reached = RANKS.findLastIndex((rank) => weeksTrained >= rank.from)
   const after = reached + 1
   return {
@@ -32,4 +31,8 @@ export function rankOf(weeks: { workouts: number }[]): Rank {
     weeksTrained,
     next: after < RANKS.length ? { level: after, missing: RANKS[after].from - weeksTrained } : null,
   }
+}
+
+export function rankOf(weeks: { workouts: number }[]): Rank {
+  return rankFor(weeks.filter((week) => week.workouts > 0).length)
 }

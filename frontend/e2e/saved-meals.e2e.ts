@@ -196,7 +196,7 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   const isRead = (request: Request) => request.method() === 'GET' && request.url().endsWith('/api/saved-meals')
 
   await page.locator('nav.tabs').getByRole('button', { name: 'Nutriție', exact: true }).click()
-  await page.locator('.sub-tabs').getByRole('button', { name: 'Mese salvate' }).click()
+  await page.locator('.sub-tabs').getByRole('button', { name: 'Mese și meniuri' }).click()
   const card = page.getByRole('region', { name: 'Mese salvate' })
   const row = (name: string, count: string) => card.getByRole('button', { name: new RegExp(`^${name} ${count}`) })
   await row('Prânz', '3 alimente').click()
@@ -222,7 +222,7 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   await view('Alimentele tale').click()
   await page.getByRole('button', { name: 'Favorit: Oats', exact: true }).click()
   const lateRead = await late
-  await view('Mese salvate').click()
+  await view('Mese și meniuri').click()
   await card.getByRole('button', { name: 'Scoate Biscuiți din Prânz' }).click()
   await expect(toast).toContainText('Am scos Biscuiți din „Prânz”.')
   const again = page.waitForRequest((request) => isRead(request) && request !== lateRead)
@@ -270,7 +270,7 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
   await page.locator('.food-list li', { hasText: 'Miere' }).locator('button.food-open').click()
   await page.getByRole('button', { name: 'Șterge', exact: true }).click()
   await expect(toast).toContainText('Am șters Miere.')
-  await view('Mese salvate').click()
+  await view('Mese și meniuri').click()
   await row('Gustare', '2 alimente').click()
   await card.getByRole('button', { name: 'Scoate Miere din Gustare' }).click()
   await expect(toast).toContainText('Am scos Miere din „Gustare”.')

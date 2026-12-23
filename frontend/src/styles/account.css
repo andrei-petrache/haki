@@ -132,7 +132,6 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .onboarding-picks {
@@ -209,7 +208,6 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
   font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .licence dl {

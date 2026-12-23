@@ -236,7 +236,7 @@ function LicenceRank({ token }: { token: string }) {
   return (
     <div className="licence-rank">
       <RankEmblem level={level} />
-      {loaded.kind === 'ok' && <strong>{level === null ? t('rank.none') : t(RANKS[level].name)}</strong>}
+      {loaded.kind === 'ok' && <strong>{level === null ? t('rank.none') : t('rank.name', { rank: RANKS[level].id })}</strong>}
     </div>
   )
 }

@@ -1326,6 +1326,30 @@ export type Muscles = {
   days_balanced: number
 }
 
+export type QuestId = 'workout' | 'meals' | 'protein' | 'week'
+export type BadgeId = 'workouts' | 'volume' | 'records' | 'streak' | 'weeks' | 'meals'
+export type StatId = 'strength' | 'endurance' | 'consistency' | 'discipline'
+
+export type Hunter = {
+  level: number
+  xp: number
+  level_xp: number
+  level_goal: number
+  today_xp: number
+  streak: number
+  // Of the last twelve: what the rank stands on
+  weeks_trained: number
+  // 0 to 100 each
+  stats: Record<StatId, number>
+  quests: { id: QuestId; value: number; goal: number; xp: number; done: boolean }[]
+  badges: { id: BadgeId; value: number; step: number; reached: number | null; next: number | null }[]
+}
+
+/** The level, stats, quests and badges on `today` (app/hunter.py). */
+export function fetchHunter(token: string, today: string): Promise<Hunter> {
+  return request<Hunter>(`/progress/hunter?${new URLSearchParams({ today })}`, {}, token)
+}
+
 /** The character on `today` (app/muscles.py). */
 export function fetchMuscles(token: string, today: string): Promise<Muscles> {
   return request<Muscles>(`/progress/muscles?${new URLSearchParams({ today })}`, {}, token)

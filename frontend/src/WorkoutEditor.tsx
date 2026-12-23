@@ -36,6 +36,7 @@ import {
   plannedForBlocks,
   rowNote,
   suggestedSet,
+  filledIn,
   untouchedPlan,
 } from './workoutRows'
 import { WIDE, useMediaQuery } from './useMediaQuery'
@@ -634,7 +635,13 @@ export default function WorkoutEditor({
     if (saving.current) return
     let known = loaded
     // Ending early asks nothing about the sets that were not done
-    const doneOnly = withoutSkipped(typed, done)
+    // Only for one just started: the sets of a workout saved before are real
+    const started = initial && isJustStarted(initial.id) ? workoutToFields(initial, weightUnit).exercises : []
+    const doneOnly = withoutSkipped(typed, done, (index, setIndex) => {
+      const { exercise, sets } = typed.exercises[index]
+      const asStarted = started.find((item) => item.exercise === exercise)?.sets[setIndex]
+      return asStarted !== undefined && filledIn(sets, setIndex, asStarted)
+    })
     // What is still wrong is shown on the form as it is, by its own rows
     const current = Object.keys(validateWorkout(doneOnly, undefined, weightUnit)).length === 0 ? doneOnly : typed
     const found = validateWorkout(current, undefined, weightUnit)

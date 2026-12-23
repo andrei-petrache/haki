@@ -45,7 +45,7 @@
 
   --font-text: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Titles, actions and numerals */
-  --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+  --font-display: 'Archivo Variable', system-ui, sans-serif;
 
   font-family: var(--font-text);
   line-height: 1.45;

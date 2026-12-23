@@ -31,24 +31,27 @@ one project names no licence, so ideas only.
 | OpenFit (MIT) | Starting is the first action on the home screen | Invented numbers |
 | Studio Admin (MIT) | Hairlines and joined figures instead of cards | Rows of KPI cards |
 
-## The idea: ink and steel
+## The idea: a hunter's system
 
-"The power to evolve." A printed fight poster over a machine shop: black ink,
-bone paper, one crimson slash, square steel edges, heavy condensed letters.
-Everything leans at the same angle.
+"The power to evolve." A dark anime night with a blood moon, and over it the
+panels of a role-playing game that show only what was really logged. Asked for
+by Andrei on 23 December 2026, with pictures as direction, not to copy; it
+replaced the bone paper and square steel of the day before.
 
-- **One panel leads a screen; the rest are lists on lines.** No card grids, no
-  rounded boxes, no glow, no gradient behind text.
-- **Bone paper is the moment that matters**: the set to do now, the rank, the
-  licence on the profile, the finished workout, the login poster.
-- **Crimson is the main action and what is live.** The header turns crimson
-  while a workout is being logged. It is never an error.
+- **The status leads.** Today and the character open with rank, level, XP and
+  days in a row over the night scene.
+- **The game goes with the training, never instead of it.** XP, rank, stats,
+  quests and badges come from the log (`backend/app/hunter.py`,
+  `frontend/src/rank.ts`), and the rules are written on the page. Nothing is
+  given for eating less, losing weight or training without rest.
+- **Dark panels, thin lines, 12 px corners**; crimson light only around what
+  matters now: the mission, the set to do.
+- **Crimson is the main action, progress and what is live.** Never an error.
 - **Amber is a problem**, with a bar at its left and words.
-- **Steel is what is done or resting.**
-- **Only true numbers.** A rank comes from the weeks trained, with its rule
-  written beside it. No streak or badge the data does not hold.
-- **Anime in the athlete, not in the wallpaper.** Our own ink figure does the
-  day's first exercise. No pictures behind the content.
+- **Forged metal is what was earned**: the rank's shield and the badges.
+- **Pictures sparingly**: the night scene in the status and behind the head of
+  a workout, the athlete on the mission. None behind lists or numbers. Our own
+  drawing (`frontend/src/art/hero.svg`); the `.webp` files are made from it.
 
 ## Tokens
 
@@ -57,12 +60,12 @@ Everything leans at the same angle.
 | Ground | `--ground`, `--surface`, `--raised`, `--field`, `--nav-bg` | Page, panel, chosen or resting, input, navigation |
 | Lines | `--line`, `--edge` | Between things; around something to press |
 | Text | `--text`, `--muted` | Everything readable on the ground is one of the two |
-| Paper | `--bone`, `--ink`, `--ink-muted`, `--bone-line` | The bone panel, its text and lines; what is chosen |
+| Panel | `--panel`, `--panel-line`, `--radius`, `--crimson`, `--night` | In `system.css`: the panel, its line and corner, the crimson light, the scene. The former paper panels redefine `--bone` and `--ink` to dark ones there |
 | Crimson | `--accent-fill` under white, `--accent-text` as a mark or text | See above |
 | Problem | `--warn` | Errors, over the target |
 | Macros | `--protein`, `--carbs`, `--fat` | Always beside the name and the grams |
 | Shape | `--lean`, `--gutter` | The one angle; the page's side margin |
-| Type | `--font-display` (Big Shoulders Display), `--font-text` (Archivo) | Titles, actions and numerals in capitals; everything else |
+| Type | `--font-text` (Archivo; `--font-display` is the same) | Everything, as written, never in capitals |
 
 Colours are plain `#rrggbb`, so `theme.test.ts` can check the contrast: 4.5:1
 for text on every surface, 3:1 for the focus outline. Anything that can be
@@ -72,19 +75,20 @@ tapped is at least 44 px high on a phone.
 
 `base.css` (elements, buttons, fields), `shell.css` (header, tabs, sub-tabs),
 `home.css`, `train.css` (workouts, live session, summary, programs),
-`progress.css`, `food.css`, `account.css`. The rules for a plain `button` are
+`progress.css`, `food.css`, `account.css`, and last `reading.css` (calm type)
+and `system.css` (the hunter's system). The rules for a plain `button` are
 in `:where()`, so a row or a tab can restyle one without a fight.
 
 ## The screens
 
 | Screen | What leads it |
 | --- | --- |
-| Today | The day's workout with the athlete, then the calories left as one number |
+| Today | The status, the day's mission, the calories left as one number; then food, quests |
 | Workouts | The history by month; one tap to a new workout |
-| Live workout | The set to do now, on paper, read from a bench away; one button that says what comes next |
-| Finished workout | The weight moved, on paper; each exercise against last time |
+| Live workout | The set to do now, in a lit panel, read from a bench away; one button that says what comes next |
+| Finished workout | The weight moved and the day's XP; each exercise against last time |
 | Nutrition | Your foods as lines with a macro bar; on a computer what is open stands beside them |
-| Progress | The 3D character the logs build, muscle by muscle; then strength (the rank), the week, the weight |
+| Progress | The hunter's sheet: status, stats, badges and the 3D character the logs build; then strength (the rank), the week, the weight |
 | Profile | The licence: number, rank, member since; then the settings |
 
 ## Sizes
