@@ -24,38 +24,49 @@ export default function Athlete({
   useEffect(() => {
     let frame = 0
     let gone = false
+    let seen: ResizeObserver | undefined
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // Apart from the app's own file, like the drawings in a workout
     import('./movements/figure').then(
       ({ VIEW, draw, repetition }) => {
         const svg = figure.current
         if (gone || !svg) return
-        svg.setAttribute('viewBox', VIEW[id])
-        if (bare) {
-          // As large as the whole repetition allows: around both ends of it
-          svg.innerHTML = draw(id, 0, { bare, ink }) + draw(id, 1, { bare, ink })
-          const { x, y, width, height } = svg.getBBox()
-          svg.setAttribute('viewBox', [x - 3, y - 3, width + 6, height + 3].join(' '))
+        const begin = () => {
+          svg.setAttribute('viewBox', VIEW[id])
+          if (bare) {
+            // As large as the whole repetition allows: around both ends of it
+            svg.innerHTML = draw(id, 0, { bare, ink }) + draw(id, 1, { bare, ink })
+            const { x, y, width, height } = svg.getBBox()
+            svg.setAttribute('viewBox', [x - 3, y - 3, width + 6, height + 3].join(' '))
+          }
+          if (still) {
+            svg.innerHTML = draw(id, 1, { power: 1, time: 0.4, bare, ink })
+            return
+          }
+          const start = performance.now()
+          const step = (now: number) => {
+            const seconds = (now - start) / 1000
+            const { t, phase } = repetition(id, Math.min(1, seconds / SECONDS))
+            // There once, and it stays there
+            const held = phase === 'return' || seconds >= SECONDS
+            svg.innerHTML = draw(id, held ? 1 : t, { power: 1, time: seconds, bare, ink })
+            if (!held) frame = requestAnimationFrame(step)
+          }
+          frame = requestAnimationFrame(step)
         }
-        if (still) {
-          svg.innerHTML = draw(id, 1, { power: 1, time: 0.4, bare, ink })
-          return
-        }
-        const start = performance.now()
-        const step = (now: number) => {
-          const seconds = (now - start) / 1000
-          const { t, phase } = repetition(id, Math.min(1, seconds / SECONDS))
-          // There once, and it stays there
-          const held = phase === 'return' || seconds >= SECONDS
-          svg.innerHTML = draw(id, held ? 1 : t, { power: 1, time: seconds, bare, ink })
-          if (!held) frame = requestAnimationFrame(step)
-        }
-        frame = requestAnimationFrame(step)
+        // A page still loading is hidden, and nothing in it can be measured
+        seen = new ResizeObserver(() => {
+          if (!svg.clientHeight) return
+          seen?.disconnect()
+          begin()
+        })
+        seen.observe(svg)
       },
       () => {},
     )
     return () => {
       gone = true
+      seen?.disconnect()
       cancelAnimationFrame(frame)
     }
   }, [id, bare, ink])

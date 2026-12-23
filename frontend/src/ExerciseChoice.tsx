@@ -275,7 +275,7 @@ export default function ExerciseChoice({
                         onClick={() => void chooseCatalog(item)}
                       >
                         <strong>{catalogName(item, locale)}</strong>
-                        <span className="muted">{details(item)}</span>
+                        <span className="muted">{details(item, t)}</span>
                       </button>
                     </li>
                   ))}

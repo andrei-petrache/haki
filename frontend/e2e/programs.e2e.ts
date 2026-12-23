@@ -72,10 +72,20 @@ test('sign up a fresh test account', async () => {
   await session.signUp(page)
 })
 
-test('starts with no programs', async () => {
+test('with no programs: a ready-made one starts at once, and given up it leaves nothing', async () => {
   await openTraining(page, 'Programs')
 
-  await expect(page.getByText('No programs yet')).toBeVisible()
+  await page.getByRole('button', { name: /^Full body/ }).click()
+  await expect(page.locator('.plan-dose').first()).toHaveText('3 × 8')
+  await page.getByRole('button', { name: /^Start/ }).first().click()
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByText('No workouts yet')).toBeVisible()
+
+  const [made] = (await api('GET', '/programs')).body as { id: number }[]
+  await api('DELETE', '/programs/' + made.id)
+  for (const { id } of (await api('GET', '/exercises')).body as { id: number }[]) await api('DELETE', '/exercises/' + id)
+  await page.reload()
+  await openTraining(page, 'Programs')
 })
 
 test('shows what is missing before sending anything', async () => {
@@ -115,7 +125,7 @@ test('creates a two-day program with new exercises', async () => {
   await expect(page.getByRole('heading', { name: 'E2E Push/Pull' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Day 1 Push' })).toBeVisible()
   await expect(page.locator('.plan-list li', { hasText: 'E2E Bench' })).toHaveText('E2E Bench3 × 8 × 60 kg')
-  await expect(page.locator('.plan-list li', { hasText: 'E2E Dips' })).toHaveText('E2E Dips3 × 10 × bodyweight')
+  await expect(page.locator('.plan-list li', { hasText: 'E2E Dips' })).toHaveText('E2E Dips3 × 10')
   await expect(page.getByRole('heading', { name: 'Day 2 Pull' })).toBeVisible()
   await expect(page.locator('.plan-list li', { hasText: 'E2E Row' })).toHaveText(/^E2E Row4 × 10 × 52[.,]5 kg$/)
 })
@@ -171,10 +181,11 @@ test('starts a workout from a day, with the planned sets copied', async () => {
 
   await page.getByRole('button', { name: 'Start a workout from day 1, Push' }).click()
 
-  // Straight to training it; Discard leaves the workout as planned
+  // Straight to training it; saved as planned, its summary, then the workout
   await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('button', { name: 'Set 1 done' })).toBeVisible()
-  await page.getByRole('button', { name: 'Discard' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
   const bench = page.locator('.workout-exercise', { hasText: 'E2E Bench' })
   await expect(bench.locator('.sets li')).toHaveText(Array(3).fill('8 × 60 kg'))

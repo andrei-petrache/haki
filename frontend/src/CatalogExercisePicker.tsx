@@ -111,7 +111,7 @@ export default function CatalogExercisePicker({
                   <span className="grow">
                     <strong>{catalogName(item, locale)}</strong>
                     <br />
-                    <span className="muted">{details(item)}</span>
+                    <span className="muted">{details(item, t)}</span>
                   </span>
                   <button
                     type="button"

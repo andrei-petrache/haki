@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Workout, WorkoutSet } from './api'
 import Gains from './character/Gains'
-import { formatKcal, formatPlanned, formatSet, formatShortDay, localDateString } from './format'
+import { formatKcal, formatSet, formatShortDay, localDateString } from './format'
 import { useExerciseHistory } from './history'
 import { useI18n } from './i18n/context'
 import { exerciseLines, groupSets, sessionMinutes, sessionTotals } from './sessionSummary'
@@ -58,7 +58,7 @@ export default function SessionSummary({
     groupSets(sets)
       .map((group) =>
         group.count > 1
-          ? formatPlanned(group.count, group.reps, group.weight_kg, weightUnit)
+          ? `${group.count} × ${formatSet(group.reps, group.weight_kg, weightUnit)}`
           : formatSet(group.reps, group.weight_kg, weightUnit),
       )
       .join(', ')

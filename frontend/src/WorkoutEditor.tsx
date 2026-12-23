@@ -3,6 +3,8 @@ import {
   ApiError,
   createExercise,
   createWorkout,
+  deleteWorkout,
+  fetchWorkout,
   describeError,
   fetchExercises,
   fetchProgram,
@@ -19,6 +21,7 @@ import { weightToSend } from './units'
 import type { WeightUnit } from './units'
 import ExerciseChoice from './ExerciseChoice'
 import { RestBar, RestStart } from './RestTimer'
+import { clearStarted, isJustStarted } from './justStarted'
 import { restStore } from './restTimer'
 import { stillAsStarted, withTick } from './sessionSummary'
 import { markSummaryShown, summaryShown } from './summaryShown'
@@ -128,9 +131,16 @@ function ExerciseBlock({
   function setSet(setIndex: number, change: Partial<SetFields>) {
     // A record that moves while typing is not stamped in again
     setStruck(null)
+    // A plan with no weight: the one typed holds for the sets still to do
+    const was = item.sets[setIndex].weight
+    const follows = (set: SetFields, i: number) =>
+      planned?.weight_kg === 0 && i > setIndex && !done[i] && set.weight === was
     onChange({
       ...item,
-      sets: item.sets.map((set, i) => (i === setIndex ? { ...set, ...change } : set)),
+      sets: item.sets.map((set, i) => {
+        if (i === setIndex) return { ...set, ...change }
+        return change.weight !== undefined && follows(set, i) ? { ...set, weight: change.weight } : set
+      }),
     })
   }
 
@@ -188,7 +198,7 @@ function ExerciseBlock({
               <WeightInput
                 compact
                 value={set.weight}
-                placeholder={suggestion?.weight}
+                placeholder={suggestion?.weight ?? '0'}
                 unit={unit}
                 of={t('workouts.setOf', { set: setIndex + 1, exercise: index + 1 })}
                 onChange={(weight) => setSet(setIndex, { weight })}
@@ -202,7 +212,7 @@ function ExerciseBlock({
                   max={MAX_REPS}
                   step={1}
                   value={set.reps}
-                  placeholder={suggestion?.reps}
+                  placeholder={suggestion?.reps ?? '0'}
                   onChange={(event) => setSet(setIndex, { reps: event.target.value })}
                 />
               </label>
@@ -286,6 +296,7 @@ export default function WorkoutEditor({
   initial,
   onSaved,
   onCancel,
+  onDropped,
   weightUnit,
   owner,
   draft = null,
@@ -299,6 +310,8 @@ export default function WorkoutEditor({
    */
   onSaved: (saved: Workout, summary: SessionTiming | null) => void
   onCancel: () => void
+  /** Given up right after its start: the workout is gone */
+  onDropped?: () => void
   weightUnit: WeightUnit
   /** The account whose draft this editor keeps on the device */
   owner: number
@@ -399,10 +412,29 @@ export default function WorkoutEditor({
       })
   }, [fields, done, ticks, initial, workoutId, owner, weightUnit, busy])
 
-  /** Discard: this workout's draft goes, and the editor closes. */
-  function discard() {
+  /**
+   * Discard: this workout's draft goes, and the editor closes. One only just
+   * started from a program goes too, unless it was saved elsewhere meanwhile.
+   */
+  async function discard() {
     clearDraft(localStorage, owner, workoutId)
-    onCancel()
+    if (!initial || !isJustStarted(initial.id)) return onCancel()
+    if (saving.current) return
+    saving.current = true
+    setBusy(true)
+    try {
+      const now = await fetchWorkout(token, initial.id)
+      if (JSON.stringify(now.exercises) !== JSON.stringify(initial.exercises)) return onCancel()
+      await deleteWorkout(token, initial.id)
+      clearStarted(initial.id)
+      restStore.stop()
+      ;(onDropped ?? onCancel)()
+    } catch (err) {
+      setSaveError(describeError(err))
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
   }
 
   // Started from a program: its day, to show the plan beside what was done
@@ -597,6 +629,9 @@ export default function WorkoutEditor({
         ? await updateWorkout(token, initial.id, input)
         : await createWorkout(token, input)
       clearDraft(localStorage, owner, workoutId)
+      if (initial) clearStarted(initial.id)
+      // Over: no set left to rest for
+      restStore.stop()
       // A summary for the save that first logs the session: a new workout,
       // or one Start made from a program day that still holds just its plan
       // on the server and whose summary this device has not shown (a session
@@ -785,7 +820,7 @@ export default function WorkoutEditor({
       <FieldError errors={errors} field={NOTE_KEY} />
 
       <div className="actions">
-        <button type="button" className="link" onClick={discard}>
+        <button type="button" className="link" onClick={() => void discard()} disabled={busy}>
           {t('workouts.discard')}
         </button>
       </div>

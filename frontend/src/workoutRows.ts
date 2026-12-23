@@ -34,7 +34,8 @@ export function untouchedPlan(
   return (
     planned !== null &&
     set.reps === String(planned.reps) &&
-    set.weight === weightFieldText(planned.weight_kg, unit)
+    // No weight in the plan: any is the user's own choice, not a change to it
+    (planned.weight_kg === 0 || set.weight === weightFieldText(planned.weight_kg, unit))
   )
 }
 

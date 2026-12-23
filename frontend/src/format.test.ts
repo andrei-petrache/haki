@@ -72,7 +72,7 @@ describe('shorten', () => {
 describe('formatPlanned', () => {
   it('writes sets × reps × weight, or bodyweight for 0 kg', () => {
     expect(formatPlanned(3, 8, 60)).toBe('3 × 8 × 60 kg')
-    expect(formatPlanned(3, 10, 0)).toBe('3 × 10 × bodyweight')
+    expect(formatPlanned(3, 10, 0)).toBe('3 × 10')
   })
 })
 
