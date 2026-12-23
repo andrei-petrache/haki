@@ -130,7 +130,7 @@ export function HunterStats({ hunter }: { hunter: Hunter }) {
   return (
     <section className="hud stats" aria-labelledby="stats-title">
       <div className="hud-head">
-        <h2 id="stats-title">{t('stat.title')}</h2>
+        <h2 id="stats-title"><Glyph name="bolt" />{t('stat.title')}</h2>
       </div>
       <dl>
         {STATS.map((stat) => (
@@ -163,7 +163,7 @@ export function Badges({ hunter }: { hunter: Hunter }) {
   return (
     <section className="hud" aria-labelledby="badges-title">
       <div className="hud-head">
-        <h2 id="badges-title">{t('badge.title')}</h2>
+        <h2 id="badges-title"><Glyph name="trophy" />{t('badge.title')}</h2>
       </div>
       <ul role="list" className="badges">
         {hunter.badges.map((badge) => (

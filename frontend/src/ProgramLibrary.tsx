@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Glyph from './Glyph'
 import { describeError } from './api'
 import type { CatalogExercise } from './api'
 import { catalogName } from './catalog'
@@ -39,7 +40,7 @@ export default function ProgramLibrary({ token, onAdded }: { token: string; onAd
 
   return (
     <section className="library">
-      <h3>{t('library.programs')}</h3>
+      <h3><Glyph name="grid" />{t('library.programs')}</h3>
       <p className="muted">{t('starter.intro')}</p>
       <ul className="program-list" role="list">
         {STARTERS.map((starter) => {

@@ -719,12 +719,14 @@ export default function TodayPage({
   weightUnit,
   userId,
   onOpenWorkout,
+  onNewWorkout,
   onOpenTab,
   onSwitchLanguage,
 }: {
   onSwitchLanguage: () => void
   token: string
   // The next step is on another tab: a target in Profile, training to begin
+  onNewWorkout: () => void
   onOpenTab: (tab: 'profile' | 'workouts' | 'programs' | 'progress') => void
   // A workout just started from the next program day: Workouts opens it
   /** In the Training tab: to train it now, or to read it */
@@ -1212,6 +1214,7 @@ export default function TodayPage({
           />
             <DashBadge hunter={hunter} onOpen={() => onOpenTab('progress')} />
             <DashQuick
+              onNewWorkout={onNewWorkout}
               onLogFood={() => document.getElementById('journal')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
               onOpen={onOpenTab}
             />

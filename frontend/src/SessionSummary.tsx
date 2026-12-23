@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import Glyph from './Glyph'
 import type { Workout, WorkoutSet } from './api'
 import Gains from './character/Gains'
 import { formatKcal, formatSet, formatShortDay, localDateString } from './format'
@@ -106,7 +107,7 @@ export default function SessionSummary({
 
       {lines.length > 0 && (
         <>
-          {lines.some((line) => line.trend !== null) && <h3>{t('summary.vsLast')}</h3>}
+          {lines.some((line) => line.trend !== null) && <h3><Glyph name="trend" />{t('summary.vsLast')}</h3>}
           <ul className="summary-lines">
             {lines.map((line) => (
               <li key={line.exerciseId}>

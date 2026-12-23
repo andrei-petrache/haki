@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
+import Glyph from './Glyph'
 import type { ExerciseProgress, Progress, WeekTraining } from './api'
 import { formatKcal, formatSet, formatShortDay, formatWeightIn } from './format'
 import { useI18n } from './i18n/context'
@@ -33,6 +34,7 @@ export default function ProgressView({ progress, unit }: { progress: Progress; u
       <div className="progress-top">
         <section aria-labelledby="progress-month">
           <h3 id="progress-month" className="overline">
+            <Glyph name="calendar" />
             {t('progress.month', { month: monthName(month.month_start) })}
           </h3>
           <dl className="progress-stats">
@@ -54,6 +56,7 @@ export default function ProgressView({ progress, unit }: { progress: Progress; u
       {exercises.length > 0 && (
         <section aria-labelledby="progress-exercises">
           <h3 id="progress-exercises">
+            <Glyph name="trophy" />
             {t('progress.exercises')}
           </h3>
           <ul className="progress-exercises">
@@ -105,6 +108,7 @@ function WeekVolumes({ weeks, unit }: { weeks: WeekTraining[]; unit: WeightUnit 
   return (
     <section aria-labelledby="progress-weeks">
       <h3 id="progress-weeks" className="overline">
+        <Glyph name="plates" />
         {title}
       </h3>
       <p className="progress-read" aria-hidden="true">

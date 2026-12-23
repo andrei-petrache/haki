@@ -1142,12 +1142,21 @@ h3 {
 }
 
 /* Every page is made of the same panels */
-.program-list,
+.history .program-list,
+.history .month,
+.library,
 .plan-day,
 .weight-page > section,
+.body-page > .weight-card,
 .week-page > section,
-.progress-exercises,
+.progress-top > section,
+.progress-top + section,
+.workout-exercise,
 .foods-card .food-list,
+.foods-card > .panel,
+.foods-detail,
+.saved-meals,
+.session-summary .summary-block,
 .journal .home-side,
 .profile-col > section:not(.licence) {
   padding: 1rem;
@@ -1156,7 +1165,7 @@ h3 {
   background: var(--panel);
 }
 
-.program-list,
+.history .program-list,
 .foods-card .food-list {
   padding-block: 0;
 }
@@ -1200,13 +1209,21 @@ summary {
   position: absolute;
   z-index: -1;
   inset: 0 0 auto;
-  height: 11rem;
+  height: 15rem;
   background:
-    linear-gradient(90deg, var(--ground) 10%, transparent 75%),
-    url('../art/dash/hero.webp') 42% 18% / auto 15rem no-repeat;
-  opacity: 0.4;
-  mask-image: linear-gradient(#000 20%, transparent);
+    linear-gradient(90deg, var(--ground) 30%, transparent 85%),
+    var(--scene, url('../art/dash/hero.webp') 60% 10% / auto 17rem no-repeat);
+  opacity: 0.8;
+  mask-image: linear-gradient(#000 45%, transparent);
   pointer-events: none;
+}
+
+.container:is([data-tab='workouts'], [data-tab='programs']) {
+  --scene: url('../art/dash/fighter.webp') 100% 8% / auto 19rem no-repeat;
+}
+
+.container[data-tab='foods'] {
+  --scene: url('../art/dash/castle.webp') 100% 8% / 21rem auto no-repeat;
 }
 
 /* In a list of results the field stays where the finger is */
@@ -1844,4 +1861,320 @@ summary {
   display: block;
   width: clamp(8rem, 16vw, 14rem);
   height: auto;
+}
+
+/*
+ * The other pages, in the words of Today: the title as the greeting, a
+ * picture and a colour for each kind of thing, panels one hairline apart.
+ */
+.page-head h2,
+.program-detail > h2,
+.workout-detail .page-head h2 {
+  font-size: clamp(1.75rem, 7vw, 2.375rem);
+  font-style: italic;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 1.5rem #000;
+}
+
+:is(section, aside, div) > :is(h2, h3):has(> .glyph) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.progress-top .overline:has(> .glyph),
+.foods-card > .panel > h3:has(> .glyph),
+.foods-detail > :is(h2, h3):has(> .glyph) {
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+section:not(.dash-card, .fuel, .quests, .session-panel) > :is(h2, h3):has(> .glyph) {
+  margin-bottom: 0.875rem;
+}
+
+.glyph-target,
+.glyph-foods,
+.glyph-trend,
+.glyph-workouts,
+.glyph-bolt,
+.glyph-grid,
+.glyph-calendar {
+  color: var(--red);
+}
+
+.glyph-trophy,
+.glyph-star {
+  color: var(--gold);
+}
+
+.glyph-scale,
+.glyph-globe {
+  color: var(--sky);
+}
+
+.glyph-plates {
+  color: var(--violet);
+}
+
+.tabs .glyph,
+.dash-quick .glyph {
+  color: inherit;
+}
+
+.week-page,
+.weight-page,
+.body-page,
+.progress-top,
+.history {
+  gap: 0.75rem;
+}
+
+.history .month,
+.progress-top + section,
+.library,
+.saved-meals,
+.workout-exercise {
+  margin-top: 0.75rem;
+}
+
+.library .program-list > li:last-child,
+.month li:last-child,
+.month ul {
+  border: 0;
+}
+
+.month h3 .muted {
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.foods-card > .panel,
+.foods-detail {
+  margin-inline: 0;
+}
+
+/* The numbers of a week, a month or a workout, as Today's */
+:is(.progress-stats, .week-stats) .kcal,
+.progress-stats strong {
+  font-size: 1.5rem;
+}
+
+.progress-stats > div:last-child {
+  border: 0;
+}
+
+/* Colours by what they measure: food in gold, lifting in violet */
+.kcal-bar:not(.over) {
+  background: linear-gradient(#ff9d3c, #d9691b);
+}
+
+.kcal-target,
+.swatch.target {
+  height: 1px;
+  background: var(--muted);
+}
+
+.progress-columns > span > span {
+  background: #3d2a54;
+}
+
+.progress-columns > .chosen > span,
+.muscle-fill {
+  background: linear-gradient(#c477f7, #8a3cc4);
+}
+
+.muscle-fill {
+  background: linear-gradient(90deg, #8a3cc4, #c477f7);
+}
+
+.muscle-track {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+/* A row of choices, as the chart's on Today */
+.segmented {
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--panel-line);
+  border-radius: 0.75rem;
+  background: var(--field);
+}
+
+.segmented button,
+.segmented button + button {
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.segmented button[aria-pressed='true'],
+.result.open .segmented button[aria-pressed='true'] {
+  background: #5a1220;
+  color: #fff;
+}
+
+.rank-hero-emblem img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The live workout */
+.session-when {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.session-count::before {
+  content: '\2022';
+  margin-right: 0.5rem;
+}
+
+.step-sets {
+  gap: 0.1875rem;
+}
+
+.step-sets > span {
+  border-radius: 1rem;
+  background: #35323e;
+  transform: none;
+}
+
+.step-sets > .on {
+  background: var(--red);
+}
+
+.session-step[aria-current] .step-sets {
+  height: 0.5rem;
+}
+
+.session-step[aria-current] .step-sets > span:not(.on) {
+  background: #6a2530;
+}
+
+.live .now .icon {
+  border: 1px solid var(--edge);
+  border-radius: 0.625rem;
+  background: var(--raised);
+  color: var(--text);
+}
+
+.live .now :is(.weight-input > .icon + .icon, .reps-more) {
+  border-color: #8d2333;
+  background: #5a1220;
+}
+
+.library .program-list {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.library > p + .program-list {
+  margin-top: 0.5rem;
+}
+
+.rank-hero-emblem {
+  width: 7.5rem;
+}
+
+.progress-read {
+  align-items: baseline;
+}
+
+.progress-read strong {
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+
+.weight-card .card-head {
+  margin-bottom: 0.75rem;
+}
+
+.history .month + .month {
+  margin-top: 0.75rem;
+}
+
+.rank-hero + .progress-top {
+  margin-top: 0.75rem;
+}
+
+.go-heavier {
+  border: 1px solid #5a1220;
+  border-radius: 0.625rem;
+  background: #1c1015;
+}
+
+.go-heavier strong {
+  color: var(--red);
+}
+
+/* The character stands in the same night */
+.character-stage {
+  margin: 0.75rem 0;
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius);
+  background: url('../art/dash/hero.webp') 45% 0 / auto 24rem no-repeat, var(--panel);
+}
+
+.character-words {
+  padding-inline: 1rem;
+  border-top: 1px solid var(--panel-line);
+  background: #0f0e13;
+}
+
+.profile,
+.profile-col {
+  gap: 0.75rem;
+}
+
+.live .now :is(.weight-input > .icon + .icon, .reps-more) {
+  color: #fff;
+}
+
+.rank-hero {
+  margin-bottom: 0.75rem;
+}
+
+.character-words h2 {
+  top: 1rem;
+  left: 1rem;
+}
+
+.week-page {
+  align-items: start;
+}
+
+.muscle-groups {
+  gap: 0.75rem;
+}
+
+.muscle-groups > * {
+  padding: 1rem;
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.muscle-groups h3 {
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.muscle-groups li:last-child button {
+  border: 0;
 }

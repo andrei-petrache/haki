@@ -1,3 +1,4 @@
+import crest from './art/dash/crest.webp'
 import { useState } from 'react'
 import { WeekCuts } from './HomeSide'
 import CharacterView from './character/CharacterView'
@@ -21,7 +22,7 @@ function RankHero({ weeks }: { weeks: Progress['weeks'] }) {
   return (
     <section className="rank-hero" aria-labelledby="rank-name">
       <div className="rank-hero-emblem">
-        <RankEmblem level={level} />
+        <img src={crest} alt="" width="340" height="372" />
       </div>
       <div className="rank-hero-text">
         <h2 id="rank-name">{name}</h2>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Glyph from './Glyph'
 import { ApiError, describeError, fetchCurrentTarget, setGoal } from './api'
 import type { CurrentTarget, TargetMode, User } from './api'
 import { GOAL_OPTIONS, goalAmount, knownReasons } from './bodyWeight'
@@ -98,7 +99,7 @@ export function GoalEditor({
         void save()
       }}
     >
-      <h3>{t('goal.title')}</h3>
+      <h3><Glyph name="trend" />{t('goal.title')}</h3>
       <fieldset className="segmented mode-choice">
         <legend className="visually-hidden">{t('goal.mode')}</legend>
         {(['manual', 'adaptive'] as const).map((value) => (

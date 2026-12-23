@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Glyph from './Glyph'
 import { ApiError, CATALOG_PAGE_SIZE, copyCatalogFood, describeError, searchCatalogFoods } from './api'
 import type { CatalogFood } from './api'
 import { catalogLanguage, catalogName, searchText, sourceLabel } from './catalog'
@@ -94,7 +95,7 @@ export default function CatalogFoodPicker({
 
   return (
     <section className={embedded ? 'panel catalog-picker' : 'catalog-picker'}>
-      {embedded ? <h3>{t('catalog.foodsTitle')}</h3> : <h2>{t('catalog.foodsTitle')}</h2>}
+      {embedded ? <h3><Glyph name="foods" />{t('catalog.foodsTitle')}</h3> : <h2><Glyph name="foods" />{t('catalog.foodsTitle')}</h2>}
       <label>
         {t('catalog.search')}
         <input
