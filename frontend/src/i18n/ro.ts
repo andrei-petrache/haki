@@ -384,7 +384,7 @@ export const ro: Dictionary = {
   'exercise.choose': 'Alege un exercițiu…',
   'exercise.new': 'Exercițiu nou…',
   'exercise.newName': 'Numele exercițiului nou',
-  'exercise.searchPlaceholder': 'Caută: exercițiile tale, apoi catalogul',
+  'exercise.searchPlaceholder': 'Ale tale, apoi catalogul',
   'exercise.change': 'Schimbă',
   'exercise.changeName': 'Schimbă exercițiul {name}',
   'exercise.keep': 'Păstrează {name}',

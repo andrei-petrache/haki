@@ -1815,6 +1815,11 @@ button.food-open:hover:not(:disabled) {
   box-shadow: inset 3px 0 0 var(--steel);
 }
 
+/* The form stands clear of the steel edge */
+.food-list > li.food-editing {
+  padding: 0.75rem 0.75rem 0.75rem 0.9rem;
+}
+
 /* New food or From the catalog: the one open is chosen */
 .foods-card .actions button.secondary[aria-expanded='true'] {
   border-color: var(--steel);

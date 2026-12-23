@@ -58,7 +58,8 @@ const DRAWINGS: Record<FoodGroup | 'own', readonly [line: string, fill: string]>
 }
 
 export function FoodIcon({ group }: { group?: FoodGroup | null }) {
-  const [line, fill] = DRAWINGS[group ?? 'own']
+  // An open tab can meet a group newer than itself: it draws the plate
+  const [line, fill] = DRAWINGS[group ?? 'own'] ?? DRAWINGS.own
   return (
     <span className="food-icon" aria-hidden="true">
       <svg width="22" height="22" viewBox="0 0 24 24">

@@ -683,7 +683,7 @@ button.tab[aria-current='page']:hover:not(:disabled) {
     background: none;
   }
 
-  .food-open,
+  button.food-open,
   .catalog-picker .rows > li {
     gap: 0.6rem;
   }
