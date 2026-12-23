@@ -16,6 +16,9 @@ replicas:
 # The app images come from the shared component, never from an images: list
 # here (CI refuses one): the tags live in one place only.
 components:
+  # The weekly import of Open Food Facts' Romanian products, on staging only
+  # for now. Above images, which sets its image too
+  - ../../components/off-import
   - ../../components/images
 
 # A rule of its own for /api, first, with the same destination as every

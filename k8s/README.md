@@ -27,6 +27,7 @@ every environment shares, and each overlay in `overlays/` adds what differs.
 | `argocd/project-apps.yaml` | the ArgoCD project `haki-apps`: Applications only, into `argocd` only, from this repository only |
 | `argocd/haki-apps.yaml` | the ArgoCD Application `haki-apps`: `argocd/haki-prod.yaml` on `main`, and no other file; never prunes |
 | `components/images/` | the app image tags (backend, frontend, migration), included by both overlays; an active `rollback-pin.yaml` sits next to them |
+| `components/off-import/` | CronJob `haki-off-import`: Open Food Facts' Romanian products, every week, and its pods' NetworkPolicy; in `overlays/staging` only |
 | `components/tunnel/` | public access to prod through a Cloudflare Tunnel; in no overlay, so nothing runs it (`docs/go-live/tunnel.md`) |
 | `overlays/prod/` | namespace `haki`; the image tags from `components/images`, at the commit prod is promoted to; the frontend's `BACKEND_URL` |
 | `overlays/staging/` | namespace `haki-staging`, its own database, 1 backend replica; the image tags from `components/images`; its `BACKEND_URL` |
@@ -518,6 +519,50 @@ Staging and prod both run it (`check-manifests.sh` requires it in every
 overlay). It reached prod at a promotion, after review's GO, with a fresh
 dump first. That promotion changed only the hook, so the import first runs
 on prod at the next full sync: the next promotion that moves an image.
+
+## Open Food Facts import
+
+`components/off-import` (staging only) fills `off_products` with the packaged
+products sold in Romania, every Sunday at 12:00, so that fewer scans need a live
+lookup ([measurements and terms](../docs/research/off-import.md)). An init
+container downloads the export (1.6 GB) into an `emptyDir` and unpacks it once to
+its end; only then does `python -m app.off_import` run. So a download that fails
+or is cut short changes no rows. The import deletes nothing.
+
+**Before the overlay with it reaches `main`,** the ArgoCD project `haki` must
+allow two more kinds, or every staging sync fails. It is a change of
+permissions, so Andrei's: two lines in `namespaceResourceWhitelist` of
+`argocd/project.yaml`, then `kubectl apply -f k8s/argocd/project.yaml`.
+
+```yaml
+    - { group: batch, kind: CronJob }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+```
+
+Start one run by hand, and read it:
+
+```bash
+kubectl -n haki-staging create job --from=cronjob/haki-off-import haki-off-import-manual
+kubectl -n haki-staging logs -f job/haki-off-import-manual --all-containers
+kubectl -n haki-staging delete job haki-off-import-manual   # before the next one
+```
+
+Exit codes: 2 = not the whole export, or over 2,000,000,000 bytes; 3 = database
+unreachable; 4 = another import is running; 5 = the download failed. 2 and 4 are
+not retried, the others once.
+
+For prod, later: the same line under `components:` in its overlay, the
+NetworkPolicy line in `argocd/project-prod.yaml`, and the check in
+`check-manifests.sh` that keeps it on staging.
+
+Into the local database, from `backend/`, with the migrations applied:
+
+```bash
+../.venv/bin/python -m app.off_download ~/off-products.csv.gz
+../.venv/bin/python -m app.off_import ~/off-products.csv.gz --region romania
+```
+
+`--dry-run` on the second one only counts.
 
 ## Monitoring
 
@@ -1130,7 +1175,8 @@ this touches the Compose `db-data` volume.
 - **Phases by hand:** kubectl does not know the order above. The manifests
   now carry it for ArgoCD as sync waves (`argocd.argoproj.io/sync-wave`:
   config -2, database -1, migrations 0 as a Sync hook, backend 1, frontend 2,
-  gateway 3, catalog import 4 as a Sync hook, prod's backup 5);
+  gateway 3, catalog import 4 as a Sync hook, prod's backup and staging's Open Food Facts
+  import 5);
   `check-manifests.sh` checks the order. kubectl ignores those
   annotations, so prod keeps the manual phases until ArgoCD takes it over in
   S9; staging moved to ArgoCD in S8.

@@ -201,13 +201,16 @@ asks that a *Derivative Database* used publicly be offered under the same
 licence (4.4 and 4.6). Is the table `off_products` one?
 
 **The facts.** It is a table of its own, with no user in it. It is not a plain
-copy, and the docstring of `backend/app/barcode.py` lists every change: only some
-fields are kept; the barcode is padded with zeros to 14 digits; a missing name
+copy, and the docstring of `backend/app/off_products.py` lists every change: only
+some fields are kept; the barcode is padded with zeros to 14 digits; a missing name
 falls back to the English one; texts are cleaned of characters the database
 cannot hold and of spaces around them, and cut when long; numbers written as text
 are read as numbers, and what is no number or no plausible date is left out;
-calories are worked out from kilojoules when missing. It also holds only the
-products that someone looked up.
+calories are worked out from kilojoules when missing. It holds two
+kinds of products: those that someone looked up, and, where the weekly import
+runs (staging only today), those of Open Food Facts' export that are tagged as
+sold in Romania and have a valid barcode, a name and all four values
+(`backend/app/off_import.py`; 13,457 on 21 December 2026).
 
 A food that a user saves from a lookup is a row of their own in `foods`. It holds
 the values as the user saved them and the product's barcode, which carries the
@@ -231,7 +234,10 @@ code is public already. Put this text where the credit links to:
 > made available under the Open Database License (ODbL) 1.0:
 > https://opendatacommons.org/licenses/odbl/1-0/. Haki's version of the data is
 > offered under the same licence. How it is made from the original: only products
-> that a user looked up; only the barcode, name, Romanian name, brand, quantity,
+> that a user looked up, and those of the data export that are tagged as sold in
+> Romania and have a valid barcode, a name, and usable values for energy, protein,
+> carbohydrates and fat; a Romanian name from an earlier lookup is kept when the
+> export replaces a product; only the barcode, name, Romanian name, brand, quantity,
 > date of last change, and kcal, protein, carbohydrates and fat per 100 g; the
 > barcode padded with zeros to 14 digits; the English name where the general one
 > is missing; NUL characters and the spaces around a text removed, each half of a
@@ -239,11 +245,11 @@ code is public already. Put this text where the credit links to:
 > quantities to 100, a text left empty left out; numbers written as text read as
 > numbers, values that are not finite numbers left out, and dates of last change
 > outside 1970-9999 too; kcal = kJ / 4.184 where kcal is missing. The code:
-> `backend/app/barcode.py`.
+> `backend/app/off_products.py`, `backend/app/off_import.py`.
 
 **Second choice: the table**, if someone entitled to it does not accept the
-method. Export that table only, without `fetched_at` and `off_last_modified`, which
-hint at when somebody looked a product up:
+method. Export that table only, without `fetched_at`, `off_last_modified` and
+`from_export`, which hint at what somebody looked up, and when:
 
 ```sql
 \copy (SELECT gtin, name, name_ro, brand, quantity, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g FROM off_products ORDER BY gtin) TO 'haki-off-products.csv' CSV HEADER

@@ -1,0 +1,12 @@
+# The weekly import of Open Food Facts' Romanian products (k8s/README.md, "Open
+# Food Facts import"): a CronJob and the NetworkPolicy of its pods. In
+# overlays/staging only. An overlay takes it with
+#   - ../../components/off-import
+# before components/images, which sets the image of what is above it, once its
+# ArgoCD project allows CronJob and NetworkPolicy.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - cronjob.yaml
+  - networkpolicy.yaml
