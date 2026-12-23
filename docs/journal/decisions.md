@@ -219,6 +219,7 @@ can be verified, even when it is slower.
 | One lifter on the login page and beside the first steps, on a computer only (#437, #438) | The first page was a small form on a black window; the drawing is code that was there already, loaded apart. On a phone the form needs the room |
 | A drawing that fails to load says so in its place (#428) | React's `lazy` throws, and the whole app went blank without signal in the gym |
 | A catalog food has a group (20 of them), from USDA's own category, with a short list of exceptions by name | For a small drawing beside each food: no photos to license or pay for, and USDA files eggs with dairy and juice with fruit |
+| Open Food Facts' products sold in Romania (13,457 usable) are imported in bulk every week, into their own table, on staging first (Andrei, 23 December 2026, #357); this replaces "never in bulk" of November | Live lookups are limited to 15 a minute for everyone together. Romania adds 2.6 MB; Europe does not fit the volumes. The credit and the ODbL offer stay as they were, and a lawyer has not confirmed them |
 
 ## Bugs caught before they shipped
 
