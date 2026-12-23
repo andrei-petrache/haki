@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { WeekCuts } from './HomeSide'
+import CharacterView from './character/CharacterView'
 import ProgressView from './ProgressView'
 import RankEmblem from './RankEmblem'
 import { WeekView } from './Week'
@@ -79,15 +80,16 @@ function Body({ token, unit }: { token: string; unit: WeightUnit }) {
 }
 
 const VIEWS = [
+  { view: 'character', label: 'body.title' },
   { view: 'training', label: 'progress.training' },
   { view: 'week', label: 'progress.week' },
   { view: 'body', label: 'weight.title' },
 ] as const
 
-/** Progress, one question at a time: strength and rank, the week, the body. */
+/** Progress, one question at a time: the character, strength and rank, the week, the body. */
 export default function ProgressPage({ token, unit }: { token: string; unit: WeightUnit }) {
   const { t } = useI18n()
-  const [view, setView] = useState<(typeof VIEWS)[number]['view']>('training')
+  const [view, setView] = useState<(typeof VIEWS)[number]['view']>('character')
   return (
     <div className="page progress-page">
       <nav className="sub-tabs" aria-label={t('progress.views')}>
@@ -102,6 +104,7 @@ export default function ProgressPage({ token, unit }: { token: string; unit: Wei
           </button>
         ))}
       </nav>
+      {view === 'character' && <CharacterView token={token} />}
       {view === 'training' && <Training token={token} unit={unit} />}
       {view === 'week' && <WeekView token={token} unit={unit} />}
       {view === 'body' && <Body token={token} unit={unit} />}
