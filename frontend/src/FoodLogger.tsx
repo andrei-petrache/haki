@@ -8,6 +8,7 @@ import {
 import type { EntryPortion, Food, FoodSearchResult, MealEntry, MealType, MealEntryInput, Portion } from './api'
 import { catalogLanguage, sourceLabel } from './catalog'
 import { foodPicks } from './foodPicks'
+import { FoodIcon } from './FoodIcon'
 import { formatDecimal, formatKcal } from './format'
 import { EstimateMark, EstimateNote, EstimateTag } from './Estimate'
 import { useI18n } from './i18n/context'
@@ -302,22 +303,25 @@ export default function FoodLogger({
           aria-expanded={isOpen}
           onClick={() => setOpen(isOpen ? null : candidate)}
         >
-          <strong>{name}</strong>
-          {estimated && <EstimateTag />}
-          <span className="muted">
-            {last
-              ? t('log.lastTime', {
-                  amount: last.portion
-                    ? portionLabel(last.portion, last.portion.count, locale)
-                    : `${formatDecimal(last.grams)}\u00a0g`,
-                  kcal: formatKcal(kcalFor(food.calories_per_100g, last.grams)),
-                })
-              : t('foods.row', {
-                  kcal: formatDecimal(food.calories_per_100g),
-                  protein: formatDecimal(food.protein_per_100g),
-                  carbs: formatDecimal(food.carbs_per_100g),
-                  fat: formatDecimal(food.fat_per_100g),
-                })}
+          <FoodIcon group={food.food_group} />
+          <span className="result-text">
+            <strong>{name}</strong>
+            {estimated && <EstimateTag />}
+            <span className="muted">
+              {last
+                ? t('log.lastTime', {
+                    amount: last.portion
+                      ? portionLabel(last.portion, last.portion.count, locale)
+                      : `${formatDecimal(last.grams)}\u00a0g`,
+                    kcal: formatKcal(kcalFor(food.calories_per_100g, last.grams)),
+                  })
+                : t('foods.row', {
+                    kcal: formatDecimal(food.calories_per_100g),
+                    protein: formatDecimal(food.protein_per_100g),
+                    carbs: formatDecimal(food.carbs_per_100g),
+                    fat: formatDecimal(food.fat_per_100g),
+                  })}
+            </span>
           </span>
         </button>
         {isOpen && (

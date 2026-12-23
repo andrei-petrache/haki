@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EstimateNote, EstimateTag } from './Estimate'
+import { FoodIcon } from './FoodIcon'
 import {
   createFood,
   deleteFood,
@@ -429,7 +430,9 @@ export default function FoodsPage({ token }: { token: string }) {
       <section className="card foods-card">
         <div className="card-head">
           <h2>{t('foods.yours')}</h2>
-          {foods && foods.length > 0 && <span className="muted kcal">{foods.length}</span>}
+          {foods && foods.length > 0 && (
+            <span className="muted small">{t('foods.countPer100g', { count: foods.length })}</span>
+          )}
         </div>
         {/* Nothing to filter yet (or the list did not come): the way in comes first */}
         {foods?.length !== 0 && !(foods === null && error) && (
@@ -512,6 +515,7 @@ export default function FoodsPage({ token }: { token: string }) {
                     }}
                     onClick={() => openFood(food.id)}
                   >
+                    <FoodIcon group={food.food_group} />
                     <span className="grow">
                       <span className="visually-hidden">{t('common.edit')}: </span>
                       <strong>{displayName(food, locale)}</strong>
