@@ -2178,3 +2178,8 @@ section:not(.dash-card, .fuel, .quests, .session-panel) > :is(h2, h3):has(> .gly
 .muscle-groups li:last-child button {
   border: 0;
 }
+
+/* The moon of the scene is behind the character already */
+.character-stage .body3d::before {
+  display: none;
+}
