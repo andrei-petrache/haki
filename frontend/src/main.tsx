@@ -11,10 +11,13 @@ import '@fontsource/saira-condensed/700.css'
 import './index.css'
 import App from './App.tsx'
 import { takeResetToken } from './reset'
+import { takeInviteCode } from './invite'
 
 // Once, before React renders (StrictMode runs initializers twice): on
 // /reset the token leaves the address bar and history right away
 const resetToken = takeResetToken(window.location, window.history)
+// The same for /invite: the code leaves the address, kept for this tab
+const inviteCode = takeInviteCode(window.location, window.history, sessionStorage)
 
 // Installable, and the app shell opens offline (public/sw.js). Only in a
 // built app: the dev server's modules are not hashed files to cache
@@ -26,6 +29,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App resetToken={resetToken} />
+    <App resetToken={resetToken} inviteCode={inviteCode} />
   </StrictMode>,
 )

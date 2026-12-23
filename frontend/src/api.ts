@@ -13,6 +13,9 @@ export type User = {
   // Phase 3: how the daily target is set, and the weekly goal (kg, signed)
   target_mode?: TargetMode
   goal_kg_per_week?: number | null
+  // Whether this account may invite (invitations on, and it is one of those
+  // allowed); missing from an older server: no
+  can_invite?: boolean
 }
 
 export type TargetMode = 'manual' | 'adaptive'
@@ -346,10 +349,15 @@ function json(method: string, data: unknown): RequestInit {
   return { method, body: JSON.stringify(data) }
 }
 
-export function signup(email: string, password: string): Promise<User> {
+/**
+ * Make an account. While invitations are on it needs the code from an
+ * invitation link: 403 invitation_required without one, 400
+ * invalid_invitation for one expired, used, taken back or unknown.
+ */
+export function signup(email: string, password: string, invitation?: string | null): Promise<User> {
   return request<User>('/auth/signup', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(invitation ? { email, password, invitation } : { email, password }),
   })
 }
 
@@ -1069,10 +1077,34 @@ export async function exportAccount(token: string, password: string, today: stri
 }
 
 /** Which optional features the server has switched on; no account needed, cached a minute. */
-export type Features = { password_reset: boolean; body_weight: boolean; export: boolean }
+// invitations: on, signup needs an invitation (missing from an older server: off)
+export type Features = { password_reset: boolean; body_weight: boolean; export: boolean; invitations?: boolean }
 
 export function fetchFeatures(): Promise<Features> {
   return request<Features>('/features')
+}
+
+// Invitations (backend app/invitations.py): only while they are on, else
+// every one of these answers 404. A used invitation leaves the list.
+
+export type Invitation = { id: number; created_at: string; expires_at: string }
+
+/** The only answer that holds the link: it is not kept anywhere. */
+export type NewInvitation = Invitation & { link: string }
+
+/** The account's open invitations, newest first. */
+export function fetchInvitations(token: string): Promise<Invitation[]> {
+  return request<Invitation[]>('/auth/me/invitations', {}, token)
+}
+
+/** 403 invitation_not_allowed; 409 invitation_limit with too many open. */
+export function createInvitation(token: string): Promise<NewInvitation> {
+  return request<NewInvitation>('/auth/me/invitations', { method: 'POST' }, token)
+}
+
+/** Its link stops working. 404 invitation_not_found: used or expired meanwhile. */
+export function withdrawInvitation(token: string, id: number): Promise<void> {
+  return request<void>(`/auth/me/invitations/${id}`, { method: 'DELETE' }, token)
 }
 
 // Consent for health data (phase 4; backend's feat/consent). Behind the
