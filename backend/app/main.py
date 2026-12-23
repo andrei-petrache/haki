@@ -27,6 +27,7 @@ from app.foods import router as foods_router
 from app.invitations import router as invitations_router
 from app.logs import keep_values_out_of_tracebacks
 from app.metrics import record_request, route_template, start_metrics_server
+from app.muscles import router as muscles_router
 from app.password_reset import router as password_reset_router
 from app.portions import router as portions_router
 from app.programs import router as programs_router
@@ -78,6 +79,7 @@ app.include_router(features_router)
 app.include_router(consent_router)
 app.include_router(dashboard_router)
 app.include_router(progress_router)
+app.include_router(muscles_router)
 app.include_router(barcode_router)
 app.include_router(training_router)
 # Every HTTPException and every 422 answers {"detail", "code"} (app/errors.py)

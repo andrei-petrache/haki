@@ -1,3 +1,4 @@
+import type { MuscleId } from './character/muscles'
 import { hasMessage, tActive } from './i18n/i18n'
 import { TOKEN_KEY, tokenSubject } from './session'
 
@@ -1210,6 +1211,33 @@ export type Progress = {
   month: MonthTraining
   previous_month: MonthTraining
   exercises: ExerciseProgress[]
+}
+
+export type MusclePoints = {
+  id: MuscleId
+  points: number
+  earned: number
+  // Gained in the last seven days, today included, and today alone
+  recent: number
+  today: number
+  fading: boolean
+}
+
+export type Muscles = {
+  muscles: MusclePoints[]
+  // Logged exercises whose muscles are not known
+  unknown: string[]
+  rest_days: number | null
+  // 0 to 1
+  fat: number
+  fat_change: number
+  days_logged: number
+  days_balanced: number
+}
+
+/** The character on `today` (app/muscles.py). */
+export function fetchMuscles(token: string, today: string): Promise<Muscles> {
+  return request<Muscles>(`/progress/muscles?${new URLSearchParams({ today })}`, {}, token)
 }
 
 export function fetchProgress(token: string, today: string): Promise<Progress> {
