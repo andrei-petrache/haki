@@ -760,4 +760,6 @@ export const en = {
   'cooked.tooMuch': 'Your portion cannot weigh more than the whole dish.',
   'app.offline': 'No connection: showing what this device saw last.',
   'exercise.instead': 'Instead of it, same muscle',
+  'rest.askNotice': 'Tell me when the screen is off too',
+  'rest.overNotice': 'Time for the next set.',
 } satisfies Record<string, string | Plural>
