@@ -695,8 +695,9 @@ export function fetchWorkout(token: string, id: number): Promise<Workout> {
   return request<Workout>(`/workouts/${id}`, {}, token)
 }
 
-export function createWorkout(token: string, workout: WorkoutInput): Promise<Workout> {
-  return request<Workout>('/workouts', json('POST', workout), token)
+/** key: sent again with the same one, the server answers with the workout it already made. */
+export function createWorkout(token: string, workout: WorkoutInput, key?: string): Promise<Workout> {
+  return request<Workout>('/workouts', withKey(json('POST', workout), key), token)
 }
 
 export function updateWorkout(

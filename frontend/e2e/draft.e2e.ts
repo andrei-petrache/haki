@@ -90,3 +90,21 @@ test('Save clears it: the tab opens on the list, not the editor', async () => {
   await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('haki_workout_draft_')))).toEqual([])
 })
+
+test('finished without a connection: saved once, by itself, when it is back', async () => {
+  await page.getByRole('button', { name: 'New workout' }).click()
+  await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Squat')
+  await firstRow().getByLabel('Weight (kg)', { exact: true }).fill('80')
+  await firstRow().getByLabel('Reps', { exact: true }).fill('5')
+  await page.context().setOffline(true)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('No connection. The workout is kept')).toBeVisible()
+
+  await page.context().setOffline(false)
+
+  await expect(page.getByText('No connection. The workout is kept')).toBeHidden()
+  await expect(page.locator('form.session')).toHaveCount(0)
+  const list = (await api(page, 'GET', '/workouts')).body as unknown[]
+  // This one and the one saved before it
+  expect(list).toHaveLength(2)
+})

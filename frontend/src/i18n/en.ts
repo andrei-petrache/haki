@@ -746,4 +746,5 @@ export const en = {
   'progression.why': 'Last time you did every set at {weight}.',
   'progression.try': 'Try {weight}',
   'today.asYesterday': 'Same as yesterday',
+  'session.waiting': 'No connection. The workout is kept on this phone and is saved by itself when the signal is back.',
 } satisfies Record<string, string | Plural>

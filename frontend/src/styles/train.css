@@ -1346,3 +1346,10 @@
   font-size: 0.875rem;
   font-weight: 400;
 }
+
+.session-waiting {
+  margin: 0.5rem 0 0;
+  padding: 0.625rem 0.875rem;
+  background: var(--bone);
+  color: var(--ink);
+}
