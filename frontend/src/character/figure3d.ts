@@ -1,24 +1,21 @@
 /**
- * The character in 3D: one mesh, skin and light, drawn with plain WebGL 2.
+ * The character in 3D: one mesh, drawn as inked animation, with plain WebGL 2.
  * The mesh (body.bin) comes from scripts/sculpt-character.py: every point
- * knows its muscle, how far it is from that muscle's edge, which fibre it lies
- * on, how near a vein is and how soft the body is there. Muscles and belly
- * grow by moving points along their normals; fibres and veins come out as a
- * muscle grows and sink under fat. Draws only when something moves.
+ * knows its muscle, how far it is from that muscle's edge and from the nearest
+ * line to ink, which fibre it lies on, how near a vein is and how soft the
+ * body is there. Muscles and belly grow by moving points along their normals;
+ * fibres and veins come out as a muscle grows and sink under fat. Draws only
+ * when something moves.
  */
 import bodyUrl from './body.bin?url'
 import { MUSCLES } from './muscles'
 import type { MuscleId } from './muscles'
 
 const MUSCLE_COUNT = MUSCLES.length
-// After the muscles: skin between them, hair, the wraps on the hands
-const HAIR = MUSCLE_COUNT + 1
-const WRAP = MUSCLE_COUNT + 2
-
 /** How many centimetres a muscle can rise; the small ones less. */
 const RISE: Partial<Record<MuscleId, number>> = { abs: 0.9, obliques: 0.9, neck: 0.9, forearms: 1.3, traps: 1.5, lower_back: 1.1 }
 const RISE_MOST = 2.7
-const THIN = -0.7
+const THIN = -0.4
 const BELLY = 6.5
 
 export type Look = {
@@ -39,10 +36,14 @@ export type Mesh = {
   inside: Uint8Array<ArrayBuffer>
   light: Uint8Array<ArrayBuffer>
   soft: Uint8Array<ArrayBuffer>
-  furrow: Uint8Array<ArrayBuffer>
+  line: Uint8Array<ArrayBuffer>
+  deep: Uint8Array<ArrayBuffer>
   fibre: Uint8Array<ArrayBuffer>
   veinSide: Uint8Array<ArrayBuffer>
   veinAway: Uint8Array<ArrayBuffer>
+  hair: Uint8Array<ArrayBuffer>
+  wrap: Uint8Array<ArrayBuffer>
+  cloth: Uint8Array<ArrayBuffer>
 }
 
 export async function readBody(): Promise<Mesh> {
@@ -94,8 +95,10 @@ function unpack(buffer: ArrayBuffer): Mesh {
   }
   const mesh = {
     points: 2 * half, place, triangles,
-    who: twice(), inside: twice(), light: twice(), soft: twice(), furrow: twice(),
+    who: twice(), inside: twice(), light: twice(), soft: twice(),
+    line: twice(), deep: twice(),
     fibre: twice(), veinSide: twice(), veinAway: twice(),
+    hair: twice(), wrap: twice(), cloth: twice(),
   }
   return { ...mesh, normal: normals(place, triangles, new Float32Array(6 * half)) }
 }
@@ -154,138 +157,122 @@ void main() {
   gl_Position = view * vec4(place + normal * ink, 1.0);
 }`
 
-// Skin under three lights. What is finer than the mesh (fibres, veins, eyes,
-// brows, the trunks) is worked out for each dot from its place on the body.
+// Drawn as an animator would: flat tones with hard edges, ink where two shapes
+// meet, short strokes along the fibres. What is finer than the mesh is worked
+// out for each dot from its place on the body.
 const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 n; // the normal and the place, as turned
 in vec3 v;
 in vec3 p; // the place on the body before it grew, both halves as one
-in vec4 s; // lit, size, fat, furrow
-in vec4 d; // inside, open to light, fibre, -
+in vec4 s; // lit, size, fat, cloth
+in vec4 d; // distance to the nearest line, open to light, fibre, depth of the line
 in vec4 k; // vein side, vein away, hair, wrap
 uniform float ink;
 out vec4 result;
 
+const vec3 INK = vec3(0.1, 0.035, 0.04);
+
 float hash(vec3 q) { return fract(sin(dot(q, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float noise(vec3 q) {
-  vec3 i = floor(q), f = fract(q);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-    f.z);
-}
 float along(vec2 q, vec2 a, vec2 b) {
   return length(q - a - (b - a) * clamp(dot(q - a, b - a) / dot(b - a, b - a), 0.0, 1.0));
 }
-
-// The fibres of a muscle, -1 to 1: bundles of uneven depth
-float threads(vec3 q, float fibre) {
-  float wave = noise(q * 0.45);
-  return (sin(fibre * 8.0 + wave * 5.0) * 0.6 + sin(fibre * 15.0 + wave * 9.0) * 0.4) * smoothstep(0.2, 0.65, wave);
-}
-
-struct Fine { float cut, vein, skin, cloth, wrap, hair; };
-
-// The relief finer than the mesh, in centimetres
-float relief(vec3 q, float fibre, float side, Fine f) {
-  float h = threads(q, fibre) * f.cut * 0.036;
-  h += exp(-pow(side / 0.17, 2.0)) * f.vein * 0.08;
-  h += (noise(q * 4.0) - 0.5) * 0.012 * f.skin;
-  h += noise(q * vec3(0.9, 0.22, 0.9)) * 0.28 * f.cloth;
-  h += smoothstep(0.2, 0.8, abs(fract((q.y + q.x * 0.5) / 1.5) - 0.5) * 2.0) * 0.06 * f.wrap;
-  return h + sin(fibre * 7.0) * 0.04 * f.hair;
+// 1 inside, 0 outside, the edge as wide as a dot
+float inside(float distance) {
+  float dot_ = max(fwidth(distance), 1e-4);
+  return smoothstep(0.7 * dot_, -0.7 * dot_, distance);
 }
 
 void main() {
-  if (ink > 0.0) { result = vec4(0.02, 0.012, 0.014, 1.0); return; }
+  if (ink > 0.0) { result = vec4(INK * 0.5, 1.0); return; }
   float lit = s.x, size = s.y, fat = s.z;
-  float hair = smoothstep(0.45, 0.55, k.z), wrap = smoothstep(0.45, 0.55, k.w);
-  float body = (1.0 - hair) * (1.0 - wrap);
-  float hem = 83.5 - p.x * 0.1 + smoothstep(2.0, 0.0, p.x) * 2.0;
-  float cloth = body * step(p.x, 28.0) * smoothstep(hem - 0.12, hem + 0.12, p.y) * smoothstep(105.1, 104.9, p.y);
-  float belt = cloth * smoothstep(101.4, 101.6, p.y);
-  float skin = body * (1.0 - cloth);
-
+  float hair = inside(0.5 - k.z), wrap = inside(0.5 - k.w), cloth = inside(0.5 - s.w);
+  float skin = (1.0 - hair) * (1.0 - wrap) * (1.0 - cloth);
+  float band = cloth * inside(102.7 - p.y);
+  float line = d.x * 2.55, deep = d.w;
   float fibre = (d.z * 255.0 - 128.0) / 10.0;
-  float side = (k.x * 255.0 - 128.0) / 63.0;
-  float fine = 1.0 - smoothstep(0.1, 0.36, fwidth(fibre));
-  float cut = d.x * smoothstep(0.08, 0.6, size) * (1.0 - fat) * fine * body * mix(1.0, 0.25, cloth);
-  float vein = (1.0 - smoothstep(0.45, 0.8, k.y * 2.0)) * skin * (1.0 - fat) * mix(0.3, 1.0, smoothstep(0.1, 0.5, size));
-  Fine f = Fine(cut, vein, skin, cloth, wrap, hair * (1.0 - smoothstep(0.2, 0.6, fwidth(fibre))));
-  float height = relief(p, fibre, side, f);
-  // What is next to this dot, followed along the surface: finer than the
-  // steps of two dots that derivatives of the height itself would give
-  vec3 dx = dFdx(v), dy = dFdy(v);
-  float hx = relief(p + dFdx(p) * 0.7, fibre + dFdx(fibre) * 0.7, side + dFdx(side) * 0.7, f) - height;
-  float hy = relief(p + dFdy(p) * 0.7, fibre + dFdy(fibre) * 0.7, side + dFdy(side) * 0.7, f) - height;
+  bool face = p.y > 160.0 && p.z > 1.0 && skin > 0.5;
+
+  // How much light: from the upper left, less in the valleys
   vec3 N = normalize(n);
-  vec3 r1 = cross(dy, N), r2 = cross(N, dx);
-  float det = dot(dx, r1);
-  vec3 M = normalize(abs(det) * N - sign(det) * (hx * r1 + hy * r2) / 0.7);
-  float valley = clamp(-threads(p, fibre), 0.0, 1.0) * cut;
-  float lock_ = sin(fibre * 7.0);
-  vein *= exp(-pow(side / 0.17, 2.0));
+  float open = d.y;
+  float light = dot(N, normalize(vec3(-0.55, 0.62, 0.56)));
+  light -= (1.0 - open) * 0.75 + exp(-line * 1.6) * deep * 0.5 * (1.0 - fat);
+  float bright = inside(0.74 - light), day = inside(0.4 - light), dusk = inside(0.06 - light);
 
-  // What it is made of
-  float blush = noise(p * 0.18) * 0.5 + noise(p * 0.7) * 0.25;
-  vec3 colour = mix(vec3(0.33, 0.145, 0.08), vec3(0.44, 0.21, 0.125), blush);
-  colour = mix(colour, vec3(0.38, 0.2, 0.16), vein * 0.5);
-  float crease = s.w * (1.0 - fat);
-  colour *= mix(vec3(1.0), vec3(0.2, 0.1, 0.09), crease * mix(0.5, 0.95, size));
-  colour *= 1.0 - vec3(0.34, 0.45, 0.45) * valley;
-  float front = step(3.0, p.z);
-  // Chest and navel
-  colour *= 1.0 - vec3(0.35, 0.5, 0.5) * front * smoothstep(1.25, 1.0, length(p.xy - vec2(12.4, 138.6)));
-  colour *= 1.0 - 0.75 * front * smoothstep(0.9, 0.2, length((p.xy - vec2(0.0, 110.6)) * vec2(1.0, 0.6)));
-  float gloss = 0.55;
-  if (p.y > 160.0 && p.z > 2.0) {
-    // The face: lips, brows, eyes
-    vec2 q = p.xy;
-    float lips = smoothstep(0.12, -0.12, abs(q.y - 166.35) - 0.8 * (1.0 - pow(q.x / 2.6, 2.0)));
-    colour = mix(colour, colour * vec3(0.8, 0.55, 0.55), lips * step(q.x, 2.7));
-    colour *= 1.0 - 0.8 * smoothstep(0.16, 0.02, abs(q.y - 166.4 - q.x * q.x * 0.012)) * step(q.x, 2.6);
-    float brow = along(q, vec2(1.5, 174.35), vec2(5.4, 175.75)) - mix(0.5, 0.22, smoothstep(2.0, 5.6, q.x));
-    colour = mix(colour, vec3(0.02, 0.012, 0.01), smoothstep(0.12, -0.12, brow) * 0.95);
-    vec2 e = q - vec2(3.15, 172.4 + (q.x - 3.15) * 0.14);
-    float open = 0.52 * (1.0 - pow(abs(e.x) / 1.4, 2.0));
-    float eye = smoothstep(0.05, -0.05, abs(e.y) - open) * step(abs(e.x), 1.4);
-    float lash = smoothstep(0.2, 0.02, abs(e.y - open)) * step(abs(e.x), 1.5) * step(-0.1, e.y);
-    colour *= 1.0 - 0.45 * smoothstep(1.3, 0.3, length(e * vec2(0.62, 1.0)));
-    float iris = length(e - vec2(-0.08, 0.12));
-    vec3 ball = mix(vec3(0.62, 0.58, 0.55), vec3(0.2, 0.035, 0.02), smoothstep(0.52, 0.46, iris));
-    ball = mix(ball, vec3(0.005), smoothstep(0.24, 0.18, iris));
-    ball += smoothstep(0.13, 0.05, length(e - vec2(-0.25, 0.3))) * 1.5;
-    colour = mix(colour, ball * mix(1.0, 0.45, smoothstep(0.0, open, e.y)), eye);
-    colour = mix(colour, vec3(0.012), lash);
+  // Four tones for each stuff, light to dark
+  vec3 a = vec3(1.0, 0.87, 0.7), b = vec3(0.93, 0.7, 0.5), c = vec3(0.7, 0.42, 0.28), e = vec3(0.36, 0.16, 0.12);
+  if (hair > 0.5) {
+    float streak = sin(fibre * 5.0) * 0.12;
+    day = inside(0.42 + streak - light); bright = inside(0.74 + streak - light);
+    a = vec3(0.62, 0.2, 0.18); b = vec3(0.34, 0.11, 0.11); c = vec3(0.19, 0.065, 0.075); e = vec3(0.09, 0.035, 0.045);
+  } else if (band > 0.5 || wrap > 0.5) {
+    a = vec3(1.0, 0.98, 0.94); b = vec3(0.9, 0.87, 0.83); c = vec3(0.64, 0.58, 0.58); e = vec3(0.34, 0.27, 0.3);
+  } else if (cloth > 0.5) {
+    a = vec3(0.93, 0.16, 0.2); b = vec3(0.77, 0.07, 0.12); c = vec3(0.5, 0.03, 0.075); e = vec3(0.24, 0.012, 0.04);
   }
-  vec3 fabric = mix(vec3(0.009, 0.009, 0.012), vec3(0.26, 0.005, 0.016), max(belt, smoothstep(1.5, 1.3, abs(p.z + 0.6)) * step(12.0, p.x)));
-  colour = mix(colour, fabric, cloth);
-  colour = mix(colour, vec3(0.28, 0.006, 0.018), wrap);
-  colour = mix(colour, vec3(0.035, 0.02, 0.018) * (1.0 + 0.5 * lock_), hair);
-  gloss = mix(gloss, 0.12, max(cloth, wrap));
-  colour = mix(colour, vec3(0.5, 0.008, 0.028), lit * 0.88);
+  vec3 red = vec3(1.0, 0.2, 0.26);
+  float glow = inside(0.5 - lit);
+  a = mix(a, vec3(1.0, 0.45, 0.45), glow); b = mix(b, red, glow);
+  c = mix(c, red * 0.72, glow); e = mix(e, red * 0.42, glow);
+  vec3 colour = mix(mix(mix(e, c, dusk), b, day), a, bright);
 
-  // Key from the upper left, a cold fill, red light from behind
-  float open_ = pow(d.y, 2.2);
-  vec3 eyeward = vec3(0.0, 0.0, 1.0);
-  vec3 key = normalize(vec3(-0.66, 0.7, 0.24));
-  float facing = dot(M, key);
-  float direct = smoothstep(0.05, 0.85, facing) * mix(0.15, 1.0, open_);
-  vec3 soft = vec3(direct) + vec3(0.16, 0.03, 0.01) * skin * smoothstep(-0.35, 0.05, facing) * smoothstep(0.45, 0.05, facing) * open_;
-  vec3 light = soft * vec3(3.2, 2.75, 2.3);
-  light += vec3(0.09, 0.1, 0.16) * (0.5 + 0.5 * M.y) * open_;
-  light += vec3(0.17, 0.15, 0.18) * max(dot(M, normalize(vec3(0.5, 0.1, 0.8))), 0.0) * open_;
-  vec3 seen = colour * light;
-  float shine = pow(max(dot(M, normalize(key + eyeward)), 0.0), 44.0) * 0.65;
-  shine += pow(max(dot(M, normalize(vec3(0.75, 0.35, 0.3) + eyeward)), 0.0), 22.0) * 0.12;
-  seen += shine * gloss * open_ * mix(vec3(1.0, 0.9, 0.8), vec3(0.5, 0.42, 0.4), hair);
-  float rim = pow(1.0 - max(M.z, 0.0), 2.6);
-  seen += rim * smoothstep(0.0, 0.7, M.x) * vec3(1.5, 0.06, 0.13) * mix(0.3, 1.0, open_);
-  seen += rim * smoothstep(0.1, 0.8, -M.x) * vec3(0.3, 0.32, 0.4) * open_;
-  seen += lit * vec3(0.1, 0.0, 0.008);
-  result = vec4(pow(1.0 - exp(-seen * 1.25), vec3(1.0 / 2.2)), 1.0);
+  // Strokes along the fibres, from the edge of a muscle inwards
+  float cut = skin * smoothstep(0.05, 0.5, size) * (1.0 - fat);
+  float step_ = 0.95;
+  float which = floor(fibre / step_);
+  float reach = (0.3 + 2.6 * hash(vec3(which, 5.0, 3.0))) * mix(0.55, 1.0, size);
+  float width = 0.17 * (1.0 - line / reach);
+  float stroke = inside(abs(fract(fibre / step_) - 0.5) * step_ - width) * step(line, reach);
+  stroke *= cut * (1.0 - smoothstep(0.12, 0.4, fwidth(fibre))) * (face ? 0.0 : 1.0);
+  colour = mix(colour, mix(e, c, day), stroke * 0.85);
+
+  // Veins: a dark side and a light one
+  float side = (k.x * 255.0 - 128.0) / 63.0;
+  float vein = skin * (1.0 - fat) * step(k.y * 2.0, 0.6) * smoothstep(0.1, 0.4, size);
+  colour = mix(colour, mix(e, c, day), vein * inside(abs(side - 0.07) - 0.06) * 0.8);
+  colour = mix(colour, a, vein * inside(abs(side + 0.06) - 0.05) * day * 0.7);
+
+  // The chest's and the navel's own marks
+  colour = mix(colour, c * vec3(1.0, 0.8, 0.8), skin * step(3.0, p.z) * inside(length((p.xy - vec2(12.6, 138.4)) * vec2(1.0, 1.25)) - 0.95) * 0.75);
+  colour = mix(colour, INK, skin * step(3.0, p.z) * inside(length((p.xy - vec2(0.0, 110.8)) * vec2(1.7, 0.8)) - 0.55));
+  if (wrap > 0.5) {
+    float turn_ = abs(fract((p.y + p.x * 0.45 - p.z * 0.2) / 1.7) - 0.5) * 1.7;
+    colour = mix(colour, c * 0.8, inside(turn_ - 0.07));
+  }
+  if (band > 0.5) colour = mix(colour, c, inside(abs(fract(atan(p.z, p.x) * 14.0) - 0.5) - 0.1));
+
+  if (face) {
+    vec2 q = p.xy;
+    // Brows low and heavy, eyes narrow under them
+    float brow = along(q, vec2(1.2, 173.9), vec2(5.9, 175.9)) - mix(0.62, 0.16, smoothstep(1.8, 6.0, q.x));
+    vec2 o = q - vec2(3.2, 172.3 + (q.x - 3.2) * 0.2);
+    float lid = 0.5 * (1.0 - pow(abs(o.x) / 1.55, 2.0));
+    float eye = inside(max(abs(o.y) - lid, abs(o.x) - 1.55));
+    colour = mix(colour, c, inside(length(o * vec2(0.55, 1.0)) - 1.15) * 0.9);
+    vec3 ball = mix(vec3(0.97, 0.94, 0.92), vec3(0.45, 0.04, 0.05), inside(length(o - vec2(-0.1, 0.12)) - 0.46));
+    ball = mix(ball, vec3(0.05, 0.0, 0.01), inside(length(o - vec2(-0.1, 0.12)) - 0.2));
+    colour = mix(colour, ball, eye);
+    colour = mix(colour, INK, inside(max(abs(o.y - lid - 0.04) - 0.17, abs(o.x) - 1.7)));
+    colour = mix(colour, INK, inside(max(abs(o.y + lid) - 0.05, abs(o.x - 0.5) - 0.9)));
+    colour = mix(colour, INK, inside(brow));
+    // The mouth: one firm line, a shadow under the lip
+    float mouth = q.y - 166.4 + q.x * q.x * 0.03;
+    colour = mix(colour, INK, inside(max(abs(mouth) - mix(0.13, 0.04, q.x / 2.6), q.x - 2.6)));
+    colour = mix(colour, c, inside(max(abs(q.y - 164.95) - 0.14, q.x - 1.1)));
+    // The hollow of the cheek
+    colour = mix(colour, c, inside(along(q, vec2(6.2, 170.2), vec2(4.3, 166.8)) - 0.34 * smoothstep(166.4, 169.5, q.y)));
+  }
+
+  // Red light from behind, with a hard edge too
+  float rim = inside(0.72 - (1.0 - N.z)) * inside(0.25 - N.x) * step(0.35, open);
+  colour = mix(colour, vec3(0.95, 0.12, 0.2), rim * 0.8);
+
+  // Ink where shapes meet: thick in deep valleys, running out at their ends
+  float pen = 0.34 * smoothstep(0.12, 0.6, deep) * mix(1.0, 0.45, fat * skin);
+  pen = max(pen, smoothstep(0.14, 0.3, deep) * 0.6 * fwidth(line));
+  colour = mix(colour, INK, inside(line - pen) * step(0.02, pen) * (face ? 0.0 : 1.0));
+  result = vec4(colour, 1.0);
 }`
 
 function program(gl: WebGL2RenderingContext): WebGLProgram {
@@ -303,6 +290,32 @@ function program(gl: WebGL2RenderingContext): WebGLProgram {
   gl.linkProgram(made)
   if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made) ?? 'no program')
   return made
+}
+
+/**
+ * Rounds the normals off along a belly, never across a line: the hard edge of
+ * a shadow would show every small unevenness of the mesh.
+ */
+function calm(normal: Float32Array, triangles: Uint32Array, spare: Float32Array) {
+  for (let round = 0; round < 2; round++) {
+    spare.set(normal)
+    for (let i = 0; i < triangles.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const p = 3 * triangles[i + k]
+        const q = 3 * triangles[i + ((k + 1) % 3)]
+        const like = spare[p] * spare[q] + spare[p + 1] * spare[q + 1] + spare[p + 2] * spare[q + 2]
+        if (like < 0.82) continue
+        for (let j = 0; j < 3; j++) {
+          normal[p + j] += spare[q + j]
+          normal[q + j] += spare[p + j]
+        }
+      }
+    }
+    for (let i = 0; i < normal.length; i += 3) {
+      const length = Math.hypot(normal[i], normal[i + 1], normal[i + 2]) || 1
+      for (let j = 0; j < 3; j++) normal[i + j] /= length
+    }
+  }
 }
 
 /** Up to four numbers of each point, side by side. */
@@ -330,6 +343,9 @@ export class Figure {
   private uniforms: Record<'view' | 'turn' | 'ink', WebGLUniformLocation | null>
   private place: Float32Array<ArrayBuffer>
   private normal: Float32Array<ArrayBuffer>
+  private spare: Float32Array<ArrayBuffer>
+  private out: Float32Array<ArrayBuffer>
+  private chest: number[] = []
   private buffers: WebGLBuffer[] = []
   private now: Look | null = null
   private goal: Look | null = null
@@ -350,6 +366,13 @@ export class Figure {
     this.gl = gl
     this.place = new Float32Array(mesh.place)
     this.normal = new Float32Array(mesh.normal)
+    this.spare = new Float32Array(3 * mesh.points)
+    this.out = new Float32Array(mesh.points)
+    for (let i = 0; i < mesh.triangles.length; i++) {
+      const next = i % 3 === 2 ? i - 2 : i + 1
+      const [p, q] = [mesh.triangles[i], mesh.triangles[next]]
+      if (mesh.who[p] < 3 && mesh.who[q] < 3) this.chest.push(p, q)
+    }
     const used = program(gl)
     gl.useProgram(used)
     this.uniforms = {
@@ -364,14 +387,8 @@ export class Figure {
       [this.normal, 3, gl.FLOAT],
       [new Uint8Array(4 * mesh.points), 4, gl.UNSIGNED_BYTE],
       [mesh.place, 3, gl.FLOAT],
-      [woven(mesh.points, mesh.inside, mesh.light, mesh.fibre), 4, gl.UNSIGNED_BYTE],
-      [
-        woven(
-          mesh.points, mesh.veinSide, mesh.veinAway,
-          mesh.who.map((who) => (who === HAIR ? 255 : 0)),
-          mesh.who.map((who) => (who === WRAP ? 255 : 0)),
-        ), 4, gl.UNSIGNED_BYTE,
-      ],
+      [woven(mesh.points, mesh.line, mesh.light, mesh.fibre, mesh.deep), 4, gl.UNSIGNED_BYTE],
+      [woven(mesh.points, mesh.veinSide, mesh.veinAway, mesh.hair, mesh.wrap), 4, gl.UNSIGNED_BYTE],
     ]
     slots.forEach(([data, size, type], slot) => {
       const buffer = gl.createBuffer()
@@ -473,13 +490,26 @@ export class Figure {
       const muscle = who < MUSCLE_COUNT
       let out = padding * (BELLY + 0.9 * (1 - inside))
       if (muscle) out += inside * rise[who] * (1 - 0.5 * padding)
-      for (let k = 0; k < 3; k++) this.place[3 * i + k] = mesh.place[3 * i + k] + mesh.normal[3 * i + k] * out
+      this.out[i] = out
       state[4 * i] = muscle && goal.lit.has(MUSCLES[who]) ? 255 : 0
       state[4 * i + 1] = muscle ? 255 * Math.min(now.size[who] * 1.5, 1) : 0
       state[4 * i + 2] = 255 * Math.min(padding * 1.3, 1)
-      state[4 * i + 3] = muscle ? mesh.furrow[i] : 0
+      state[4 * i + 3] = mesh.cloth[i]
+    }
+    // The chest is one plate whatever its three parts have grown to
+    for (let round = 0; round < 10; round++) {
+      for (let i = 0; i < this.chest.length; i += 2) {
+        const [p, q] = [this.chest[i], this.chest[i + 1]]
+        const step = (this.out[q] - this.out[p]) * 0.15
+        this.out[p] += step
+        this.out[q] -= step
+      }
+    }
+    for (let i = 0; i < 3 * mesh.points; i++) {
+      this.place[i] = mesh.place[i] + mesh.normal[i] * this.out[(i / 3) | 0]
     }
     normals(this.place, mesh.triangles, this.normal)
+    calm(this.normal, mesh.triangles, this.spare)
     const { gl, buffers } = this
     for (const [buffer, data] of [
       [buffers[0], this.place],
@@ -559,7 +589,7 @@ export class Figure {
     gl.uniformMatrix3fv(this.uniforms.turn, false, [c, 0, -s, 0, 1, 0, s, 0, c])
     // The back of a slightly larger body, all ink, is the outline
     for (const [cull, ink] of [
-      [gl.FRONT, 0.16],
+      [gl.FRONT, 0.3],
       [gl.BACK, 0],
     ]) {
       gl.cullFace(cull)
