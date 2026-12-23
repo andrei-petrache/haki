@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   copyCatalogFood,
   createFood,
@@ -31,6 +31,8 @@ import {
   startAmount,
   stepCount,
 } from './portions'
+import { typedAmount } from './typedAmount'
+import type { TypedAmount } from './typedAmount'
 
 /** Saved meals in the chip row; the others open under it. */
 const MAX_SAVED_CHIPS = 3
@@ -76,17 +78,20 @@ function candidateKey(c: Candidate): string {
  */
 function LogRow({
   candidate,
+  typed,
   busy,
   onAdd,
 }: {
   candidate: Candidate
+  /** The amount typed with the name in the search, if any */
+  typed: TypedAmount | null
   busy: boolean
   onAdd: (grams: number, portion: EntryPortion | null) => void
 }) {
   const { t, locale } = useI18n()
   const last = candidate.origin === 'own' ? candidate.food.last_logged : null
   const all = candidate.food.portions ?? []
-  const [start] = useState(() => startAmount(all, last))
+  const [start] = useState(() => startAmount(all, last, typed))
   const portions = offeredPortions(all, start.portion)
   const [portion, setPortion] = useState<Portion | null>(start.portion)
   const [count, setCount] = useState(start.count)
@@ -210,6 +215,9 @@ export default function FoodLogger({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
+  const section = useRef<HTMLElement>(null)
+  // The field at the top, so what is found has the screen under it
+  const toTop = () => window.setTimeout(() => section.current?.scrollIntoView({ block: 'start' }), 0)
   // Barcodes are looked up only where the server has that on
   const [canScan, setCanScan] = useState(false)
   useEffect(() => {
@@ -220,7 +228,7 @@ export default function FoodLogger({
   }, [])
   // Saved meals past the first few, shown under the row when asked for
   const [allSaved, setAllSaved] = useState(false)
-  const query = q.trim()
+  const { text: query, amount: typed } = typedAmount(q)
   const picks = foodPicks(foods, recent)
   const favouriteChips = picks.favourites.slice(0, MAX_CHIPS)
   // What is usually eaten at this meal comes first
@@ -230,7 +238,7 @@ export default function FoodLogger({
 
   // Search as the user types, a moment after they stop
   useEffect(() => {
-    const query = q.trim()
+    const query = typedAmount(q).text
     if (query === '') return
     let cancelled = false
     const timer = window.setTimeout(() => {
@@ -289,6 +297,7 @@ export default function FoodLogger({
       const result = await logEntry(body, name)
       setOpen(null)
       // Done with this search: the field empties, the results close
+      if (query !== '') toTop()
       setQ('')
       setResults(null)
       // Queued offline: Today says so itself
@@ -365,6 +374,11 @@ export default function FoodLogger({
   const credit = [
     ...new Set(catalog.flatMap((r) => (r.source_key in sources ? [sourceLabel({ key: r.source_key, name: sources[r.source_key] }, t)] : []))),
   ].join(', ')
+  const first: Candidate | null = own[0]
+    ? { origin: 'own', food: own[0] }
+    : catalog[0]
+      ? { origin: 'catalog', food: catalog[0] }
+      : null
   const anyEstimate = shown?.some((r) => r.estimated === true) ?? false
 
   function resultRow(candidate: Candidate) {
@@ -404,7 +418,7 @@ export default function FoodLogger({
           </span>
         </button>
         {isOpen && (
-          <LogRow candidate={candidate} busy={busy} onAdd={(grams, portion) => void log(candidate, grams, portion)} />
+          <LogRow candidate={candidate} typed={typed} busy={busy} onAdd={(grams, portion) => void log(candidate, grams, portion)} />
         )}
       </li>
     )
@@ -425,7 +439,7 @@ export default function FoodLogger({
   )
 
   return (
-    <section className="logger" aria-label={t('log.title', { meal: t(MEAL_LABELS[meal]) })}>
+    <section ref={section} className="logger" aria-label={t('log.title', { meal: t(MEAL_LABELS[meal]) })}>
       <div className="search-line">
       <label className="search-field">
         <span className="visually-hidden">{t('log.search')}</span>
@@ -435,9 +449,17 @@ export default function FoodLogger({
           placeholder={t('log.to', { meal: t(MEAL_LABELS[meal]).toLowerCase() })}
           value={q}
           onChange={(event) => {
+            if (query === '') toTop()
             setQ(event.target.value)
             setOpen(null)
             if (event.target.value.trim() === '') setResults(null)
+          }}
+          onKeyDown={(event) => {
+            // The keyboard's search key opens the first one found
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || !first) return
+            event.preventDefault()
+            event.currentTarget.blur()
+            setOpen(first)
           }}
         />
       </label>
@@ -518,6 +540,7 @@ export default function FoodLogger({
 
       {error && <p className="error">{error}</p>}
 
+      {query === '' && chips.length === 0 && <p className="muted small">{t('log.amountHint')}</p>}
       {query !== '' && shown === null && !error && <p className="muted">{t('catalog.searching')}</p>}
       {shown !== null && shown.length === 0 && products.length === 0 && <p className="muted">{t('log.none', { q: query })}</p>}
       {/* Above the lists, where it is seen without scrolling past 20 rows */}

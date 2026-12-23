@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { portionLabel } from './portions'
 import { createPortal } from 'react-dom'
 import { EstimateTag } from './Estimate'
 import {
@@ -537,7 +538,13 @@ function EntryList({
                 const label = (
                   <>
                     {name}{' '}
-                    <span className="muted nowrap">{grams === null ? t('quick.label') : `${formatDecimal(grams)} g`}</span>
+                    <span className="muted nowrap">
+                      {grams === null
+                        ? t('quick.label')
+                        : entry.portion
+                          ? portionLabel(entry.portion, entry.portion.count, locale)
+                          : `${formatDecimal(grams)} g`}
+                    </span>
                     {entry.estimated && (
                       <>
                         {' '}

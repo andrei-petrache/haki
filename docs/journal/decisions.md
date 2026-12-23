@@ -7,6 +7,7 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| The food search reads the amount typed with the name ("150 rice", "rice 150 g", "2 eggs"); a trailing number counts only with its unit | Fewer taps than ticking several foods and then setting each amount. "Lapte 3.5" is a name, not 3.5 g |
 | "Rest over" is a notification the page itself shows, not a push from the server | No keys, no push service, no data leaving. The price: a phone that puts the page to sleep may drop it; web push stays the next step if that happens in use |
 | Changing an exercise offers six with the same main muscle, picked in the browser from the catalog; the weights of the sets still to do are cleared | The rack is taken: the swap has to be two taps. A bench press weight on a dumbbell press would be wrong, and would count as a record |
 | The last answers stay on the device (localStorage, per account, gone at logout) and show only without a connection, with a note. Never the body weight, consents or what comes from them; the service worker still keeps nothing of the account | The app did not open in a gym without signal. The token already lives there, so whoever reads this could read the account anyway |

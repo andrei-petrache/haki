@@ -762,4 +762,5 @@ export const en = {
   'exercise.instead': 'Instead of it, same muscle',
   'rest.askNotice': 'Tell me when the screen is off too',
   'rest.overNotice': 'Time for the next set.',
+  'log.amountHint': 'Type the amount too: “150 rice” or “2 eggs”.',
 } satisfies Record<string, string | Plural>
