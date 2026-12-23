@@ -21,6 +21,7 @@ export default function CatalogFoodPicker({
   token,
   onAdded,
   embedded = false,
+  focus = embedded,
   initialText = '',
   onText,
 }: {
@@ -31,6 +32,8 @@ export default function CatalogFoodPicker({
   onText?: (text: string) => void
   // Inside another card (Your foods): a panel, not a card of its own
   embedded?: boolean
+  /** Straight to typing: only when the user has just opened it */
+  focus?: boolean
 }) {
   const { t, locale } = useI18n()
   const [text, setText] = useState(initialText)
@@ -90,13 +93,13 @@ export default function CatalogFoodPicker({
   const items = q !== '' && found?.q === q ? found.items : null
 
   return (
-    <section className={embedded ? 'panel catalog-picker' : 'card catalog-picker'}>
+    <section className={embedded ? 'panel catalog-picker' : 'catalog-picker'}>
       {embedded ? <h3>{t('catalog.foodsTitle')}</h3> : <h2>{t('catalog.foodsTitle')}</h2>}
       <label>
         {t('catalog.search')}
         <input
           type="search"
-          autoFocus={embedded}
+          autoFocus={focus}
           value={text}
           placeholder={t('catalog.foodsPlaceholder')}
           onChange={(event) => {

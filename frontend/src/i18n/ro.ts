@@ -292,8 +292,6 @@ export const ro: Dictionary = {
   'foods.removed': 'Am șters {name}.',
   'foods.added': 'Am adăugat {name} la alimentele tale.',
   'foods.editTitle': 'Modifică',
-  'foods.detailTitle': 'Un aliment',
-  'foods.pick': 'Alege un aliment din listă ca să-l modifici sau să-i numești porțiile, ori adaugă unul nou.',
   'foods.inDiary': 'E în jurnal, așa că nu poate fi șters.',
 
   'today.previousDay': 'Ziua de dinainte',

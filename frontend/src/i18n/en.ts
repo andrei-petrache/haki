@@ -292,8 +292,6 @@ export const en = {
   'foods.removed': 'Deleted {name}.',
   'foods.added': 'Added {name} to your foods.',
   'foods.editTitle': 'Change',
-  'foods.detailTitle': 'A food',
-  'foods.pick': 'Choose a food in the list to change it or name its portions, or add a new one.',
   'foods.inDiary': 'In your diary, so it cannot be deleted.',
 
   'today.previousDay': 'Previous day',

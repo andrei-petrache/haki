@@ -4,6 +4,7 @@ import type { MealEntry, MealEntryUpdate, MealType } from './api'
 import { formatKcal } from './format'
 import { useI18n } from './i18n/context'
 import { MAX_GRAMS, kcalFor, rescaledKcal, stepGrams } from './logging'
+import Icon from './Icon'
 import MealPicker from './MealPicker'
 
 /**
@@ -87,7 +88,7 @@ export default function EntryEdit({
           aria-label={t('log.less', { name })}
           onClick={() => step(-1)}
         >
-          −
+          <Icon name="minus" />
         </button>
         <label>
           <span className="visually-hidden">{t('log.grams', { name })}</span>
@@ -109,7 +110,7 @@ export default function EntryEdit({
           aria-label={t('log.more', { name })}
           onClick={() => step(1)}
         >
-          +
+          <Icon name="plus" />
         </button>
       </div>
       <MealPicker meal={meal} onChange={setMeal} label="edit.mealGroup" />
