@@ -1367,3 +1367,30 @@
   flex: 1 0 100%;
   text-align: left;
 }
+
+/* Ready-made programs and menus: a row opens to what is in it */
+.library {
+  margin-top: 2.5rem;
+}
+.library-open {
+  display: grid;
+  gap: 1rem;
+  padding: 0 0 1.5rem;
+}
+.library-open ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.library-open li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0;
+}
+.library .program-row[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.program-week {
+  margin: 0 0 1rem;
+}

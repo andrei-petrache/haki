@@ -759,12 +759,18 @@ export type ProgramDay = {
 /** A whole program as the client sends it: POST creates all of it or nothing. */
 export type ProgramInput = {
   name: string
+  // Left out of a change, it stays as it was
+  weeks?: number | null
   days: ProgramDayInput[]
 }
 
 export type Program = {
   id: number
   name: string
+  // How long it is meant to be followed; null for no end
+  weeks?: number | null
+  // Workouts started from its days
+  sessions_done?: number
   days: ProgramDay[]
 }
 
@@ -773,6 +779,9 @@ export type ProgramSummary = {
   id: number
   name: string
   day_count: number
+  // From the library: how long it is meant to be followed
+  weeks?: number | null
+  created_at?: string
 }
 
 /** The API's default page size: a full page means there may be more. */

@@ -20,6 +20,7 @@ type Entry = string | Record<string, string>
 
 // The same word in both languages, on purpose
 const SAME_IN_BOTH = new Set([
+  'menu.vegetarian',
   'equipment.kettlebell',
   'progress.before',
   'body.round',

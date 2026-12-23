@@ -7,6 +7,10 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| A library of eight programs, always in reach, each 12 weeks long; the server makes weeks 6 and 12 easy (half the sets) | Andrei asked for well-researched programs to choose from. Built on the ACSM 2026 position stand (each muscle about twice a week, around ten sets for size, a few heavy sets for strength) and on coaches planning an easy week every 4 to 8. Weeks are counted in workouts done, so a missed week is not skipped. `programs.weeks` is an expand-only column |
+| A library of six day menus from catalog foods, scaled to 1600-2800 kcal, kept as ordinary saved meals | Calories and protein come from the catalog, not written by hand. Examples, not medical advice, and the page says so |
+| A workout saved before its end leaves out the sets neither ticked nor given a weight | Leaving early asked for a weight for every set not done |
+| Names, headings of rows and buttons in the text face, sizes brought down; condensed capitals only for the brand, page titles and numbers | Andrei found the texts too large and hard to read |
 | The food search reads the amount typed with the name ("150 rice", "rice 150 g", "2 eggs"); a trailing number counts only with its unit | Fewer taps than ticking several foods and then setting each amount. "Lapte 3.5" is a name, not 3.5 g |
 | "Rest over" is a notification the page itself shows, not a push from the server | No keys, no push service, no data leaving. The price: a phone that puts the page to sleep may drop it; web push stays the next step if that happens in use |
 | Changing an exercise offers six with the same main muscle, picked in the browser from the catalog; the weights of the sets still to do are cleared | The rack is taken: the swap has to be two taps. A bench press weight on a dumbbell press would be wrong, and would count as a record |

@@ -287,7 +287,13 @@ def list_programs(
         .offset(offset)
     )
     return [
-        ProgramSummary(id=program.id, name=program.name, day_count=days)
+        ProgramSummary(
+            id=program.id,
+            name=program.name,
+            day_count=days,
+            weeks=program.weeks,
+            created_at=program.created_at,
+        )
         for program, days in session.execute(query)
     ]
 

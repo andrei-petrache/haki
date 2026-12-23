@@ -88,6 +88,22 @@ export const DATE_KEY = 'performedOn'
 export const NOTE_KEY = 'note'
 export const EXERCISES_KEY = 'exercises'
 
+/**
+ * A session ended early: the sets neither ticked nor given a weight were not
+ * done, so they are left out, and so is an exercise with none left. Nothing
+ * ticked at all: as typed, to be checked.
+ */
+export function withoutSkipped(fields: WorkoutFields, done: boolean[][]): WorkoutFields {
+  if (!done.some((row) => row.some(Boolean))) return fields
+  const exercises = fields.exercises
+    .map((item, index) => ({
+      ...item,
+      sets: item.sets.filter((set, setIndex) => done[index]?.[setIndex] || set.weight.trim() !== ''),
+    }))
+    .filter((item) => item.sets.length > 0)
+  return exercises.length > 0 ? { ...fields, exercises } : fields
+}
+
 export function exerciseKey(index: number): string {
   return `exercise.${index}`
 }

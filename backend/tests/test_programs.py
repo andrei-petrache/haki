@@ -224,7 +224,11 @@ def test_list_programs_returns_own_programs_by_name_with_day_counts(
 
     assert response.status_code == 200
     # By name ignoring case: "Full body" before "upper/lower"
-    assert response.json() == [
+    listed = [
+        {key: row[key] for key in ("id", "name", "day_count")}
+        for row in response.json()
+    ]
+    assert listed == [
         {"id": full["id"], "name": "Full body", "day_count": 1},
         {"id": upper["id"], "name": "upper/lower", "day_count": 2},
     ]

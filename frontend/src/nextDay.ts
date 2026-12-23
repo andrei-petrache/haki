@@ -1,4 +1,5 @@
 import type { Program, ProgramDay, ProgramSummary, WorkoutSummary } from './api'
+import { localDateString } from './format'
 
 export type Follow = {
   programId: number
@@ -22,6 +23,13 @@ export type Follow = {
  */
 export function programToFollow(workouts: WorkoutSummary[], programs: ProgramSummary[], today: string): Follow | null {
   const last = workouts.find((workout) => workout.program_id !== null)
+  // Just taken from the library and not started yet: that is the choice made
+  const chosen = programs
+    .filter((program) => program.weeks && program.created_at && program.day_count > 0)
+    .filter((program) => !workouts.some((workout) => workout.program_id === program.id))
+    .filter((program) => !last || localDateString(new Date(program.created_at ?? '')) >= last.performed_on)
+    .sort((a, b) => b.id - a.id)[0]
+  if (chosen) return { programId: chosen.id, lastDayId: null, todayWorkoutId: null }
   if (last && last.program_id !== null) {
     return {
       programId: last.program_id,

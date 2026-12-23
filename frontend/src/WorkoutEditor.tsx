@@ -62,6 +62,7 @@ import {
   setsKey,
   toWorkoutInput,
   validateWorkout,
+  withoutSkipped,
   workoutToFields,
 } from './workoutForm'
 import type { ExerciseFields, FormErrors, SetFields, WorkoutFields } from './workoutForm'
@@ -629,9 +630,13 @@ export default function WorkoutEditor({
     return sent.current.key
   }
 
-  async function handleSave(current: WorkoutFields, loaded: Exercise[]) {
+  async function handleSave(typed: WorkoutFields, loaded: Exercise[]) {
     if (saving.current) return
     let known = loaded
+    // Ending early asks nothing about the sets that were not done
+    const doneOnly = withoutSkipped(typed, done)
+    // What is still wrong is shown on the form as it is, by its own rows
+    const current = Object.keys(validateWorkout(doneOnly, undefined, weightUnit)).length === 0 ? doneOnly : typed
     const found = validateWorkout(current, undefined, weightUnit)
     setErrors(found)
     setSaveError(null)
