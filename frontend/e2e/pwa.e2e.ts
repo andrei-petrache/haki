@@ -68,12 +68,11 @@ test('the service worker takes the page over, and opens the app offline', async 
 
   await context.setOffline(true)
   await page.reload()
-  // The shell opens; only the account's data cannot come, and it says so
-  await expect(page.locator('#root')).not.toBeEmpty()
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
-  await context.setOffline(false)
-  await page.getByRole('button', { name: 'Try again' }).click()
+  // It opens on what this device last saw, and says so
+  await expect(page.getByText('No connection: showing')).toBeVisible()
   await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByText('No connection: showing')).toBeHidden()
 })
 
 test('its caches hold the app, never the account', async () => {

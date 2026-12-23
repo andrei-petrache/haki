@@ -1,6 +1,7 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import DeleteAccount from './DeleteAccount'
 import Kept from './Kept'
+import { forget, offlineStore } from './lastSeen'
 import { BrandMark } from './InkArt'
 import RankEmblem from './RankEmblem'
 import { RANKS, rankOf } from './rank'
@@ -568,6 +569,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
 
   const handleLogout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
+    forget(localStorage)
     logOutHere()
   }, [logOutHere])
 
@@ -685,6 +687,32 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     }
   }, [token, loadAttempt])
 
+  // Without a signal the pages show what this device last saw: look for it
+  // again, and once it is back read them afresh. Not a workout being typed,
+  // which reads what it needs itself
+  const offline = useSyncExternalStore(offlineStore.subscribe, offlineStore.get)
+  useEffect(() => {
+    if (!offline || !token) return
+    const look = () => {
+      fetchMe(token).then(
+        () => {
+          if (offlineStore.get()) return
+          startAfresh('today')
+          startAfresh('foods')
+          startAfresh('programs')
+          startAfresh('progress')
+        },
+        () => {},
+      )
+    }
+    window.addEventListener('online', look)
+    const timer = window.setInterval(look, 15_000)
+    return () => {
+      window.removeEventListener('online', look)
+      window.clearInterval(timer)
+    }
+  }, [offline, token, startAfresh])
+
   // Screen readers, hyphenation and the browser's own messages follow it
   useEffect(() => {
     document.documentElement.lang = locale
@@ -758,6 +786,11 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
       />
       {/* Outside the pages: a running rest shows on every screen */}
       <RestBar />
+      {offline && (
+        <p className="offline-bar" role="status">
+          {t('app.offline')}
+        </p>
+      )}
       {!user && !loadError && <p>{t('app.loading')}</p>}
       {!user && loadError && (
         <section className="card">

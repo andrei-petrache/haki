@@ -1107,3 +1107,11 @@
     margin-top: 0.625rem;
   }
 }
+
+.offline-bar {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.875rem;
+  border-left: 4px solid var(--bone);
+  background: var(--raised);
+  font-size: 0.875rem;
+}

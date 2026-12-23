@@ -1,3 +1,4 @@
+import { isKept, keep, offlineStore, recall } from './lastSeen'
 import type { MuscleId } from './character/muscles'
 import { hasMessage, tActive } from './i18n/i18n'
 import { TOKEN_KEY, tokenSubject } from './session'
@@ -345,8 +346,25 @@ async function request<T>(
   options: RequestInit = {},
   token?: string,
 ): Promise<T> {
-  return (await send<T>(path, options, token)).body
+  const account = token && !options.method && isKept(path) ? tokenSubject(token) : null
+  if (!token || account === null) return (await send<T>(path, options, token)).body
+  const seen = recall(localStorage, String(account), path)
+  try {
+    // A signal too weak to answer is no signal, when there is something to show
+    const patient = seen === undefined || options.signal ? options : { ...options, signal: AbortSignal.timeout(WEAK_MS) }
+    const { body } = await send<T>(path, patient, token)
+    // Not after a logout meanwhile
+    if (storedToken() !== null) keep(localStorage, String(account), path, body)
+    offlineStore.set(false)
+    return body
+  } catch (err) {
+    if (err instanceof ApiError || seen === undefined || options.signal?.aborted) throw err
+    offlineStore.set(true)
+    return seen as T
+  }
 }
+
+const WEAK_MS = 8_000
 
 function json(method: string, data: unknown): RequestInit {
   return { method, body: JSON.stringify(data) }
