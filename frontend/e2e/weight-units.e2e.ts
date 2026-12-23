@@ -144,10 +144,11 @@ test('a program planned in lb is stored in kg and starts a workout in lb', async
   expect((program as { days: { exercises: { weight_kg: number }[] }[] }).days[0].exercises[0].weight_kg).toBe(61.235)
 
   await page.getByRole('button', { name: 'Start a workout from day 1, Heavy' }).click()
-  // Ready to train, the plan in pounds; Discard leaves the saved workout
+  // Ready to train, the plan in pounds; saved as it is
   await expect(page.locator('.set-row')).toHaveCount(3)
   await expect(weightField(0)).toHaveValue('135')
-  await page.getByRole('button', { name: 'Discard' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
 
   // 61.235 kg beats every earlier set (27.669 kg by now): the first is marked once history loads
   await expect(page.locator('.workout-exercise .sets li')).toHaveText(Array(3).fill(/^5 × 135 lb/))

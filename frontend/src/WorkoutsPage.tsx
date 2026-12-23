@@ -461,6 +461,7 @@ export default function WorkoutsPage({
           running={view.train}
           onSaved={showSaved}
           onCancel={() => showDetail(view.workout.id)}
+          onDropped={showList}
           weightUnit={weightUnit}
           owner={owner}
           draft={view.draft}

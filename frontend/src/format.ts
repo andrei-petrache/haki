@@ -126,7 +126,8 @@ export function formatPlanned(
   weightKg: number,
   unit: WeightUnit = 'kg',
 ): string {
-  return `${sets} × ${formatSet(reps, weightKg, unit)}`
+  // No weight planned: it may be a barbell all the same, so nothing is said
+  return weightKg === 0 ? `${sets} × ${reps}` : `${sets} × ${formatSet(reps, weightKg, unit)}`
 }
 
 /** The text on one line, cut to at most max characters with an ellipsis. */

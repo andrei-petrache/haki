@@ -66,6 +66,8 @@ test('a new account: units, target, a food and a first set, then Today, in under
   await pick.click()
 
   await expect(setup).toContainText('Step 3 of 4')
+  // Saving the target does not leave the next steps impossible to skip
+  await expect(setup.getByRole('button', { name: /^Skip/ })).toBeEnabled()
   await setup.getByLabel('Search the catalog').fill('oats')
   await setup.getByRole('button', { name: /^Add Oats/ }).first().click()
   await expect(setup.getByRole('status')).toContainText('to your foods')

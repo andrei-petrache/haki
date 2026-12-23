@@ -4,6 +4,7 @@ import type { CatalogExercise, Exercise } from './api'
 import { catalogLanguage, catalogName } from './catalog'
 import { ownNamed } from './exerciseSearch'
 import type { Locale, MessageKey } from './i18n/i18n'
+import { MUSCLE_KEYS } from './week'
 
 /** How long typing pauses before the catalog is searched */
 export const SEARCH_DELAY_MS = 250
@@ -33,7 +34,23 @@ export async function takeCatalogExercise(
   }
 }
 
+/** The catalog's equipment; "other" says nothing, so it is left out. */
+const EQUIPMENT_KEYS: Record<string, MessageKey> = {
+  barbell: 'equipment.barbell',
+  dumbbell: 'equipment.dumbbell',
+  machine: 'equipment.machine',
+  cable: 'equipment.cable',
+  'body only': 'equipment.body',
+  kettlebells: 'equipment.kettlebell',
+  bands: 'equipment.bands',
+  'e-z curl bar': 'equipment.ez',
+  'exercise ball': 'equipment.ball',
+  'medicine ball': 'equipment.medicineBall',
+}
+
 /** What a catalog exercise is, in a few words: its main muscles and its equipment. */
-export function details(item: CatalogExercise): string {
-  return [item.primary_muscles.join(', '), item.equipment].filter(Boolean).join(' · ')
+export function details(item: CatalogExercise, t: (key: MessageKey) => string): string {
+  const muscles = item.primary_muscles.map((muscle) => (MUSCLE_KEYS[muscle] ? t(MUSCLE_KEYS[muscle]) : muscle))
+  const equipment = item.equipment && EQUIPMENT_KEYS[item.equipment]
+  return [muscles.join(', '), equipment && t(equipment)].filter(Boolean).join(' · ')
 }

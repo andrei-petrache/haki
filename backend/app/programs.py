@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Literal
 from uuid import uuid4
 
@@ -42,6 +43,24 @@ from app.workouts import (
 from app.workouts import to_response as workout_response
 
 router = APIRouter(prefix="/programs", tags=["programs"])
+
+
+def last_weight(session: Session, user: User, exercise_id: int) -> Decimal:
+    """The heaviest set of the last session that used a weight, or 0."""
+    return session.scalar(
+        select(WorkoutSet.weight_kg)
+        .join(WorkoutSet.workout_exercise)
+        .join(WorkoutExercise.workout)
+        .where(
+            Workout.user_id == user.id,
+            WorkoutExercise.exercise_id == exercise_id,
+            WorkoutSet.weight_kg > 0,
+        )
+        .order_by(
+            Workout.performed_on.desc(), Workout.id.desc(), WorkoutSet.weight_kg.desc()
+        )
+        .limit(1)
+    ) or Decimal(0)
 
 
 def check_own(program: Program | None, user: User) -> Program:
@@ -359,6 +378,12 @@ def start_workout(
     day = next((day for day in program.days if day.id == day_id), None)
     if day is None:
         raise ApiError(ErrorCode.PROGRAM_DAY_NOT_FOUND)
+    # A plan with no weight (0) leaves it to the user: go on from last time's
+    weights = {
+        item.exercise_id: last_weight(session, current_user, item.exercise_id)
+        for item in day.exercises
+        if not item.weight_kg
+    }
     workout = Workout(
         user_id=current_user.id,
         performed_on=data.performed_on,
@@ -368,7 +393,10 @@ def start_workout(
             WorkoutExercise(
                 exercise=item.exercise,
                 sets=[
-                    WorkoutSet(reps=item.reps, weight_kg=item.weight_kg)
+                    WorkoutSet(
+                        reps=item.reps,
+                        weight_kg=item.weight_kg or weights[item.exercise_id],
+                    )
                     for _ in range(item.sets)
                 ],
             )

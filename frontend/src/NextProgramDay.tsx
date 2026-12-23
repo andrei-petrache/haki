@@ -7,6 +7,7 @@ import type { ProgramDay } from './api'
 import { formatPlanned, localDateString } from './format'
 import { useI18n } from './i18n/context'
 import { movementFor } from './movements/names'
+import { markStarted } from './justStarted'
 import type { MovementId } from './movements/names'
 import type { WeightUnit } from './units'
 import { loadDraft } from './workoutDraft'
@@ -32,7 +33,7 @@ function Panel({
   movement,
   children,
 }: {
-  state: 'planned' | 'live' | 'done'
+  state: 'ahead' | 'live' | 'done'
   kicker: string
   count?: string
   title: string
@@ -96,7 +97,7 @@ export default function NextProgramDay({
   const next: Next = training.next
   if (next.kind === 'none') {
     return (
-      <Panel state="planned" kicker={t('next.training')} title={t('next.begin')} titleId={titleId} movement="deadlift">
+      <Panel state="ahead" kicker={t('next.training')} title={t('next.begin')} titleId={titleId} movement="deadlift">
         <p className="session-say">{t('next.noProgram')}</p>
         <button type="button" className="slab" onClick={onOpenPrograms}>
           {t('next.choosePrograms')}
@@ -116,6 +117,7 @@ export default function NextProgramDay({
     setError(null)
     try {
       const workout = await startWorkout(token, programId, day.id, localDateString())
+      markStarted(workout.id)
       onOpen(workout.id, true)
     } catch (err) {
       setError(describeError(err))
@@ -134,7 +136,7 @@ export default function NextProgramDay({
   const shown = day.exercises.length > 5 ? day.exercises.slice(0, 4) : day.exercises
   return (
     <Panel
-      state={next.kind === 'next' ? 'planned' : live ? 'live' : 'done'}
+      state={next.kind === 'next' ? 'ahead' : live ? 'live' : 'done'}
       kicker={next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name })}
       count={`${day.position}/${program.days.length}`}
       title={day.name}

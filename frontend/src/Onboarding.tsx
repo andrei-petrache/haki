@@ -48,6 +48,8 @@ export default function Onboarding({
   const next = () => {
     if (index === STEPS.length - 1) return onDone()
     const following = STEPS[index + 1]
+    // The step that saved is done: the next one can be skipped again
+    setBusy(false)
     onStep(following)
     setStep(following)
   }

@@ -52,6 +52,12 @@ h3 {
   text-wrap: balance;
 }
 
+/* Romanian capitals carry marks above and below (Ă, Î, Ț): lines set as
+   tight as in English would touch */
+html:lang(ro) :is(h2, h3, .rank-text strong) {
+  line-height: 1.1;
+}
+
 h2 {
   font-size: 2.75rem;
 }

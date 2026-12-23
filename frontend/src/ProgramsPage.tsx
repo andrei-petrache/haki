@@ -15,6 +15,9 @@ import Icon from './Icon'
 import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import ProgramEditor from './ProgramEditor'
+import { markStarted } from './justStarted'
+import { STARTERS, addStarter } from './starterPrograms'
+import type { Starter } from './starterPrograms'
 import { dateError } from './workoutForm'
 import type { WeightUnit } from './units'
 
@@ -40,7 +43,8 @@ function ProgramList({
   onOpen: (id: number) => void
   onNew: () => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const [adding, setAdding] = useState(false)
   const [programs, setPrograms] = useState<ProgramSummary[] | null>(null)
   // A full page means there may be more; an empty next page then just ends it
   const [hasMore, setHasMore] = useState(false)
@@ -79,6 +83,17 @@ function ProgramList({
     }
   }
 
+  async function add(starter: Starter) {
+    setError(null)
+    setAdding(true)
+    try {
+      onOpen((await addStarter(token, starter, locale, t)).id)
+    } catch (err) {
+      setError(describeError(err))
+      setAdding(false)
+    }
+  }
+
   return (
     <section className="history">
       <div className="page-head">
@@ -90,7 +105,23 @@ function ProgramList({
       </div>
       {error && <p className="error">{error}</p>}
       {programs === null && !error && <p className="muted">{t('app.loading')}</p>}
-      {programs?.length === 0 && <p className="muted empty">{t('programs.none')}</p>}
+      {programs?.length === 0 && (
+        <>
+          <p className="muted">{t('starter.intro')}</p>
+          <ul className="program-list" role="list">
+            {STARTERS.map((starter) => (
+              <li key={starter.name}>
+                <button type="button" className="program-row starter" disabled={adding} onClick={() => void add(starter)}>
+                  <strong>{t(starter.name)}</strong>
+                  <span className="muted">{t('count.days', { count: starter.days.length })}</span>
+                  <Icon name="right" />
+                  <span className="muted about">{t(starter.about)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {programs && programs.length > 0 && (
         <ul className="program-list" role="list">
           {programs.map((program) => (
@@ -184,6 +215,7 @@ function ProgramDetail({
     setStartingDay(dayId)
     try {
       const workout = await startWorkout(token, loaded.id, dayId, performedOn)
+      markStarted(workout.id)
       onWorkoutStarted(workout.id)
     } catch (err) {
       setError(describeError(err))

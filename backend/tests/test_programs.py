@@ -538,6 +538,30 @@ def test_start_workout_copies_the_days_plan_in_order(
     assert stored.json() == started
 
 
+def test_start_workout_without_a_planned_weight_goes_on_from_the_last_one(
+    client: TestClient, auth_headers: dict[str, str], squat: int
+) -> None:
+    day = {
+        "position": 1,
+        "name": "Legs",
+        "exercises": [planned(squat, sets=2, reps=8, weight_kg=0)],
+    }
+    created = create_program(client, auth_headers, program(days=[day]))
+    logged = {"exercise_id": squat, "sets": [{"reps": 8, "weight_kg": 62.5}]}
+    client.post(
+        "/workouts",
+        json={"performed_on": DAY, "exercises": [logged]},
+        headers=auth_headers,
+    )
+
+    response = client.post(
+        start_path(created), json={"performed_on": DAY}, headers=auth_headers
+    )
+
+    sets = response.json()["exercises"][0]["sets"]
+    assert sets == [{"reps": 8, "weight_kg": 62.5}] * 2
+
+
 def test_start_workout_uses_only_the_chosen_day(
     client: TestClient, auth_headers: dict[str, str], squat: int, deadlift: int
 ) -> None:

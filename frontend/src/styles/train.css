@@ -731,6 +731,7 @@
 /* The one thing to press next, over the bar */
 .session-dock {
   position: sticky;
+  min-width: 0;
   z-index: 10;
   bottom: calc(4.25rem + env(safe-area-inset-bottom));
   margin: 0 calc(-1 * var(--gutter));
@@ -739,10 +740,12 @@
   background: var(--ground);
 }
 
+/* A long exercise name goes on two lines, never past the screen */
 .slab-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.1;
+  text-align: left;
+  white-space: normal;
 }
 
 /* ---- The rest ---- */
@@ -1002,6 +1005,16 @@
 
 .program-row strong {
   font-size: 2rem;
+}
+
+.program-row.starter {
+  align-content: center;
+  padding: 1rem 0;
+  text-align: left;
+}
+
+.program-row .about {
+  grid-column: 1 / -1;
 }
 
 /* A name of one long word breaks instead of widening the page */

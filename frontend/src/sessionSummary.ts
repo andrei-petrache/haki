@@ -126,7 +126,7 @@ export function stillAsStarted(workout: Workout, day: ProgramDay | null): boolea
     return (
       item.exercise_id === plan.exercise_id &&
       item.sets.length === plan.sets &&
-      item.sets.every((set) => set.reps === plan.reps && set.weight_kg === plan.weight_kg)
+      item.sets.every((set) => set.reps === plan.reps && (plan.weight_kg === 0 || set.weight_kg === plan.weight_kg))
     )
   })
 }
