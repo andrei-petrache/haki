@@ -321,6 +321,7 @@ export const ro: Dictionary = {
   'log.mealGroup': 'Adaugă la',
   'log.search': 'Caută un aliment',
   'log.yours': 'Ale tale',
+  'log.products': 'Produse din magazine',
   'log.catalog': 'Catalog',
   'log.lastTime': 'ultima dată {amount} · {kcal}\u00a0kcal',
   'log.add': 'Adaugă {kcal} kcal',

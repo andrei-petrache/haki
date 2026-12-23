@@ -912,6 +912,19 @@ export function searchFoods(
   return request<FoodSearchResult[]>(`/foods/search?${query}`, {}, token)
 }
 
+/** A packaged product, from Open Food Facts: its credit must show with it. */
+export type Product = Per100g & { barcode: string; name: string; name_ro: string | null; brand: string | null; quantity: string | null }
+
+/** Packaged products by name and brand; none where the server has them off. */
+export async function searchProducts(token: string, q: string): Promise<Product[]> {
+  try {
+    return await request<Product[]>(`/foods/products?${new URLSearchParams({ q })}`, {}, token)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return []
+    throw err
+  }
+}
+
 export function fetchCatalogSources(token: string): Promise<CatalogSource[]> {
   return request<CatalogSource[]>('/catalog/sources', {}, token)
 }
