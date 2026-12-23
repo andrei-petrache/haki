@@ -321,6 +321,7 @@ export const en = {
   'log.mealGroup': 'Add to',
   'log.search': 'Search a food',
   'log.yours': 'Yours',
+  'log.products': 'Packaged products',
   'log.catalog': 'Catalog',
   'log.lastTime': 'last time {amount} · {kcal}\u00a0kcal',
   'log.add': 'Add {kcal} kcal',

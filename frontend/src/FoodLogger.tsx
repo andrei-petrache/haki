@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
   copyCatalogFood,
+  createFood,
   describeError,
   fetchCatalogSources,
   searchFoods,
+  searchProducts,
 } from './api'
-import type { EntryPortion, Food, FoodSearchResult, MealEntry, MealType, MealEntryInput, Portion, SavedMeal } from './api'
+import type { EntryPortion, Food, FoodSearchResult, MealEntry, MealType, MealEntryInput, Portion, Product, SavedMeal } from './api'
 import { catalogLanguage, sourceLabel } from './catalog'
 import { foodPicks } from './foodPicks'
 import { FoodIcon } from './FoodIcon'
@@ -33,10 +35,32 @@ const MAX_SAVED_CHIPS = 3
 /** Chips on Today's one row: favourites first, then recent foods. */
 const MAX_CHIPS = 8
 
-/** A food to log, from the user's own or from the catalog. */
+/** A food to log: the user's own, from the catalog, or a packaged product. */
 type Candidate =
   | { origin: 'own'; food: Food | Extract<FoodSearchResult, { origin: 'own' }> }
   | { origin: 'catalog'; food: Extract<FoodSearchResult, { origin: 'catalog' }> }
+  | { origin: 'product'; food: ProductFood }
+
+/** A product as a row shows it, its brand in the name. */
+type ProductFood = Product & { id: string; estimated?: false; food_group?: null; portions?: Portion[] }
+
+function productFood(product: Product, locale: string): ProductFood {
+  const name = (locale === 'ro' && product.name_ro) || product.name
+  const { brand } = product
+  const known = !brand || name.toLowerCase().includes(brand.toLowerCase())
+  return { ...product, id: product.barcode, name: (known ? name : `${name} (${brand})`).slice(0, 100) }
+}
+
+function productInput({ barcode, name, ...food }: ProductFood) {
+  return {
+    name,
+    calories_per_100g: food.calories_per_100g,
+    protein_per_100g: food.protein_per_100g,
+    carbs_per_100g: food.carbs_per_100g,
+    fat_per_100g: food.fat_per_100g,
+    barcode,
+  }
+}
 
 function candidateKey(c: Candidate): string {
   return `${c.origin}-${c.food.id}`
@@ -177,6 +201,7 @@ export default function FoodLogger({
   const language = catalogLanguage(locale)
   const [q, setQ] = useState('')
   const [results, setResults] = useState<FoodSearchResult[] | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
   const [open, setOpen] = useState<Candidate | null>(null)
   const [sources, setSources] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
@@ -195,9 +220,11 @@ export default function FoodLogger({
     if (query === '') return
     let cancelled = false
     const timer = window.setTimeout(() => {
-      searchFoods(token, query, language)
-        .then((list) => {
-          if (!cancelled) setResults(list)
+      Promise.all([searchFoods(token, query, language), searchProducts(token, query)])
+        .then(([list, packaged]) => {
+          if (cancelled) return
+          setResults(list)
+          setProducts(packaged)
         })
         .catch((err) => {
           if (!cancelled) setError(describeError(err))
@@ -238,7 +265,9 @@ export default function FoodLogger({
       const foodId =
         candidate.origin === 'own'
           ? candidate.food.id
-          : (await copyCatalogFood(token, candidate.food.id, language)).item.id
+          : candidate.origin === 'catalog'
+            ? (await copyCatalogFood(token, candidate.food.id, language)).item.id
+            : (await createFood(token, productInput(candidate.food))).id
       const name = candidate.origin === 'own' ? displayName(candidate.food, locale) : candidate.food.name
       const body: MealEntryInput = { food_id: foodId, eaten_on: day, meal_type: meal, grams }
       // Counted in a portion: the entry remembers it ("2 eggs"), grams still decide
@@ -435,7 +464,7 @@ export default function FoodLogger({
       {error && <p className="error">{error}</p>}
 
       {query !== '' && shown === null && !error && <p className="muted">{t('catalog.searching')}</p>}
-      {shown !== null && shown.length === 0 && <p className="muted">{t('log.none', { q: query })}</p>}
+      {shown !== null && shown.length === 0 && products.length === 0 && <p className="muted">{t('log.none', { q: query })}</p>}
       {/* Above the lists, where it is seen without scrolling past 20 rows */}
       {anyEstimate && <EstimateNote />}
       {own.length > 0 && (
@@ -449,6 +478,21 @@ export default function FoodLogger({
           <h3 className="results-title">{t('log.catalog')}</h3>
           <ul className="results">{catalog.map((food) => resultRow({ origin: 'catalog', food }))}</ul>
           {credit && <p className="muted small">{t('log.source', { source: credit })}</p>}
+        </>
+      )}
+      {shown !== null && products.length > 0 && (
+        <>
+          <h3 className="results-title">{t('log.products')}</h3>
+          <ul className="results">
+            {products.map((product) => resultRow({ origin: 'product', food: productFood(product, locale) }))}
+          </ul>
+          <p className="muted small">
+            {t('log.source', { source: '' })}
+            <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
+              Open Food Facts
+            </a>{' '}
+            (ODbL)
+          </p>
         </>
       )}
     </section>

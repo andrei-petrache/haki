@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -6,7 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog_search import search_text, separated_search_text
-from app.models import CatalogFood, CatalogSource
+from app.config import settings
+from app.models import CatalogFood, CatalogSource, OffProduct
 from tests.test_catalog import FETA, catalog, catalog_food_id  # noqa: F401
 from tests.test_foods import create_food
 from tests.test_last_logged import log
@@ -525,3 +527,38 @@ def test_only_a_whole_synonym_is_the_food_itself(
     results = search(client, auth_headers, q="lapte", language="ro")
 
     assert [r["name"] for r in results] == ["Lapte bătut", "Fulgi"]
+
+
+def test_products_are_found_by_name_and_brand(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def product(code: str, name: str, brand: str, fat: float | None) -> OffProduct:
+        return OffProduct(
+            gtin=code.zfill(14),
+            name=name,
+            brand=brand,
+            calories_per_100g=60,
+            protein_per_100g=3,
+            carbs_per_100g=5,
+            fat_per_100g=fat,
+            fetched_at=datetime.now(UTC),
+        )
+
+    session.add(product("5941355006550", "Brânză proaspătă", "Zuzu", 3))
+    session.add(product("5941355000671", "Lapte", "Zuzu", None))  # fat unknown
+    session.commit()
+
+    def names(q: str) -> list[str]:
+        found = client.get("/foods/products", params={"q": q}, headers=auth_headers)
+        return [item["name"] for item in found.json()]
+
+    off = client.get("/foods/products", params={"q": "zuzu"}, headers=auth_headers)
+    monkeypatch.setattr(settings, "barcode_enabled", True)
+
+    assert off.status_code == 404
+    assert names("zuzu branza") == ["Brânză proaspătă"]
+    assert names("zuzu") == ["Brânză proaspătă"]
+    assert names("cola") == []

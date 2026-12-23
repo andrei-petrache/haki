@@ -13,7 +13,7 @@ its own order.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import (
     ColumnElement,
     SQLColumnExpression,
@@ -28,6 +28,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import CurrentUser, SessionDep
+from app.barcode import BarcodeResponse, require_enabled, to_response
 from app.catalog import (
     MAX_QUERY_WORDS,
     search_conditions,
@@ -44,7 +45,7 @@ from app.foods import (
     own_portions,
     to_last_logged,
 )
-from app.models import CatalogFood, Food, User
+from app.models import CatalogFood, Food, OffProduct, User
 from app.schemas import (
     CatalogFoodResult,
     CatalogLanguage,
@@ -358,3 +359,54 @@ def search_foods(
         *own_matches(session, current_user, words, limit),
         *catalog_matches(session, current_user, words, language, limit),
     ]
+
+
+@router.get(
+    "/products",
+    response_model=list[BarcodeResponse],
+    dependencies=[Depends(require_enabled)],
+)
+def search_products(
+    current_user: CurrentUser,
+    session: SessionDep,
+    q: SearchQuery,
+    limit: SearchLimit = 10,
+) -> list[BarcodeResponse]:
+    """Packaged products from our copy of Open Food Facts, by name and brand.
+
+    A list of its own, each product with its credit: that data is never mixed
+    with the catalog. Only products with all four values, and not the ones
+    the user already made a food from (POST /foods with `barcode`)."""
+    words = query_words(q)[:MAX_QUERY_WORDS]
+    if not words:
+        return []
+    name, name_ro, brand = (
+        func.coalesce(column, "", type_=String)
+        for column in (OffProduct.name, OffProduct.name_ro, OffProduct.brand)
+    )
+    text = fold_romanian(name + " " + name_ro + " " + brand)
+    own = select(Food.off_gtin).where(
+        Food.user_id == current_user.id, Food.off_gtin.is_not(None)
+    )
+    rows = session.scalars(
+        select(OffProduct)
+        .where(
+            *(text.contains(word) for word in words),
+            OffProduct.name.is_not(None),
+            OffProduct.calories_per_100g.is_not(None),
+            OffProduct.protein_per_100g.is_not(None),
+            OffProduct.carbs_per_100g.is_not(None),
+            OffProduct.fat_per_100g.is_not(None),
+            OffProduct.gtin.not_in(own),
+        )
+        # What starts with the query, then the shortest name: the plainest
+        .order_by(
+            case((text.startswith(words[0]), 0), else_=1),
+            func.length(OffProduct.name),
+            OffProduct.gtin,
+        )
+        # A few more, for those whose values turn out unusable
+        .limit(limit * 2)
+    )
+    products = [to_response(row, stale=False) for row in rows]
+    return [product for product in products if product.complete][:limit]

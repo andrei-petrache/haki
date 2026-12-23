@@ -224,6 +224,9 @@ can be verified, even when it is slower.
 | A drawing that fails to load says so in its place (#428) | React's `lazy` throws, and the whole app went blank without signal in the gym |
 | A catalog food has a group (20 of them), from USDA's own category, with a short list of exceptions by name | For a small drawing beside each food: no photos to license or pay for, and USDA files eggs with dairy and juice with fruit |
 | Open Food Facts' products sold in Romania (13,457 usable) are imported in bulk every week, into their own table, on staging first (Andrei, 23 December 2026, #357); this replaces "never in bulk" of November | Live lookups are limited to 15 a minute for everyone together. Romania adds 2.6 MB; Europe does not fit the volumes. The credit and the ODbL offer stay as they were, and a lawyer has not confirmed them |
+| Imported products are found by name too, in a list of their own under the catalog's (`GET /foods/products`), with Open Food Facts named under it (Andrei, 23 December 2026) | A barcode-only lookup left 13,460 imported products invisible. Their own query and list keep the ODbL data apart from our catalog |
+| A 3D character grows from the logs (`GET /progress/muscles`): 1 point to the main muscle of each exercise, 0.5 to helpers, a quarter more on a day of balanced food; three rest days are free, then points fade 1% a day; food above the target rounds the body (Andrei, 23 December 2026) | It should behave like a real body. Nothing is stored: it is counted at each read, so correcting a log corrects the character, and no migration is needed |
+| The character's body is our own mesh (`frontend/scripts/sculpt-character.py`), drawn by a small WebGL 2 renderer of ours, without a 3D library | No model licence to respect, every muscle can be picked and grown by itself, and no new dependency for one figure |
 
 ## Bugs caught before they shipped
 
