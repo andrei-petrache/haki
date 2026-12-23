@@ -531,6 +531,7 @@ export default function FoodsPage({ token }: { token: string }) {
                     <span className="food-kcal">
                       <span className="kcal">{formatDecimal(food.calories_per_100g)}</span>
                       <span className="muted small"> kcal</span>
+                      <span className="visually-hidden"> {t('foods.per100g')}</span>
                     </span>
                   </button>
                   <button

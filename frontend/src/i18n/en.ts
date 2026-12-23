@@ -379,7 +379,7 @@ export const en = {
   'exercise.choose': 'Choose an exercise…',
   'exercise.new': 'New exercise…',
   'exercise.newName': 'New exercise name',
-  'exercise.searchPlaceholder': 'Search: your exercises, then the catalog',
+  'exercise.searchPlaceholder': 'Yours first, then the catalog',
   'exercise.change': 'Change',
   'exercise.changeName': 'Change the exercise {name}',
   'exercise.keep': 'Keep {name}',
