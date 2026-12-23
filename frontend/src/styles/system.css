@@ -534,6 +534,21 @@ textarea,
   border-radius: 0.5rem;
 }
 
+.segmented {
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+.segmented button {
+  border-radius: 0;
+}
+
+.segmented button[aria-pressed='true'],
+.result.open .segmented button[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: #fff;
+}
+
 .meal-tabs {
   overflow: hidden;
   margin-inline: 0;
