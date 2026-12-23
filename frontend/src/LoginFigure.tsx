@@ -1,3 +1,4 @@
+import brandWord from './art/dash/word.webp'
 import Athlete from './Athlete'
 import { useI18n } from './i18n/context'
 import { WIDE, useMediaQuery } from './useMediaQuery'
@@ -7,7 +8,9 @@ export function Poster() {
   const { t } = useI18n()
   return (
     <header className="session-panel poster">
-      <h1>Haki</h1>
+      <h1>
+        <img src={brandWord} alt="Haki" width="130" height="64" />
+      </h1>
       <p className="tagline">{t('app.tagline')}</p>
       <div className="session-art">
         <Athlete id="squat" bare ink />

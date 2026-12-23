@@ -1838,3 +1838,10 @@ summary {
     display: none;
   }
 }
+
+/* The name on the sign-in page, in its own brush */
+.poster h1 img {
+  display: block;
+  width: clamp(8rem, 16vw, 14rem);
+  height: auto;
+}
