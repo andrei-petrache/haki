@@ -1908,6 +1908,16 @@ textarea {
     border-top: 0;
   }
 
+  /* To the screen's edges, as the page has no card around it here */
+  .chip-row {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+
+  button.week-summary {
+    background: none;
+  }
+
   .meal-icon {
     display: none;
   }

@@ -7,6 +7,8 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| Work is local first from 23 December: one local branch with the app running from source, Docker only for the database, and an occasional push as one larger PR | The PR, CI, staging and promotion round for every small change cost more time than the change. No secrets in git, a dump before a prod migration and Andrei's approval for prod stay |
+| Today opens with the day's training and the athlete, then the calories as one large number; on a phone lists sit on lines, not in cards. Reverses "logging food comes first" | An independent design review and Andrei: equal boxes made every screen look like a dashboard, and the athlete was hidden behind a link |
 | Start S8 with ArgoCD v3.5.7 now, not v3.6.0 in a week | The cluster is local and rebuildable; a known, documented gap (not tested on 1.37) beats a week of waiting. First planned the other way, then changed |
 | Never move the cluster to Kubernetes 1.36 for ArgoCD | `kind delete cluster` would delete the data |
 | The migrations get only the database settings (L16) | Least privilege: a pod gets only the secrets it uses |
