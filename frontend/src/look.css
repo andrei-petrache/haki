@@ -644,6 +644,57 @@ button.tab[aria-current='page']:hover:not(:disabled) {
   background: var(--raised);
 }
 
+/* What a food is (FoodIcon): the ink line, with one part laid in */
+.food-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-cell);
+  background: var(--raised);
+}
+
+.food-icon-fill {
+  fill: var(--steel);
+}
+
+.food-icon-line {
+  fill: none;
+  stroke: var(--silver);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Beside a button on a phone the words need the room: no plate around it */
+@media (max-width: 30rem) {
+  .food-list .food-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .catalog-picker .food-icon {
+    align-self: start;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 0;
+    background: none;
+  }
+
+  .food-open,
+  .catalog-picker .rows > li {
+    gap: 0.6rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .catalog-picker .food-icon {
+    display: none;
+  }
+}
+
 .card.meal-line {
   gap: 0.8rem;
   padding: 0.7rem 1rem 0.7rem 0.7rem;

@@ -29,6 +29,29 @@ export type FoodInput = {
   fat_per_100g: number
 }
 
+/** What a catalog food is, for its drawing (FoodIcon). */
+export type FoodGroup =
+  | 'bread'
+  | 'dairy'
+  | 'drink'
+  | 'egg'
+  | 'fish'
+  | 'fruit'
+  | 'grain'
+  | 'legume'
+  | 'meal'
+  | 'meat'
+  | 'nut'
+  | 'oil'
+  | 'poultry'
+  | 'sauce'
+  | 'sausage'
+  | 'snack'
+  | 'soup'
+  | 'spice'
+  | 'sweet'
+  | 'vegetable'
+
 export type Food = FoodInput & {
   id: number
   // The catalog food this one was copied from; null when typed in by hand
@@ -40,6 +63,8 @@ export type Food = FoodInput & {
   // The catalog's names of the food it was copied from (null: typed by hand)
   catalog_name?: string | null
   catalog_name_ro?: string | null
+  // That catalog food's group; null for a food typed in by hand
+  food_group?: FoodGroup | null
   // Haki's own estimates, not measured: a copy keeps it while its four
   // values still equal the catalog's (a rename keeps it, an edit clears it)
   estimated?: boolean
@@ -709,6 +734,7 @@ export type CatalogFood = {
   protein_per_100g: number
   carbs_per_100g: number
   fat_per_100g: number
+  food_group?: FoodGroup | null
   source: CatalogSource
 }
 
@@ -781,6 +807,7 @@ export type FoodSearchResult =
       catalog_name?: string | null
       catalog_name_ro?: string | null
       estimated?: boolean
+      food_group?: FoodGroup | null
       portions?: Portion[]
     })
   | (Per100g & {
@@ -792,6 +819,7 @@ export type FoodSearchResult =
       source_key: string
       // From a source of Haki's own estimates
       estimated?: boolean
+      food_group?: FoodGroup | null
       portions?: Portion[]
     })
 

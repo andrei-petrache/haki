@@ -3,6 +3,7 @@ import { ApiError, CATALOG_PAGE_SIZE, copyCatalogFood, describeError, searchCata
 import type { CatalogFood } from './api'
 import { catalogLanguage, catalogName, searchText, sourceLabel } from './catalog'
 import { EstimateNote, EstimateTag } from './Estimate'
+import { FoodIcon } from './FoodIcon'
 import { formatDecimal } from './format'
 import { useI18n } from './i18n/context'
 
@@ -118,6 +119,7 @@ export default function CatalogFoodPicker({
         <ul className="rows">
           {items.map((item) => (
             <li key={item.id}>
+              <FoodIcon group={item.food_group} />
               <span className="grow">
                 <strong>{catalogName(item, locale)}</strong>
                 {item.source.estimated && (
