@@ -37,7 +37,7 @@ test.afterAll(async () => {
 test('no program: the way to choose one', async () => {
   await expect(card()).toContainText('No program under way')
   await card().getByRole('button', { name: 'Choose a program' }).click()
-  await expect(page.getByText('No programs yet')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Full body/ })).toBeVisible()
 })
 
 test('the only program: its day 1 on Today; Start opens today\'s workout from it', async () => {
