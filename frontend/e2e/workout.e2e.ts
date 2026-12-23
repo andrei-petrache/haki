@@ -77,7 +77,8 @@ test('a workout started from a program: the plan, last time per row, and which s
 
 test('a tick marks a set done and starts the rest; -15 s, +15 s and Skip move it', async () => {
   const tick = page.getByRole('button', { name: 'Set 1 of exercise 1 done' })
-  await tick.click()
+  // The next set's button is the big one at the bottom
+  await page.getByRole('button', { name: 'Set 1 done' }).click()
   await expect(tick).toHaveAttribute('aria-pressed', 'true')
   await expect(rows().nth(1)).toContainText('next')
   // Done as planned: now it is a record
@@ -152,7 +153,7 @@ test('a new workout: blank rows suggest last time, a tick takes it, an untick gi
   await page.locator('fieldset.exercise-block').first().screenshot({ path: `${SHOTS}/40-suggested-set-phone.png` })
 
   // One tap: done as last time
-  await page.getByRole('button', { name: 'Set 1 of exercise 1 done' }).click()
+  await page.getByRole('button', { name: 'Set 1 done' }).click()
   await expect(weight).toHaveValue('72.5')
   await expect(reps).toHaveValue('6')
   await expect(page.getByRole('button', { name: 'Set 1 of exercise 1 done' })).toHaveAttribute('aria-pressed', 'true')
@@ -166,7 +167,7 @@ test('a new workout: blank rows suggest last time, a tick takes it, an untick gi
 
   // A wrong tick, taken back: nothing it filled in stays
   const tick2 = page.getByRole('button', { name: 'Set 2 of exercise 1 done' })
-  await tick2.click()
+  await page.getByRole('button', { name: 'Set 2 done' }).click()
   await expect(second.getByLabel('Reps', { exact: true })).toHaveValue('7')
   await page.getByRole('region', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click()
   await tick2.click()
