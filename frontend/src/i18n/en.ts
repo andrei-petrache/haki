@@ -8,7 +8,7 @@
 import type { Plural } from './plural'
 
 export const en = {
-  'app.tagline': 'Train your Haki. Track your fuel.',
+  'app.tagline': 'The power to evolve.',
   'app.loading': 'Loading…',
   'app.tryAgain': 'Try again',
   'app.cannotReach': 'Cannot reach the server',
@@ -78,7 +78,6 @@ export const en = {
   'invite.confirmYes': 'Yes, take it back',
   'invite.takenBack': 'Taken back: that link no longer works.',
 
-  'profile.title': 'Welcome aboard!',
   'profile.preferences': 'Preferences',
   'profile.security': 'Security and your data',
   'profile.email': 'Email',

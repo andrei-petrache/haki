@@ -30,7 +30,7 @@ export function ForgotPassword({ initialEmail, onUnavailable }: { initialEmail: 
 
   return (
     <form
-      className="card forgot-form"
+      className="forgot-form"
       aria-label={t('reset.forgotTitle')}
       onSubmit={(event) => {
         event.preventDefault()
@@ -91,7 +91,7 @@ export function ResetPassword({
 
   if (invalid) {
     return (
-      <section className="card hero">
+      <section className="auth-form">
         <h2>{t('reset.title')}</h2>
         <p className="error">{error ?? t('reset.invalid')}</p>
         <button type="button" onClick={onBackToLogin}>
@@ -103,7 +103,7 @@ export function ResetPassword({
 
   return (
     <form
-      className="card hero"
+      className="auth-form"
       aria-label={t('reset.title')}
       onSubmit={(event) => {
         event.preventDefault()

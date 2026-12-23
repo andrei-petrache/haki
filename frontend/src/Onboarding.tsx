@@ -64,8 +64,8 @@ export default function Onboarding({
   }, [step])
 
   return (
-    <>
-      <section ref={section} className="card onboarding" aria-labelledby="onboarding-title">
+    <div className="onboarding-layout">
+      <section ref={section} className="onboarding" aria-labelledby="onboarding-title">
         <p className="muted small" id={stepId}>{t('onboarding.step', { n: String(index + 1), of: String(STEPS.length) })}</p>
         <div className="onboarding-progress" aria-hidden="true">
           {STEPS.map((s, i) => (
@@ -114,7 +114,7 @@ export default function Onboarding({
       </section>
       {/* On a computer: one more lift for each step taken */}
       <LoginFigure key={step} />
-    </>
+    </div>
   )
 }
 

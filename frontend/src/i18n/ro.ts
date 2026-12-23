@@ -8,7 +8,7 @@
 import type { Dictionary } from './i18n'
 
 export const ro: Dictionary = {
-  'app.tagline': 'Antrenament și alimentație, într-un singur loc.',
+  'app.tagline': 'Puterea de a evolua.',
   'app.loading': 'Se încarcă…',
   'app.tryAgain': 'Încearcă din nou',
   'app.cannotReach': 'Serverul nu răspunde',
@@ -78,7 +78,6 @@ export const ro: Dictionary = {
   'invite.confirmYes': 'Da, retrage-o',
   'invite.takenBack': 'Retrasă: linkul acela nu mai merge.',
 
-  'profile.title': 'Bine ai venit!',
   'profile.preferences': 'Preferințe',
   'profile.security': 'Securitate și datele tale',
   'profile.email': 'Email',

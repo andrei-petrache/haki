@@ -1,6 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import DeleteAccount from './DeleteAccount'
 import { BrandMark } from './InkArt'
+import RankEmblem from './RankEmblem'
+import { RANKS, rankOf } from './rank'
+import { useProgress } from './useProgress'
 import ChangePassword from './ChangePassword'
 import LogOutOthers from './LogOutOthers'
 import TargetEditor from './TargetEditor'
@@ -41,7 +44,7 @@ import ProgramsPage from './ProgramsPage'
 import { dropOwner } from './outbox'
 import { clearDrafts } from './workoutDraft'
 import { clearSummaryShown } from './summaryShown'
-import LoginFigure from './LoginFigure'
+import { Poster } from './LoginFigure'
 import Invitations from './Invitations'
 import { forgetInviteCode, keptInviteCode } from './invite'
 import Onboarding from './Onboarding'
@@ -153,7 +156,7 @@ function AuthForm({
   return (
     <>
     <form
-      className="card hero"
+      className="auth-form"
       onSubmit={(event) => {
         event.preventDefault()
         void handleSubmit()
@@ -222,6 +225,19 @@ function AuthForm({
   )
 }
 
+/** The rank on the licence; until it comes, or without a network, only its place. */
+function LicenceRank({ token }: { token: string }) {
+  const { t } = useI18n()
+  const loaded = useProgress(token)
+  const level = loaded.kind === 'ok' ? rankOf(loaded.progress.weeks).level : null
+  return (
+    <div className="licence-rank">
+      <RankEmblem level={level} />
+      {loaded.kind === 'ok' && <strong>{level === null ? t('rank.none') : t(RANKS[level].name)}</strong>}
+    </div>
+  )
+}
+
 function Profile({
   token,
   user,
@@ -265,24 +281,31 @@ function Profile({
       {/* Two columns on a computer: who you are and your target, then the
           settings; one after the other on a phone, in the same order */}
       <div className="profile-col">
-      <section className="card hero">
-        <h2>{t('profile.title')}</h2>
+      <section className="licence">
+        <h2>{t('nav.profile')}</h2>
+        <LicenceRank token={token} />
         <dl>
-          <dt>{t('profile.email')}</dt>
-          <dd className="profile-email">{user.email}</dd>
-          <dt>{t('profile.memberSince')}</dt>
-          <dd>{memberSince}</dd>
-          <dt>{t('profile.crewNumber')}</dt>
-          <dd>#{user.id}</dd>
+          <div className="licence-number">
+            <dt>{t('profile.crewNumber')}</dt>
+            <dd>{String(user.id).padStart(3, '0')}</dd>
+          </div>
+          <div>
+            <dt>{t('profile.email')}</dt>
+            <dd className="profile-email">{user.email}</dd>
+          </div>
+          <div>
+            <dt>{t('profile.memberSince')}</dt>
+            <dd>{memberSince}</dd>
+          </div>
         </dl>
-        {/* Shown on a phone only, where the header has no Log out (App.css) */}
+        {/* Shown on a phone only, where the header has no Log out (account.css) */}
         <button type="button" className="secondary profile-logout" onClick={onLogout}>
           {t('nav.logOut')}
         </button>
       </section>
 
-      <section className="card profile-target">
-        <h3 className="overline">{t('today.dailyTarget')}</h3>
+      <section className="profile-target">
+        <h3>{t('today.dailyTarget')}</h3>
         <p className="profile-number">
           {user.daily_calorie_target === null ? '—' : <span className="kcal">{user.daily_calorie_target}</span>}
         </p>
@@ -303,8 +326,8 @@ function Profile({
       </div>
 
       <div className="profile-col">
-      <section className="card">
-        <h3 className="overline">{t('profile.preferences')}</h3>
+      <section>
+        <h3>{t('profile.preferences')}</h3>
         <label className="pref-field">
           {t('profile.weightsIn')}
           <select
@@ -337,8 +360,8 @@ function Profile({
         <p className="muted small">{t('profile.languageNote')}</p>
       </section>
 
-      <section className="card" aria-labelledby="profile-security">
-        <h3 className="overline" id="profile-security">{t('profile.security')}</h3>
+      <section className="profile-security" aria-labelledby="profile-security">
+        <h3 id="profile-security">{t('profile.security')}</h3>
         <ChangePassword token={token} onNewToken={onNewToken} />
         <LogOutOthers token={token} onNewToken={onNewToken} />
         <ExportData token={token} />
@@ -348,7 +371,7 @@ function Profile({
       </section>
 
       {/* Last and apart: the one step that cannot be undone */}
-      <section className="card danger-zone">
+      <section className="danger-zone">
         <DeleteAccount token={token} email={user.email} onDeleted={onDeleted} />
       </section>
       </div>
@@ -622,7 +645,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     return (
       <I18nContext.Provider value={i18n}>
         <main className="container auth-screen">
-          <h1>Haki</h1>
+          <Poster />
           <ResetPassword
             token={reset.token}
             onDone={(accessToken) => {
@@ -640,8 +663,8 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     return (
       <I18nContext.Provider value={i18n}>
         <main className="container auth-screen">
-          <h1>Haki</h1>
-          <p className="tagline">{t('app.tagline')}</p>
+          <Poster />
+          <div className="auth-side">
           {farewell && <p role="status">{t('account.deleted')}</p>}
           {sessionEnded && <p role="status">{t('auth.sessionEnded')}</p>}
           <AuthForm
@@ -663,7 +686,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
               }
             }}
           />
-          <LoginFigure />
+          </div>
         </main>
       </I18nContext.Provider>
     )
