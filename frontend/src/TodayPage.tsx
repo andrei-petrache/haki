@@ -31,6 +31,7 @@ import type {
 } from './api'
 import EntryEdit from './EntryEdit'
 import { RankCard, RecentWorkouts } from './HomeSide'
+import CookedForm from './CookedForm'
 import Icon from './Icon'
 import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
@@ -521,6 +522,7 @@ function EntryList({
   // One form at a time under a meal's title: copy it, or save it by a name
   const [copying, setCopying] = useState<MealType | null>(null)
   const [saving, setSaving] = useState<MealType | null>(null)
+  const [cooking, setCooking] = useState<MealType | null>(null)
   const meal = openMeal
   const entries = data.entries.filter((entry) => entry.meal_type === meal)
   if (entries.length === 0) return <Yesterday key={`${day}-${meal}`} token={token} day={day} meal={meal} onCopied={onCopied} />
@@ -609,6 +611,20 @@ function EntryList({
                 }}
                 onClose={() => setCopying(null)}
               />
+            ) : cooking === meal ? (
+              <CookedForm
+                token={token}
+                day={day}
+                meal={meal}
+                entries={entries}
+                onDone={(message) => {
+                  setCooking(null)
+                  onCopied(message)
+                  // The form is gone and the meal shorter: stay with the meal
+                  requestAnimationFrame(() => document.querySelector('section.meal')?.scrollIntoView({ block: 'center' }))
+                }}
+                onClose={() => setCooking(null)}
+              />
             ) : saving === meal ? (
               <SaveMealForm
                 token={token}
@@ -644,6 +660,9 @@ function EntryList({
                   onClick={() => setSaving(meal)}
                 >
                   {t('saved.open')}
+                </button>
+                <button type="button" className="link" onClick={() => setCooking(meal)}>
+                  {t('cooked.open')}
                 </button>
               </div>
             )}
