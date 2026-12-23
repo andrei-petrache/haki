@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState,  } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { EstimateTag } from './Estimate'
 import {
@@ -30,12 +30,12 @@ import type {
   SavedMeal,
 } from './api'
 import EntryEdit from './EntryEdit'
-import { EmptyBowl } from './InkArt'
+import { RankCard, RecentWorkouts } from './HomeSide'
+import Icon from './Icon'
 import { defaultCopyDay } from './copyTarget'
 import FoodLogger from './FoodLogger'
 import { SaveMealForm } from './SavedMeals'
 import NextProgramDay from './NextProgramDay'
-import { MealIcon } from './MealIcon'
 import { MEAL_LABELS, entryName, headline, keepOrder, mealForHour, targetReached } from './logging'
 import DayChoice from './DayChoice'
 import { REFUSED_KEY, dismissRefused, flushOutbox, loadOutbox, loadRefused, logOrQueue, newKey } from './outbox'
@@ -44,43 +44,59 @@ import { tokenSubject } from './session'
 import type { OutboxItem, Refused } from './outbox'
 import Toast from './Toast'
 import type { WeightUnit } from './units'
-import { WeekSummary, WeekView } from './Week'
+import WeekStrip from './WeekStrip'
+import { WIDE, useMediaQuery } from './useMediaQuery'
+import { useTraining } from './useTraining'
 import { WeightCard, WeightView } from './Weight'
 import type { ToastMessage } from './Toast'
-import { formatDay, formatDecimal, formatKcal, localDateString, shiftDate } from './format'
+import { formatDay, formatDecimal, formatKcal, localDateString } from './format'
 import { useI18n } from './i18n/context'
 import type { MessageKey } from './i18n/i18n'
 
 type DayData = { summary: DailySummary; entries: MealEntry[] }
 
+/** The shown day in words, which opens the date picker, and the way back to today. */
 function DayPicker({ day, onChange }: { day: string; onChange: (day: string) => void }) {
   const { t } = useI18n()
   const today = localDateString()
 
   return (
     <div className="day-picker">
-      <button
-        type="button"
-        className="icon"
-        aria-label={t('today.previousDay')}
-        onClick={() => onChange(shiftDate(day, -1))}
-      >
-        ‹
-      </button>
-      <DayChoice day={day} onChange={onChange} fieldLabel={t('today.day')} />
-      <button
-        type="button"
-        className="icon"
-        aria-label={t('today.nextDay')}
-        onClick={() => onChange(shiftDate(day, 1))}
-      >
-        ›
-      </button>
       {day !== today && (
         <button type="button" className="link back-to-today" onClick={() => onChange(today)}>
           {t('today.backToToday')}
         </button>
       )}
+      <DayChoice day={day} onChange={onChange} fieldLabel={t('today.day')} />
+    </div>
+  )
+}
+
+/** The four meals and what each has so far: the chosen one is shown under them, and takes new entries. */
+function MealTabs({
+  meal,
+  summary,
+  onChange,
+}: {
+  meal: MealType
+  summary: DailySummary | null
+  onChange: (meal: MealType) => void
+}) {
+  const { t } = useI18n()
+  return (
+    <div className="meal-tabs" role="group" aria-label={t('log.mealGroup')}>
+      {MEAL_TYPES.map((option) => (
+        <button
+          key={option}
+          id={`meal-line-${option}`}
+          type="button"
+          aria-pressed={option === meal}
+          onClick={() => onChange(option)}
+        >
+          <span>{t(MEAL_LABELS[option])}</span>
+          <strong>{summary && summary.meals[option].calories > 0 ? formatKcal(summary.meals[option].calories) : '–'}</strong>
+        </button>
+      ))}
     </div>
   )
 }
@@ -100,56 +116,67 @@ function SummaryCard({ summary, onSetTarget }: { summary: DailySummary; onSetTar
     if (seen.day === summary.eaten_on && totals.calories > seen.calories) setBursts(bursts + 1)
     setSeen({ day: summary.eaten_on, calories: totals.calories })
   }
-  const percent = target ? Math.min(100, (totals.calories / target) * 100) : 0
+  const part = target ? Math.min(1, totals.calories / target) : 0
   const label: MessageKey =
     head.kind === 'over' ? 'today.kcalOver' : head.kind === 'left' ? 'today.kcalLeft' : 'today.kcalEaten'
 
-  const macros: { label: MessageKey; grams: number }[] = [
-    { label: 'today.protein', grams: totals.protein },
-    { label: 'today.carbs', grams: totals.carbs },
-    { label: 'today.fat', grams: totals.fat },
+  // Where the day's calories came from: 4, 4 and 9 kcal a gram
+  const macros: { id: string; label: MessageKey; grams: number; kcal: number }[] = [
+    { id: 'protein', label: 'today.protein', grams: totals.protein, kcal: totals.protein * 4 },
+    { id: 'carbs', label: 'today.carbs', grams: totals.carbs, kcal: totals.carbs * 4 },
+    { id: 'fat', label: 'today.fat', grams: totals.fat, kcal: totals.fat * 9 },
   ]
-  const calories = (
-    <p className={over ? 'calories over' : 'calories'}>
-      <span key={bursts} className={['big', head.kcal >= 10_000 && 'long', bursts > 0 && 'pop'].filter(Boolean).join(' ')}>
-        {formatKcal(head.kcal)}
-      </span>{' '}
-      {t(label)}
-    </p>
-  )
+  const fromMacros = macros.reduce((sum, macro) => sum + macro.kcal, 0)
 
   return (
-    <section className="fuel">
-      {calories}
+    <section className={over ? 'fuel over' : 'fuel'} aria-label={t('fuel.title')}>
+      <p className="calories">
+        <span key={bursts} className={bursts > 0 ? 'big pop' : 'big'}>
+          {formatKcal(head.kcal)}
+        </span>{' '}
+        <span className="calories-of">{t(label)}</span>
+      </p>
       {target === null ? (
         <button type="button" className="secondary set-target" onClick={onSetTarget}>
           {t('today.setTarget')}
         </button>
       ) : (
         <>
-          <p className="fuel-of">
-            {t('today.eatenOf', { eaten: formatKcal(totals.calories), target: formatKcal(target) })}
-          </p>
           <div
-            className={['gauge', over && 'over', reached && 'reached'].filter(Boolean).join(' ')}
+            className={reached ? 'gauge reached' : 'gauge'}
             role="progressbar"
             aria-label={t('today.caloriesEaten')}
             aria-valuemin={0}
             aria-valuemax={target}
             aria-valuenow={Math.round(totals.calories)}
           >
-            <span style={{ width: `${percent}%` }} />
+            <span style={{ transform: `scaleX(${part})` }} />
           </div>
+          <p className="fuel-of">
+            <span>{t('fuel.eaten', { kcal: formatKcal(totals.calories) })}</span>
+            <span>{t('fuel.target', { kcal: formatKcal(target) })}</span>
+          </p>
         </>
       )}
       <dl className="fuel-macros">
-        {macros.map(({ label: name, grams }) => (
-          <div key={name}>
+        {macros.map(({ id, label: name, grams, kcal }) => (
+          <div key={id} className={id}>
             <dt>{t(name)}</dt>
-            <dd>{formatDecimal(grams)} g</dd>
+            <dd>
+              {formatKcal(grams)}
+              <small> g</small>
+            </dd>
+            <dd className="share">{fromMacros > 0 ? `${Math.round((kcal / fromMacros) * 100)}%` : '–'}</dd>
           </div>
         ))}
       </dl>
+      {fromMacros > 0 && (
+        <div className="split" aria-hidden="true">
+          {macros.map(({ id, kcal }) => (
+            <span key={id} className={id} style={{ flexGrow: kcal }} />
+          ))}
+        </div>
+      )}
     </section>
   )
 }
@@ -331,7 +358,7 @@ function QuickAddForm({
 
   return (
     <form
-      className="card quick-form"
+      className="quick-form"
       aria-label={t('quick.title')}
       onSubmit={(event) => {
         event.preventDefault()
@@ -412,7 +439,6 @@ function EntryList({
   deletingKey,
   editingKey,
   foods,
-  onOpen,
   onEdit,
   onSave,
   onDelete,
@@ -429,7 +455,6 @@ function EntryList({
   editingKey: string | null
   // The user's foods, for an entry's kcal per 100 g (null: not loaded yet)
   foods: Food[] | null
-  onOpen: (meal: MealType) => void
   onEdit: (entry: MealEntry | null) => void
   onSave: (entry: MealEntry & { grams: number }, change: MealEntryUpdate) => Promise<void>
   onDelete: (entry: MealEntry) => void
@@ -440,97 +465,12 @@ function EntryList({
   // One form at a time under a meal's title: copy it, or save it by a name
   const [copying, setCopying] = useState<MealType | null>(null)
   const [saving, setSaving] = useState<MealType | null>(null)
-  if (data.entries.length === 0) {
-    return (
-      <>
-        <EmptyBowl />
-        <p className="muted empty">{t('today.nothing')}</p>
-      </>
-    )
-  }
+  const meal = openMeal
+  const entries = data.entries.filter((entry) => entry.meal_type === meal)
+  if (entries.length === 0) return <p className="muted meal-empty">{t('today.mealEmpty')}</p>
 
   return (
-    <>
-      {MEAL_TYPES.map((meal) => {
-        const entries = data.entries.filter((entry) => entry.meal_type === meal)
-        if (entries.length === 0) return null
-        const kcal = formatKcal(data.summary.meals[meal].calories)
-        if (meal !== openMeal) {
-          return (
-            <button
-              key={meal}
-              type="button"
-              id={`meal-line-${meal}`}
-              className="card meal-line"
-              aria-expanded={false}
-              aria-label={t('today.openMeal', { meal: t(MEAL_LABELS[meal]) })}
-              onClick={() => onOpen(meal)}
-            >
-              <MealIcon meal={meal} />
-              <span className="grow">
-                {t(MEAL_LABELS[meal])}{' '}
-                <span className="muted">· {t('today.items', { count: entries.length })}</span>
-              </span>
-              <span className="kcal">{kcal}</span>
-            </button>
-          )
-        }
-        return (
-          <section key={meal} className="card meal">
-            <h3>
-              <MealIcon meal={meal} />
-              <span className="grow">{t(MEAL_LABELS[meal])}</span>
-              <span className="kcal">{kcal}</span>
-            </h3>
-            {copying === meal ? (
-              <CopyMealForm
-                token={token}
-                day={day}
-                meal={meal}
-                onCopied={(message) => {
-                  setCopying(null)
-                  onCopied(message)
-                }}
-                onClose={() => setCopying(null)}
-              />
-            ) : saving === meal ? (
-              <SaveMealForm
-                token={token}
-                day={day}
-                meal={meal}
-                onSaved={(saved) => {
-                  setSaving(null)
-                  onSavedMeal(saved)
-                  requestAnimationFrame(() => document.getElementById(`save-meal-open-${meal}`)?.focus())
-                }}
-                onClose={() => {
-                  setSaving(null)
-                  // Back to the link it opened from
-                  requestAnimationFrame(() => document.getElementById(`save-meal-open-${meal}`)?.focus())
-                }}
-              />
-            ) : (
-              <div className="meal-actions">
-                <button
-                  type="button"
-                  className="link"
-                  aria-label={t('today.copyTitle', { meal: t(MEAL_LABELS[meal]) })}
-                  onClick={() => setCopying(meal)}
-                >
-                  {t('today.copyOpen')}
-                </button>
-                <button
-                  id={`save-meal-open-${meal}`}
-                  type="button"
-                  className="link"
-                  // The visible words first, for voice control
-                  aria-label={t('saved.openNamed', { meal: t(MEAL_LABELS[meal]) })}
-                  onClick={() => setSaving(meal)}
-                >
-                  {t('saved.open')}
-                </button>
-              </div>
-            )}
+          <section className="meal" aria-label={t(MEAL_LABELS[meal])}>
             <ul className="rows">
               {entries.map((entry) => {
                 const name = entryName(entry, locale)
@@ -596,16 +536,62 @@ function EntryList({
                       disabled={deletingKey === entryKey(entry)}
                       onClick={() => onDelete(entry)}
                     >
-                      ×
+                      <Icon name="close" />
                     </button>
                   </li>
                 )
               })}
             </ul>
+            {copying === meal ? (
+              <CopyMealForm
+                token={token}
+                day={day}
+                meal={meal}
+                onCopied={(message) => {
+                  setCopying(null)
+                  onCopied(message)
+                }}
+                onClose={() => setCopying(null)}
+              />
+            ) : saving === meal ? (
+              <SaveMealForm
+                token={token}
+                day={day}
+                meal={meal}
+                onSaved={(saved) => {
+                  setSaving(null)
+                  onSavedMeal(saved)
+                  requestAnimationFrame(() => document.getElementById(`save-meal-open-${meal}`)?.focus())
+                }}
+                onClose={() => {
+                  setSaving(null)
+                  // Back to the link it opened from
+                  requestAnimationFrame(() => document.getElementById(`save-meal-open-${meal}`)?.focus())
+                }}
+              />
+            ) : (
+              <div className="meal-actions">
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={t('today.copyTitle', { meal: t(MEAL_LABELS[meal]) })}
+                  onClick={() => setCopying(meal)}
+                >
+                  {t('today.copyOpen')}
+                </button>
+                <button
+                  id={`save-meal-open-${meal}`}
+                  type="button"
+                  className="link"
+                  // The visible words first, for voice control
+                  aria-label={t('saved.openNamed', { meal: t(MEAL_LABELS[meal]) })}
+                  onClick={() => setSaving(meal)}
+                >
+                  {t('saved.open')}
+                </button>
+              </div>
+            )}
           </section>
-        )
-      })}
-    </>
   )
 }
 
@@ -619,7 +605,7 @@ export default function TodayPage({
 }: {
   token: string
   // The next step is on another tab: a target in Profile, training to begin
-  onOpenTab: (tab: 'profile' | 'workouts' | 'programs') => void
+  onOpenTab: (tab: 'profile' | 'workouts' | 'programs' | 'progress') => void
   // A workout just started from the next program day: Workouts opens it
   onWorkoutStarted: (workoutId: number) => void
   // Whose entries the offline outbox holds: only theirs go with this token
@@ -672,8 +658,9 @@ export default function TodayPage({
   const reload = () => setVersion((v) => v + 1)
   // The weight's chart and list, instead of the day, until its back link
   const [showWeight, setShowWeight] = useState(false)
-  // The week at a glance, the same way
-  const [showWeek, setShowWeek] = useState(false)
+  // Bumped after a failed start, to look for the next day again
+  const [starts, setStarts] = useState(0)
+  const training = useTraining(token, starts)
   // Entries logged with no connection, waiting on this device (outbox.ts)
   const [pending, setPending] = useState<OutboxItem[]>(() => loadOutbox(localStorage).filter((i) => i.owner === userId))
   // Those the server refused, shown until dismissed: not the page's error,
@@ -1003,32 +990,31 @@ export default function TodayPage({
   // Set while rendering, as React suggests for state that follows other state
   if (ready && !opened) setOpened(true)
   const shown = opened || ready
+  const wide = useMediaQuery(WIDE)
+  const isToday = day === localDateString()
 
   // The weight's trend replaces Today until its back link
   if (showWeight) {
     return <WeightView token={token} unit={weightUnit} onBack={() => setShowWeight(false)} />
   }
-  if (showWeek) {
-    return <WeekView token={token} unit={weightUnit} onBack={() => setShowWeek(false)} />
+
+  function changeDay(next: string) {
+    setNotice(null)
+    setUndoError(null)
+    setEditingKey(null)
+    focusAfterLoad.current = null
+    setDay(next)
   }
+  const picker = <DayPicker day={day} onChange={changeDay} />
 
   return (
-    <div className="page">
-      {(() => {
-        const picker = (
-          <DayPicker
-            day={day}
-            onChange={(next) => {
-              setNotice(null)
-              setUndoError(null)
-              setEditingKey(null)
-              focusAfterLoad.current = null
-              setDay(next)
-            }}
-          />
-        )
-        return headerSlot ? createPortal(picker, headerSlot) : picker
-      })()}
+    <div className="page home">
+      <h1 className="visually-hidden">{t('nav.today')}</h1>
+      <div className="home-top">
+        {/* On a phone it sits in the header, beside the wordmark */}
+        {headerSlot && !wide ? createPortal(picker, headerSlot) : picker}
+        <WeekStrip token={token} day={day} version={version} onChange={changeDay} />
+      </div>
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error">{error}</p>}
       {undoError && <p className="error">{undoError}</p>}
@@ -1061,23 +1047,34 @@ export default function TodayPage({
       {(!current || !shown) && !error && <p className="muted">{t('app.loading')}</p>}
 
       {/* Mounted while hidden, so the cards below start loading at once */}
-      <div className="today-cards" hidden={!shown}>
-        {/* Training leads the page; the food is right under it */}
+      <div className={isToday ? 'home-grid' : 'home-grid other-day'} hidden={!shown}>
         {/* Only on today's page: it starts a workout for today */}
-        {day === localDateString() && (
+        {isToday && (
           <NextProgramDay
             token={token}
+            unit={weightUnit}
+            userId={userId}
+            training={training}
             onStarted={onWorkoutStarted}
+            onStartFailed={() => setStarts((count) => count + 1)}
             onOpenWorkouts={() => onOpenTab('workouts')}
             onOpenPrograms={() => onOpenTab('programs')}
           />
         )}
-        {/* Side by side on a wide screen: food, then week and weight */}
-        <div className="today-main">
-        {current && (
+        {current ? (
           <SummaryCard summary={current.summary} onSetTarget={() => onOpenTab('profile')} />
+        ) : (
+          <div className="fuel" aria-hidden="true" />
         )}
-
+        <div className="home-food">
+        <MealTabs
+          meal={meal}
+          summary={current?.summary ?? null}
+          onChange={(next) => {
+            setEditingKey(null)
+            setMeal(next)
+          }}
+        />
         {foods && (
           <FoodLogger
             token={token}
@@ -1088,7 +1085,6 @@ export default function TodayPage({
             saved={savedMeals ?? []}
             loggingSaved={loggingSaved}
             onLogSaved={(saved) => void handleLogSaved(saved)}
-            onMealChange={setMeal}
             logEntry={logEntry}
             onLogged={(entry, name) => {
               reload()
@@ -1111,7 +1107,6 @@ export default function TodayPage({
             }}
           />
         )}
-        <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
         <PendingEntries items={pending.filter((item) => item.body.eaten_on === day)} />
 
         {current && (
@@ -1121,10 +1116,6 @@ export default function TodayPage({
             data={current}
             openMeal={meal}
             foods={foods}
-            onOpen={(next) => {
-              setEditingKey(null)
-              setMeal(next)
-            }}
             deletingKey={deletingKey}
             editingKey={editingKey}
             onEdit={(entry) => setEditingKey(entry ? entryKey(entry) : null)}
@@ -1162,10 +1153,14 @@ export default function TodayPage({
             }}
           />
         )}
+        <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
         </div>
-        <div className="today-side">
-        <WeekSummary token={token} version={version} onOpen={() => setShowWeek(true)} />
-        <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
+        <div className="home-side">
+          <RankCard token={token} onOpen={() => onOpenTab('progress')} />
+          {training && training !== 'loading' && (
+            <RecentWorkouts workouts={training.workouts} next={training.next} onOpen={onWorkoutStarted} />
+          )}
+          <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
         </div>
       </div>
       <Toast message={toast} onDone={clearToast} />
@@ -1178,7 +1173,7 @@ function PendingEntries({ items }: { items: OutboxItem[] }) {
   const { t } = useI18n()
   if (items.length === 0) return null
   return (
-    <section className="card pending" aria-label={t('offline.pendingTitle')}>
+    <section className="pending" aria-label={t('offline.pendingTitle')}>
       <h3>{t('offline.pendingTitle')}</h3>
       <ul className="rows">
         {items.map((item) => (

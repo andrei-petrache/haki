@@ -528,7 +528,7 @@ export function pose(id: MovementId, t: number): Joints {
 
 /* ---------- Painting ---------- */
 
-const INK = {
+const COLOUR = {
   line: '#0b0b0f',
   skin: '#f0c4a4',
   skinFar: '#8a625c',
@@ -547,6 +547,30 @@ const INK = {
   hotCore: '#ffb3a6',
   warm: '#d9785f',
 }
+
+/** Black ink on a light ground, as in a printed manga: one crimson, no greys. */
+const PRINT: typeof COLOUR = {
+  line: '#0e0e11',
+  skin: '#f4efe5',
+  skinFar: '#8d877c',
+  cloth: '#0e0e11',
+  clothFar: '#3a3834',
+  shirt: '#0e0e11',
+  shoe: '#f4efe5',
+  shoeFar: '#8d877c',
+  hair: '#0e0e11',
+  shine: '#f4efe5',
+  steel: '#0e0e11',
+  iron: '#b3aa99',
+  ironEdge: '#0e0e11',
+  band: '#d0102f',
+  hot: '#d0102f',
+  hotCore: '#ff5a66',
+  warm: '#8c1226',
+}
+
+// The inks of the drawing being made: draw() sets them, nothing waits in between
+let INK = COLOUR
 
 const n = (value: number) => value.toFixed(1)
 const at = (p: Point) => `${n(p[0])} ${n(-p[1])}`
@@ -734,10 +758,13 @@ export type Moment = {
   time?: number
   // The body and its weight alone: no floor, light or path, for a ground of its own
   bare?: boolean
+  // In black ink, for a light or crimson ground
+  ink?: boolean
 }
 
 /** The figure at t, as the inside of an <svg>. Only numbers and constants go in. */
-export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 0, bare = false }: Moment = {}): string {
+export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 0, bare = false, ink = false }: Moment = {}): string {
+  INK = ink ? PRINT : COLOUR
   const move = MOVEMENTS[id]
   const joints = pose(id, t)
   const { hip, knee, ankle, shoulder, elbow, hand, head } = joints

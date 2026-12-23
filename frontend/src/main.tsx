@@ -1,14 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Inter for text, Saira Condensed for titles and numerals: bundled, not from a font CDN.
+// Archivo for text, Big Shoulders Display for titles and numerals: bundled, not from a font CDN.
 // Each file declares its subsets with unicode-range, so a browser fetches
 // only what a page uses (latin and latin-ext cover a-breve, s- and t-comma).
-import '@fontsource/inter/400.css'
-import '@fontsource/inter/600.css'
-import '@fontsource/inter/700.css'
-import '@fontsource/saira-condensed/600.css'
-import '@fontsource/saira-condensed/700.css'
+import '@fontsource-variable/archivo/wght.css'
+import '@fontsource/big-shoulders-display/800'
+import '@fontsource/big-shoulders-display/900'
 import './index.css'
+import './styles/base.css'
+import './styles/shell.css'
+import './styles/home.css'
 import App from './App.tsx'
 import { takeResetToken } from './reset'
 import { takeInviteCode } from './invite'

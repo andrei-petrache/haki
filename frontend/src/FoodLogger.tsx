@@ -12,7 +12,7 @@ import { FoodIcon } from './FoodIcon'
 import { formatDecimal, formatKcal } from './format'
 import { EstimateMark, EstimateNote, EstimateTag } from './Estimate'
 import { useI18n } from './i18n/context'
-import MealPicker from './MealPicker'
+import Icon from './Icon'
 import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, stepGrams } from './logging'
 import {
   MAX_COUNT,
@@ -104,7 +104,7 @@ function LogRow({
           aria-label={t('log.less', { name })}
           onClick={() => (portion ? setCount((c) => stepCount(c, -1)) : setGrams((g) => stepGrams(g, -1)))}
         >
-          −
+          <Icon name="minus" />
         </button>
         <label>
           <span className="visually-hidden">
@@ -127,7 +127,7 @@ function LogRow({
           aria-label={t('log.more', { name })}
           onClick={() => (portion ? setCount((c) => stepCount(c, 1)) : setGrams((g) => stepGrams(g, 1)))}
         >
-          +
+          <Icon name="plus" />
         </button>
       </div>
       {portion && valid && <p className="muted small">{t('log.portionGrams', { grams: formatDecimal(grams) })}</p>}
@@ -157,7 +157,6 @@ export default function FoodLogger({
   saved = [],
   loggingSaved = false,
   onLogSaved,
-  onMealChange,
   onLogged,
   logEntry,
 }: {
@@ -170,7 +169,6 @@ export default function FoodLogger({
   saved?: SavedMeal[]
   loggingSaved?: boolean
   onLogSaved?: (meal: SavedMeal) => void
-  onMealChange: (meal: MealType) => void
   onLogged: (entry: MealEntry, name: string) => void
   // Logs now, or (with no answer) keeps it on this device: Today's outbox
   logEntry: (body: MealEntryInput, name: string) => Promise<{ entry: MealEntry } | { queued: unknown }>
@@ -373,12 +371,13 @@ export default function FoodLogger({
   const openPick = open && open.origin === 'own' && !own.some((r) => r.id === open.food.id) ? open : null
 
   return (
-    <section className="card logger" aria-label={t('log.title', { meal: t(MEAL_LABELS[meal]) })}>
+    <section className="logger" aria-label={t('log.title', { meal: t(MEAL_LABELS[meal]) })}>
       <label className="search-field">
         <span className="visually-hidden">{t('log.search')}</span>
+        <Icon name="search" />
         <input
           type="search"
-          placeholder={t('log.search')}
+          placeholder={t('log.to', { meal: t(MEAL_LABELS[meal]).toLowerCase() })}
           value={q}
           onChange={(event) => {
             setQ(event.target.value)
@@ -433,7 +432,6 @@ export default function FoodLogger({
       )}
       {query === '' && openPick && <ul className="results">{resultRow(openPick)}</ul>}
 
-      <MealPicker meal={meal} onChange={onMealChange} />
       {error && <p className="error">{error}</p>}
 
       {query !== '' && shown === null && !error && <p className="muted">{t('catalog.searching')}</p>}

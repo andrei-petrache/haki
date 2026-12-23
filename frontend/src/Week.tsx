@@ -1,94 +1,20 @@
-import { useEffect, useState } from 'react'
-import { describeError, fetchWeek } from './api'
+import { useState } from 'react'
+import Icon from './Icon'
 import type { Week, WeekDay } from './api'
 import { formatBodyWeight } from './bodyWeight'
 import { formatKcal, formatShortDay, localDateString, shiftDate } from './format'
 import { useI18n } from './i18n/context'
 import { formatNumber } from './i18n/i18n'
+import { useWeek } from './useWeek'
 import { kgToUnit } from './units'
 import type { WeightUnit } from './units'
 import { MUSCLE_KEYS, change, mondayOf, muscleRows, weekLabel, weekdayShort } from './week'
-
-type Loaded = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; week: Week }
-
-/**
- * The week from Monday. A new `version` loads it again, keeping what is
- * shown until the answer comes (no flash back to nothing), and after it
- * if the reload fails.
- */
-function useWeek(token: string, monday: string, version = 0): Loaded {
-  const [loaded, setLoaded] = useState<{ monday: string; value: Loaded } | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    fetchWeek(token, monday)
-      .then((week) => {
-        if (!cancelled) setLoaded({ monday, value: { kind: 'ok', week } })
-      })
-      .catch((err) => {
-        if (cancelled) return
-        // A failed reload of the same week keeps the totals already shown
-        setLoaded((prev) =>
-          prev?.monday === monday && prev.value.kind === 'ok'
-            ? prev
-            : { monday, value: { kind: 'error', message: describeError(err) } },
-        )
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [token, monday, version])
-  return loaded && loaded.monday === monday ? loaded.value : { kind: 'loading' }
-}
 
 /** A signed whole number with a real minus sign: "+120", "−80", "0". */
 function signed(value: number): string {
   const rounded = Math.round(value)
   if (rounded === 0) return '0'
   return `${rounded > 0 ? '+' : '−'}${formatKcal(Math.abs(rounded))}`
-}
-
-/**
- * On Today, above the weight: the week so far in one line, which opens the
- * whole week. Says nothing while it loads or when it fails (a shortcut).
- */
-export function WeekSummary({
-  token,
-  version,
-  onOpen,
-}: {
-  token: string
-  // Today's count of changes: logging, changing or deleting food loads it again
-  version: number
-  onOpen: () => void
-}) {
-  const { t } = useI18n()
-  const loaded = useWeek(token, mondayOf(localDateString()), version)
-  if (loaded.kind !== 'ok') return null
-  const { totals, days } = loaded.week
-  const top = Math.max(1, ...days.map((day) => day.kcal))
-  return (
-    <button type="button" className="card week-summary" onClick={onOpen}>
-      <span className="grow">
-        <span className="overline">{t('week.thisWeek')}</span>
-        {/* The shape of the week; its numbers are in the line and behind the tap */}
-        {totals.avg_kcal !== null && (
-          <span className="week-spark" aria-hidden="true">
-            {days.map((day) => (
-              <span key={day.date}>{day.logged && <span style={{ height: `${(day.kcal / top) * 100}%` }} />}</span>
-            ))}
-          </span>
-        )}
-        <span>
-          {totals.avg_kcal === null
-            ? t('week.nothingYet')
-            : t('week.summary', { kcal: formatKcal(totals.avg_kcal), workouts: String(totals.workouts) })}
-        </span>
-      </span>
-      <span aria-hidden="true" className="muted">
-        ›
-      </span>
-    </button>
-  )
 }
 
 /** The week: calories a day against the target, training, body weight. */
@@ -111,7 +37,7 @@ export function WeekView({ token, unit, onBack }: { token: string; unit: WeightU
             aria-label={t('week.previous')}
             onClick={() => setMonday((m) => shiftDate(m, -7))}
           >
-            ‹
+            <Icon name="left" />
           </button>
           <h2>{monday === thisMonday ? t('week.thisWeek') : weekLabel(monday)}</h2>
           <button
@@ -121,7 +47,7 @@ export function WeekView({ token, unit, onBack }: { token: string; unit: WeightU
             disabled={monday >= thisMonday}
             onClick={() => setMonday((m) => shiftDate(m, 7))}
           >
-            ›
+            <Icon name="right" />
           </button>
         </div>
         <p className="muted small">{weekLabel(monday)}</p>

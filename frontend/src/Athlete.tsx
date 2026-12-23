@@ -9,7 +9,16 @@ const SECONDS = 3.6
  * its place stays empty. `bare` leaves out the floor and the aura, for a
  * ground that already has its own colour.
  */
-export default function Athlete({ id, bare = false }: { id: MovementId; bare?: boolean }) {
+export default function Athlete({
+  id,
+  bare = false,
+  ink = false,
+}: {
+  id: MovementId
+  bare?: boolean
+  // Drawn in black ink, for a light ground
+  ink?: boolean
+}) {
   const figure = useRef<SVGSVGElement>(null)
 
   useEffect(() => {
@@ -24,12 +33,12 @@ export default function Athlete({ id, bare = false }: { id: MovementId; bare?: b
         svg.setAttribute('viewBox', VIEW[id])
         if (bare) {
           // As large as the whole repetition allows: around both ends of it
-          svg.innerHTML = draw(id, 0, { bare }) + draw(id, 1, { bare })
+          svg.innerHTML = draw(id, 0, { bare, ink }) + draw(id, 1, { bare, ink })
           const { x, y, width, height } = svg.getBBox()
           svg.setAttribute('viewBox', [x - 3, y - 3, width + 6, height + 3].join(' '))
         }
         if (still) {
-          svg.innerHTML = draw(id, 1, { power: 1, time: 0.4, bare })
+          svg.innerHTML = draw(id, 1, { power: 1, time: 0.4, bare, ink })
           return
         }
         const start = performance.now()
@@ -38,7 +47,7 @@ export default function Athlete({ id, bare = false }: { id: MovementId; bare?: b
           const { t, phase } = repetition(id, Math.min(1, seconds / SECONDS))
           // There once, and it stays there
           const held = phase === 'return' || seconds >= SECONDS
-          svg.innerHTML = draw(id, held ? 1 : t, { power: 1, time: seconds, bare })
+          svg.innerHTML = draw(id, held ? 1 : t, { power: 1, time: seconds, bare, ink })
           if (!held) frame = requestAnimationFrame(step)
         }
         frame = requestAnimationFrame(step)
@@ -49,7 +58,7 @@ export default function Athlete({ id, bare = false }: { id: MovementId; bare?: b
       gone = true
       cancelAnimationFrame(frame)
     }
-  }, [id, bare])
+  }, [id, bare, ink])
 
   return <svg ref={figure} preserveAspectRatio={bare ? 'xMidYMax' : undefined} aria-hidden="true" />
 }

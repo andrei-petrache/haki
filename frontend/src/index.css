@@ -1,5 +1,5 @@
 /*
- * Design tokens: charcoal and graphite, one crimson, a little silver.
+ * Design tokens, "ink and steel": charcoal ground, bone paper, one crimson.
  * Components use these variables and nothing else; docs/design.md says what
  * each is for. Text contrast is at least 4.5:1 on every surface (checked in
  * src/theme.test.ts).
@@ -7,82 +7,46 @@
 :root {
   color-scheme: dark;
 
-  /* Ground and plates, from the back to the front */
-  --ground: #0a0a0c;
-  --surface: #131418;
-  --raised: #1c1e24;
-  --selected: #2b2e37;
-  --field: #0e0f12;
-  --nav-bg: #0d0e11;
-  /* Metal: a plate's outline, its lit top edge, and marks on it */
-  --line: #292c34;
-  --edge: #454a56;
-  --steel: #626976;
-  --silver: #c5cad3;
-  --sheen: rgb(255 255 255 / 3%);
+  /* Ground and steel, from the back to the front */
+  --ground: #0c0c0e;
+  --surface: #141518;
+  --raised: #1d1f24;
+  --field: #08080a;
+  --nav-bg: #0f1013;
+  /* A hairline between things, and the edge of something to press */
+  --line: #2a2c33;
+  --edge: #565a65;
 
-  --text: #f2f0ee;
-  --muted: #9ba1ad;
-  /* The crimson as text or icon, and as a fill under white text */
-  --accent-text: #ff4d57;
-  --accent-fill: #c8102e;
-  --accent-fill-hover: #da1b39;
+  --text: #f3efe6;
+  --muted: #a3a4ab;
+  /* Paper: the one big panel, and whatever is chosen */
+  --bone: #ebe5d8;
+  --ink: #0e0e11;
+  --ink-muted: #5a554b;
+  --bone-line: #c3bbaa;
+
+  /* Crimson: the main action and what is live now, nothing else */
+  --accent-text: #ff4f5c;
+  --accent-fill: #d0102f;
+  --accent-fill-hover: #b50d28;
   --on-accent: #ffffff;
-  /* The same crimson as light, with an alpha: rgb(var(--crimson-rgb) / 20%) */
-  --crimson-rgb: 200 16 46;
-  --focus: #ff4d57;
+  --focus: #ff4f5c;
+  /* A problem: amber, so that it never looks like the action */
+  --warn: #f0ab45;
 
-  /* Macros, three metals: a bar or an icon, never the only carrier of a meaning */
-  --protein: #7fb0dd;
-  --carbs: #dba64a;
-  --fat: #86b8a2;
+  /* Three metals for the macros, always beside their names */
+  --protein: #ebe5d8;
+  --carbs: #7f899b;
+  --fat: #b9783a;
 
-  --radius-card: 6px;
-  --radius-field: 4px;
-  --radius-chip: 4px;
-  --radius-cell: 3px;
-  /* The cut corner of a main action */
-  --cut: 7px;
-  --shadow-plate: 0 8px 24px rgb(0 0 0 / 35%);
+  /* The one angle: every cut leans the same way */
+  --lean: 14px;
+  --gutter: 1rem;
 
-  --size-title: 1.7rem;
-  --size-subtitle: 1.25rem;
-
-  --font-text: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Titles, actions, numerals and the wordmark */
-  --font-num: 'Saira Condensed', 'Arial Narrow', Inter, system-ui, sans-serif;
-
-  /* Older names, kept so every rule reads the same tokens */
-  --accent: var(--accent-text);
-  --accent-hover: var(--accent-fill-hover);
-  --card-bg: var(--surface);
-  --border: var(--line);
+  --font-text: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Titles, actions and numerals */
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
 
   font-family: var(--font-text);
-  line-height: 1.5;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: grid;
-  /* One column that never grows past the screen, whatever is inside */
-  grid-template-columns: minmax(0, 1fr);
-  /* Top-aligned, so the header stays put when switching tabs */
-  place-items: start center;
-  background: var(--ground);
-  color: var(--text);
-}
-
-/* Phone: what scrolls into view (focus, links) stops above the bottom
-   navigation instead of under it (App.css, .tabs) */
-@media (max-width: 30rem) {
-  html {
-    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
-  }
-}
-
-/* Full width, so pages of different widths don't move the header */
-#root {
-  width: 100%;
+  line-height: 1.45;
 }
