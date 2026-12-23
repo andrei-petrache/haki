@@ -843,4 +843,6 @@ export const en = {
   'badge.next': '{value} of {next}',
   'badge.all': 'All steps reached',
   'hunter.toNext': '{xp} XP to level {level}',
+  'plates.perSide': 'Each side: {plates} · {bar} bar',
+  'plates.barOnly': 'Just the {bar} bar',
 } satisfies Record<string, string | Plural>

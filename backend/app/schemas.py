@@ -471,6 +471,8 @@ class ExerciseResponse(BaseModel):
     id: int
     # The catalog exercise this one was copied from; null when typed in by hand
     catalog_exercise_id: int | None = None
+    # "barbell", "dumbbell"...: the catalog's word; null when it has none
+    equipment: str | None = None
 
 
 # The catalog's two languages: English names always, Romanian ones mostly

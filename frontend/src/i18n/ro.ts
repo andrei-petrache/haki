@@ -848,4 +848,6 @@ export const ro: Dictionary = {
   'badge.next': '{value} din {next}',
   'badge.all': 'Toate treptele atinse',
   'hunter.toNext': 'Încă {xp} XP până la nivelul {level}',
+  'plates.perSide': 'Pe fiecare parte: {plates} · bară de {bar}',
+  'plates.barOnly': 'Doar bara de {bar}',
 }

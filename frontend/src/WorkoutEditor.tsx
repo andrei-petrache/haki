@@ -11,6 +11,8 @@ import {
   updateWorkout,
 } from './api'
 import type { Exercise, PlannedExercise, ProgramDay, Workout, WorkoutSet } from './api'
+import { isBarbell } from './plates'
+import { PlatesLine } from './PlatesLine'
 import { formatWeightIn, localDateString } from './format'
 import { liveRecordIndex, useExerciseHistory } from './history'
 import DayChoice from './DayChoice'
@@ -130,6 +132,7 @@ function ExerciseBlock({
 }) {
   const { t } = useI18n()
   const firstOpen = firstOpenRow(done, item.sets.length)
+  const onBar = isBarbell(catalog.find((exercise) => String(exercise.id) === item.exercise))
   // Offered until a set is ticked, and only over the weights now in the rows
   const heavier = done.some(Boolean) ? null : nextWeight(planned, lastSets, unit)
   const goHeavier = heavier && item.sets.every((set) => Number(set.weight.replace(',', '.')) < Number(weightFieldText(heavier.to, unit)))
@@ -279,6 +282,9 @@ function ExerciseBlock({
                 <Icon name="close" />
               </button>
             </div>
+            {setIndex === firstOpen && onBar && (
+              <PlatesLine weight={set.weight.trim() === '' ? suggestion?.weight : set.weight} unit={unit} />
+            )}
             <FieldError errors={errors} field={setKey(index, setIndex)} alert />
             {record === setIndex && (
               <p className={isDone && struck === setIndex ? 'record-line struck' : 'record-line'}>

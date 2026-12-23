@@ -15,10 +15,17 @@ from sqlalchemy import (
     Uuid,
     false,
     func,
+    select,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    column_property,
+    mapped_column,
+    relationship,
+)
 
 MEAL_TYPES = ("breakfast", "lunch", "dinner", "snack")
 
@@ -833,6 +840,13 @@ class Exercise(Base):
     catalog_exercise_id: Mapped[int | None] = mapped_column(
         ForeignKey("catalog_exercises.id", name="fk_exercises_catalog_exercise_id"),
         default=None,
+    )
+    # What it is done with, as the catalog says; read with the exercise, not kept
+    equipment: Mapped[str | None] = column_property(
+        select(CatalogExercise.equipment)
+        .where(CatalogExercise.id == catalog_exercise_id)
+        .correlate_except(CatalogExercise)
+        .scalar_subquery()
     )
 
 
