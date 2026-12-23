@@ -15,6 +15,7 @@ import {
   setsKey,
   toWorkoutInput,
   validateWorkout,
+  withoutSkipped,
   workoutToFields,
 } from './workoutForm'
 import type { ExerciseFields, WorkoutFields } from './workoutForm'
@@ -388,5 +389,18 @@ describe('weights in pounds', () => {
     expect(validateWorkout(workout(block('1', [['5', '2205']])), '2026-11-02', 'lb')).toEqual({
       [setKey(0, 0)]: 'Weight must be from 0 to 2204.62 lb',
     })
+  })
+})
+
+describe('withoutSkipped', () => {
+  const block = (...weights: string[]) => ({ ...emptyExercise(), exercise: '1', sets: weights.map((weight) => ({ reps: '8', weight })) })
+  const fields = { performedOn: '2026-12-23', note: '', exercises: [block('60', '', ''), block('')] }
+
+  it('leaves out what was neither ticked nor given a weight', () => {
+    expect(withoutSkipped(fields, [[true, false, false], [false]]).exercises).toEqual([block('60')])
+  })
+
+  it('changes nothing when no set is ticked', () => {
+    expect(withoutSkipped(fields, [[false, false, false], [false]])).toBe(fields)
   })
 })

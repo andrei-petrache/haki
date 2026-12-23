@@ -725,6 +725,8 @@ class ProgramSummary(BaseModel):
     id: int
     name: str
     day_count: int
+    weeks: int | None = None
+    created_at: datetime
 
 
 class WorkoutStartIn(BaseModel):

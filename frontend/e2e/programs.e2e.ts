@@ -76,6 +76,7 @@ test('with no programs: a ready-made one starts at once, and given up it leaves 
   await openTraining(page, 'Programs')
 
   await page.getByRole('button', { name: /^Full body/ }).click()
+  await page.getByRole('button', { name: 'Use this program' }).click()
   await expect(page.locator('.plan-dose').first()).toHaveText('3 × 8')
   await page.getByRole('button', { name: /^Start/ }).first().click()
   await page.getByRole('button', { name: 'Discard' }).click()

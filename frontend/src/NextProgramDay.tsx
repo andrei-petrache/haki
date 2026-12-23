@@ -12,6 +12,7 @@ import type { MovementId } from './movements/names'
 import type { WeightUnit } from './units'
 import { loadDraft } from './workoutDraft'
 import type { Next, Training } from './useTraining'
+import { programWeek } from './programWeek'
 
 /** Longest word: the title is set as large as that one allows. */
 function widest(text: string): number {
@@ -130,6 +131,7 @@ export default function NextProgramDay({
   }
 
   const { program, day } = next
+  const inWeek = programWeek(program, next.kind === 'today')
   // Started today and still open on this device: it is running
   const live = next.kind === 'today' && loadDraft(localStorage, userId, next.workoutId) !== null
   // The first exercise that has a drawing stands for the day
@@ -138,7 +140,10 @@ export default function NextProgramDay({
   return (
     <Panel
       state={next.kind === 'next' ? 'ahead' : live ? 'live' : 'done'}
-      kicker={next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name })}
+      kicker={[
+        next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name }),
+        ...(inWeek ? [t('week.short', { week: inWeek.week, weeks: inWeek.weeks })] : []),
+      ].join(' · ')}
       count={`${day.position}/${program.days.length}`}
       title={day.name}
       label={t('programs.dayTitle', { position: day.position, name: day.name })}

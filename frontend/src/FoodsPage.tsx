@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import MenuLibrary from './MenuLibrary'
 import { EstimateNote, EstimateTag } from './Estimate'
 import { FoodIcon } from './FoodIcon'
 import {
@@ -431,6 +432,7 @@ export default function FoodsPage({ token }: { token: string }) {
   )
 
   const savedMeals = (
+    <div>
     <SavedMealsCard
       token={token}
       version={version}
@@ -453,6 +455,8 @@ export default function FoodsPage({ token }: { token: string }) {
         })
       }}
     />
+    <MenuLibrary token={token} onSaved={reload} />
+    </div>
   )
 
   return (
@@ -463,7 +467,7 @@ export default function FoodsPage({ token }: { token: string }) {
             {t('foods.yours')}
           </button>
           <button type="button" aria-current={showSaved ? 'page' : undefined} onClick={() => setShowSaved(true)}>
-            {t('saved.title')}
+            {t('menu.tab')}
           </button>
         </nav>
       )}
