@@ -747,4 +747,15 @@ export const en = {
   'progression.try': 'Try {weight}',
   'today.asYesterday': 'Same as yesterday',
   'session.waiting': 'No connection. The workout is kept on this phone and is saved by itself when the signal is back.',
+
+  'cooked.open': 'Cooked it…',
+  'cooked.title': 'A cooked dish',
+  'cooked.how': 'Log everything that went into the pot, then weigh it cooked. This meal keeps only your portion, and the dish stays among your foods.',
+  'cooked.name': 'Name of the dish',
+  'cooked.weight': 'Whole dish, cooked (g)',
+  'cooked.portion': 'Your portion (g)',
+  'cooked.worth': 'Your portion: {kcal} kcal',
+  'cooked.done': '"{name}" is in your foods; {grams} g logged.',
+  'cooked.impossible': 'That weight is too small for what went in: check the grams.',
+  'cooked.tooMuch': 'Your portion cannot weigh more than the whole dish.',
 } satisfies Record<string, string | Plural>

@@ -7,6 +7,8 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| A cooked dish becomes one of the user's foods, by the weight of the full pot; no recipe table | Its ingredients are already in the diary, and a food can be logged in grams everywhere. Changing an ingredient later does not change the dish |
+| A finished workout is sent again by itself once the signal is back, with the same Idempotency-Key | Gyms are often without signal; Save only failed |
 | A page stays alive (React `<Activity>`) while another tab shows, and refreshes in the background; Today chooses its day and meal again after 20 minutes away | Every tap threw the page away: blank, "Loading", then a jump. This was why the app felt heavy, not the size of its files. Caught on the way: a canvas gets a 3D context only once, so the character is kept too |
 | Barcodes are read by the browser's own `BarcodeDetector`, with the digits typed as the way out; no decoder library yet | No new dependency, and the picture never leaves the phone. iPhones cannot read with the camera until a decoder is added |
 | A heavier weight is only offered, one step up, after every planned set was done in full, and the reason is written beside it | An opaque number is not trusted; the person decides |

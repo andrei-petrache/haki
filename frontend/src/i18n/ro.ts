@@ -752,4 +752,15 @@ export const ro: Dictionary = {
   'progression.try': 'Încearcă {weight}',
   'today.asYesterday': 'Ca ieri',
   'session.waiting': 'Fără semnal. Antrenamentul e păstrat pe telefon și se salvează singur când revine semnalul.',
+
+  'cooked.open': 'Am gătit…',
+  'cooked.title': 'O mâncare gătită',
+  'cooked.how': 'Notează tot ce ai pus în oală, apoi cântărește mâncarea gătită. Masa păstrează doar porția ta, iar mâncarea rămâne la alimentele tale.',
+  'cooked.name': 'Numele mâncării',
+  'cooked.weight': 'Toată mâncarea, gătită (g)',
+  'cooked.portion': 'Porția ta (g)',
+  'cooked.worth': 'Porția ta: {kcal} kcal',
+  'cooked.done': '„{name}” e la alimentele tale; am notat {grams} g.',
+  'cooked.impossible': 'Greutatea e prea mică pentru ce ai pus în oală: verifică gramele.',
+  'cooked.tooMuch': 'Porția ta nu poate cântări mai mult decât toată mâncarea.',
 }
