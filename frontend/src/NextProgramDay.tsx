@@ -1,14 +1,12 @@
 import { useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import Athlete from './Athlete'
+import Glyph from './Glyph'
 import Icon from './Icon'
 import { describeError, startWorkout } from './api'
 import type { ProgramDay } from './api'
 import { formatPlanned, localDateString } from './format'
 import { useI18n } from './i18n/context'
-import { movementFor } from './movements/names'
 import { markStarted } from './justStarted'
-import type { MovementId } from './movements/names'
 import type { WeightUnit } from './units'
 import { loadDraft } from './workoutDraft'
 import type { Next, Training } from './useTraining'
@@ -31,7 +29,7 @@ function Panel({
   title,
   label,
   titleId,
-  movement,
+  progress,
   children,
 }: {
   state: 'ahead' | 'live' | 'done'
@@ -40,11 +38,18 @@ function Panel({
   title: string
   label?: string
   titleId: string
-  movement: MovementId
+  /** Exercises finished, of all */
+  progress?: { done: number; all: number }
   children: ReactNode
 }) {
+  const { t } = useI18n()
   return (
     <section className={`session-panel ${state}`} aria-labelledby={titleId}>
+      <p className="mission-head">
+        <Glyph name="target" />
+        <span>{t('dash.mission')}</span>
+        {state !== 'ahead' && <span className="mission-state">{t(state === 'live' ? 'dash.live' : 'dash.done')}</span>}
+      </p>
       <p className="session-kicker">
         <span>{kicker}</span>
         {count && <span aria-hidden="true">{count}</span>}
@@ -52,9 +57,14 @@ function Panel({
       <h2 id={titleId} aria-label={label} style={{ '--letters': widest(title) } as CSSProperties}>
         {title}
       </h2>
-      <div className="session-art" aria-hidden="true">
-        <Athlete id={movement} bare ink />
-      </div>
+      {progress && (
+        <div className="mission-progress">
+          <span>{t('dash.ofExercises', { done: progress.done, all: progress.all })}</span>
+          <span className="dash-bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${progress.done / Math.max(1, progress.all)})` }} />
+          </span>
+        </div>
+      )}
       <div className="session-body">{children}</div>
     </section>
   )
@@ -98,7 +108,7 @@ export default function NextProgramDay({
   const next: Next = training.next
   if (next.kind === 'none') {
     return (
-      <Panel state="ahead" kicker={t('next.training')} title={t('next.begin')} titleId={titleId} movement="deadlift">
+      <Panel state="ahead" kicker={t('next.training')} title={t('next.begin')} titleId={titleId}>
         <p className="session-say">{t('next.noProgram')}</p>
         <button type="button" className="slab" onClick={onOpenPrograms}>
           {t('next.choosePrograms')}
@@ -133,9 +143,12 @@ export default function NextProgramDay({
   const { program, day } = next
   const inWeek = programWeek(program, next.kind === 'today')
   // Started today and still open on this device: it is running
-  const live = next.kind === 'today' && loadDraft(localStorage, userId, next.workoutId) !== null
-  // The first exercise that has a drawing stands for the day
-  const movement = day.exercises.map((exercise) => movementFor(exercise.exercise_name)).find((id) => id !== null)
+  const draft = next.kind === 'today' ? loadDraft(localStorage, userId, next.workoutId) : null
+  const live = draft !== null
+  const all = day.exercises.length
+  // Of a running one, the exercises with every set ticked
+  const ticked = draft ? draft.done.filter((sets, i) => (draft.fields.exercises[i]?.sets.length ?? 0) > 0 && draft.fields.exercises[i].sets.every((_, n) => sets[n])).length : 0
+  const done = next.kind === 'next' ? 0 : live ? Math.min(all, ticked) : all
   const shown = day.exercises.length > 5 ? day.exercises.slice(0, 4) : day.exercises
   return (
     <Panel
@@ -148,7 +161,7 @@ export default function NextProgramDay({
       title={day.name}
       label={t('programs.dayTitle', { position: day.position, name: day.name })}
       titleId={titleId}
-      movement={movement ?? 'deadlift'}
+      progress={{ done, all }}
     >
       <ol className="session-ledger">
         {shown.map((exercise, index) => (

@@ -31,7 +31,6 @@ import type {
   SavedMeal,
 } from './api'
 import EntryEdit from './EntryEdit'
-import { RecentWorkouts } from './HomeSide'
 import CookedForm from './CookedForm'
 import Icon from './Icon'
 import { defaultCopyDay } from './copyTarget'
@@ -48,7 +47,10 @@ import Toast from './Toast'
 import type { WeightUnit } from './units'
 import WeekStrip from './WeekStrip'
 import { WIDE, useMediaQuery } from './useMediaQuery'
-import { HunterStatus, Quests } from './HunterPanel'
+import { DashActivity, DashBadge, DashHero, DashProgress, DashQuick, DashStats } from './Dashboard'
+import Glyph from './Glyph'
+import { Quests } from './HunterPanel'
+import { useDash } from './useDash'
 import { useHunter } from './useHunter'
 import { useTraining } from './useTraining'
 import { WeightCard, WeightView } from './Weight'
@@ -120,7 +122,6 @@ function SummaryCard({ summary, onSetTarget }: { summary: DailySummary; onSetTar
     if (seen.day === summary.eaten_on && totals.calories > seen.calories) setBursts(bursts + 1)
     setSeen({ day: summary.eaten_on, calories: totals.calories })
   }
-  const part = target ? Math.min(1, totals.calories / target) : 0
   const label: MessageKey =
     head.kind === 'over' ? 'today.kcalOver' : head.kind === 'left' ? 'today.kcalLeft' : 'today.kcalEaten'
 
@@ -132,54 +133,85 @@ function SummaryCard({ summary, onSetTarget }: { summary: DailySummary; onSetTar
   ]
   const fromMacros = macros.reduce((sum, macro) => sum + macro.kcal, 0)
 
+  const offsets = macros.map((_, i) => macros.slice(0, i).reduce((sum, macro) => sum + macro.kcal, 0))
+  const most = Math.max(1, ...MEAL_TYPES.map((meal) => summary.meals[meal].calories))
+
   return (
     <section className={over ? 'fuel over' : 'fuel'} aria-label={t('fuel.title')}>
-      <p className="calories">
-        <span key={bursts} className={bursts > 0 ? 'big pop' : 'big'}>
-          {formatKcal(head.kcal)}
-        </span>{' '}
-        <span className="calories-of">{t(label)}</span>
-      </p>
-      {target === null ? (
-        <button type="button" className="secondary set-target" onClick={onSetTarget}>
-          {t('today.setTarget')}
-        </button>
-      ) : (
+      <header>
+        <h2>
+          <Glyph name="foods" />
+          {t(summary.eaten_on === localDateString() ? 'dash.nutrition' : 'dash.nutritionDay')}
+        </h2>
+        {target === null ? (
+          <button type="button" className="dash-all set-target" onClick={onSetTarget}>
+            {t('today.setTarget')}
+          </button>
+        ) : (
+          <span className="fuel-share">{t('dash.ofTarget', { percent: Math.round((100 * totals.calories) / target) })}</span>
+        )}
+      </header>
+      <div className="fuel-body">
+        <div className={reached ? 'donut reached' : 'donut'}>
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="51" className="donut-track" />
+            {fromMacros > 0 &&
+              macros.map(({ id, kcal }, i) => (
+                <circle
+                  key={id}
+                  cx="60"
+                  cy="60"
+                  r="51"
+                  pathLength="100"
+                  className={`donut-${id}`}
+                  strokeDasharray={`${Math.max(0, (100 * kcal) / fromMacros - 0.8)} 100`}
+                  strokeDashoffset={(-100 * offsets[i]) / fromMacros}
+                />
+              ))}
+          </svg>
+          <p className="calories">
+            <span key={bursts} className={bursts > 0 ? 'big pop' : 'big'}>
+              {formatKcal(head.kcal)}
+            </span>{' '}
+            <span className="calories-of">{t(label)}</span>
+          </p>
+        </div>
+        <dl className="fuel-macros">
+          {macros.map(({ id, label: name, grams, kcal }) => (
+            <div key={id} className={id}>
+              <dt>{t(name)}</dt>
+              <dd>
+                {formatKcal(grams)}
+                <small> g</small>
+              </dd>
+              <dd className="share">{fromMacros > 0 ? `${Math.round((kcal / fromMacros) * 100)}%` : '–'}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="meal-bars" aria-hidden="true">
+          {MEAL_TYPES.map((meal) => (
+            <span key={meal} className={meal}>
+              <span style={{ height: `${Math.max(3, (100 * summary.meals[meal].calories) / most)}%` }} />
+              <small>{t(MEAL_LABELS[meal]).charAt(0)}</small>
+            </span>
+          ))}
+        </div>
+      </div>
+      {target !== null && (
         <>
           <div
-            className={reached ? 'gauge reached' : 'gauge'}
+            className="visually-hidden"
             role="progressbar"
             aria-label={t('today.caloriesEaten')}
             aria-valuemin={0}
             aria-valuemax={target}
             aria-valuenow={Math.round(totals.calories)}
-          >
-            <span style={{ transform: `scaleX(${part})` }} />
-          </div>
+          />
           <p className="fuel-of">
             <span>{t('fuel.eaten', { kcal: formatKcal(totals.calories) })}</span>
             <span>{t('fuel.target', { kcal: formatKcal(target) })}</span>
           </p>
         </>
-      )}
-      <dl className="fuel-macros">
-        {macros.map(({ id, label: name, grams, kcal }) => (
-          <div key={id} className={id}>
-            <dt>{t(name)}</dt>
-            <dd>
-              {formatKcal(grams)}
-              <small> g</small>
-            </dd>
-            <dd className="share">{fromMacros > 0 ? `${Math.round((kcal / fromMacros) * 100)}%` : '–'}</dd>
-          </div>
-        ))}
-      </dl>
-      {fromMacros > 0 && (
-        <div className="split" aria-hidden="true">
-          {macros.map(({ id, kcal }) => (
-            <span key={id} className={id} style={{ flexGrow: kcal }} />
-          ))}
-        </div>
       )}
     </section>
   )
@@ -688,7 +720,9 @@ export default function TodayPage({
   userId,
   onOpenWorkout,
   onOpenTab,
+  onSwitchLanguage,
 }: {
+  onSwitchLanguage: () => void
   token: string
   // The next step is on another tab: a target in Profile, training to begin
   onOpenTab: (tab: 'profile' | 'workouts' | 'programs' | 'progress') => void
@@ -749,6 +783,9 @@ export default function TodayPage({
   const [starts, setStarts] = useState(0)
   const training = useTraining(token, starts)
   const hunter = useHunter(token, version)
+  const dash = useDash(token, version)
+  // The charts are drawn once, on opening the app, not on every way back here
+  const [arriving, setArriving] = useState(true)
   // Entries logged with no connection, waiting on this device (outbox.ts)
   const [pending, setPending] = useState<OutboxItem[]>(() => loadOutbox(localStorage).filter((i) => i.owner === userId))
   // Those the server refused, shown until dismissed: not the page's error,
@@ -1078,6 +1115,11 @@ export default function TodayPage({
   // Set while rendering, as React suggests for state that follows other state
   if (ready && !opened) setOpened(true)
   const shown = opened || ready
+  useEffect(() => {
+    if (!shown || !arriving) return
+    const timer = window.setTimeout(() => setArriving(false), 1300)
+    return () => window.clearTimeout(timer)
+  }, [shown, arriving])
   const wide = useMediaQuery(WIDE)
   const isToday = day === localDateString()
 
@@ -1091,12 +1133,14 @@ export default function TodayPage({
     setUndoError(null)
     setEditingKey(null)
     focusAfterLoad.current = null
+    // Another day has another page: from its top
+    if (isToday !== (next === localDateString())) window.scrollTo(0, 0)
     setDay(next)
   }
   const picker = <DayPicker day={day} onChange={changeDay} />
 
   return (
-    <div className="page home">
+    <div className={`page home${isToday ? ' dash-page' : ''}${arriving && !shown ? ' first' : ''}`}>
       <h1 className="visually-hidden">{t('nav.today')}</h1>
       <div className="home-top">
         {/* On a phone it sits in the header, beside the wordmark */}
@@ -1135,11 +1179,28 @@ export default function TodayPage({
       {(!current || !shown) && !error && <p className="muted">{t('app.loading')}</p>}
 
       {/* Mounted while hidden, so the cards below start loading at once */}
-      <div className={isToday ? 'home-grid' : 'home-grid other-day'} hidden={!shown}>
-        {isToday && <HunterStatus hunter={hunter} onOpen={() => onOpenTab('progress')} />}
-        {/* Only on today's page: it starts a workout for today */}
+      <div className={`home-grid ${isToday ? 'dash' : 'other-day'}${arriving ? ' arriving' : ''}`} hidden={!shown}>
         {isToday && (
-          <NextProgramDay
+          <DashHero
+            hunter={hunter}
+            userId={userId}
+            onOpenCharacter={() => onOpenTab('progress')}
+            onOpenProfile={() => onOpenTab('profile')}
+            onSwitchLanguage={onSwitchLanguage}
+          />
+        )}
+        {isToday && (
+          <DashStats
+            dash={dash}
+            unit={weightUnit}
+            onOpenProgress={() => onOpenTab('progress')}
+            onOpenWeight={() => (dash?.weights ? setShowWeight(true) : document.querySelector('.home-side')?.scrollIntoView())}
+          />
+        )}
+        {isToday && (
+          <div className="dash-right">
+            {/* Only on today's page: it starts a workout for today */}
+            <NextProgramDay
             token={token}
             unit={weightUnit}
             userId={userId}
@@ -1149,12 +1210,31 @@ export default function TodayPage({
             onOpenWorkouts={() => onOpenTab('workouts')}
             onOpenPrograms={() => onOpenTab('programs')}
           />
+            <DashBadge hunter={hunter} onOpen={() => onOpenTab('progress')} />
+            <DashQuick
+              onLogFood={() => document.getElementById('journal')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+              onOpen={onOpenTab}
+            />
+          </div>
         )}
+        {isToday && <DashProgress dash={dash} unit={weightUnit} />}
+        {isToday && <Quests hunter={hunter} />}
         {current ? (
           <SummaryCard summary={current.summary} onSetTarget={() => onOpenTab('profile')} />
         ) : (
           <div className="fuel" aria-hidden="true" />
         )}
+        {isToday && training && training !== 'loading' && (
+          <DashActivity
+            workouts={training.workouts}
+            next={training.next}
+            summary={current?.summary ?? null}
+            onOpenWorkout={(id) => onOpenWorkout(id, false)}
+            onOpenAll={() => onOpenTab('workouts')}
+          />
+        )}
+      </div>
+      <div className="journal" id="journal" hidden={!shown}>
         <div className="home-food">
         <MealTabs
           meal={meal}
@@ -1245,10 +1325,6 @@ export default function TodayPage({
         <QuickAddForm day={day} meal={meal} onAdded={reload} logQuick={logQuick} />
         </div>
         <div className="home-side">
-          {isToday && <Quests hunter={hunter} />}
-          {training && training !== 'loading' && (
-            <RecentWorkouts workouts={training.workouts} next={training.next} onOpen={(id) => onOpenWorkout(id, false)} />
-          )}
           <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
         </div>
       </div>

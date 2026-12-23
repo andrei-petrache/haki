@@ -1,9 +1,12 @@
+import Glyph from './Glyph'
+import brandKanji from './art/dash/kanji.webp'
+import brandWord from './art/dash/word.webp'
+import { saveNickname } from './nickname'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import DeleteAccount from './DeleteAccount'
 import Kept from './Kept'
 import { forget, offlineStore } from './lastSeen'
-import { BrandMark } from './InkArt'
-import RankEmblem from './RankEmblem'
+import crest from './art/dash/crest.webp'
 import { RANKS, rankOf } from './rank'
 import { useProgress } from './useProgress'
 import ChangePassword from './ChangePassword'
@@ -235,7 +238,7 @@ function LicenceRank({ token }: { token: string }) {
   const level = loaded.kind === 'ok' ? rankOf(loaded.progress.weeks).level : null
   return (
     <div className="licence-rank">
-      <RankEmblem level={level} />
+      <img className="emblem crest" src={crest} alt="" width="132" height="136" />
       {loaded.kind === 'ok' && <strong>{level === null ? t('rank.none') : t('rank.name', { rank: RANKS[level].id })}</strong>}
     </div>
   )
@@ -415,8 +418,8 @@ function Header({
     // During the setup Profile is out of reach: Log out stays in the header
     <header className={showTabs ? 'app-header' : 'app-header app-header-setup'}>
       <span className="brand">
-        <BrandMark />
-        <span>Haki</span>
+        <img className="brand-word" src={brandWord} alt="Haki" width="130" height="64" />
+        <img className="brand-kanji" src={brandKanji} alt="" width="60" height="46" />
       </span>
       <div className="header-slot" ref={onSlot} />
       {/* No tabs during the first-run setup: they would lead nowhere yet */}
@@ -429,11 +432,12 @@ function Header({
             aria-current={(tab === 'programs' ? 'workouts' : tab) === id ? 'page' : undefined}
             onClick={() => onTabChange(id)}
           >
-            <Icon name={id} />
+            <Glyph name={id} />
             <span>{t(label)}</span>
           </button>
         ))}
       </nav>}
+      <p className="motto">{t('dash.motto')}</p>
       <button type="button" className="link header-logout" onClick={onLogout}>
         <Icon name="exit" />
         <span>{t('nav.logOut')}</span>
@@ -718,6 +722,17 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     document.documentElement.lang = locale
   }, [locale])
 
+  function chooseLocale(choice: typeof localeChoice) {
+    saveLocaleChoice(choice)
+    setLocaleChoice(choice)
+    // Here first, then with the account: if that fails, this device keeps it
+    if (token) {
+      setAccountLanguage(token, accountLanguageOf(choice))
+        .then(setUser)
+        .catch(() => {})
+    }
+  }
+
   if (reset) {
     const leave = () => {
       setReset(null)
@@ -837,6 +852,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
             showWorkout({ id, train })
           }}
           onOpenTab={changeTab}
+          onSwitchLanguage={() => chooseLocale(locale === 'en' ? 'ro' : 'en')}
         />
       </Kept>)}
       {user && <Kept shown={tab === 'foods'}><FoodsPage key={fresh.foods} token={token} /></Kept>}
@@ -875,17 +891,11 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
             dropOwner(localStorage, user.id)
             clearDrafts(localStorage, user.id)
             clearSummaryShown(localStorage, user.id)
+            saveNickname(localStorage, user.id, '')
             handleLogout()
             setFarewell(true)
           }}
-          onLocaleChoiceChange={(choice) => {
-            saveLocaleChoice(choice)
-            setLocaleChoice(choice)
-            // Here first, then with the account: if that fails, this device keeps it
-            setAccountLanguage(token, accountLanguageOf(choice))
-              .then(setUser)
-              .catch(() => {})
-          }}
+          onLocaleChoiceChange={chooseLocale}
           onLogout={handleLogout}
           onUserChange={setUser}
         />

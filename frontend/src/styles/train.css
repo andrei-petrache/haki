@@ -46,7 +46,7 @@
   align-items: baseline;
   justify-content: space-between;
   padding-bottom: 0.625rem;
-  border-bottom: 3px solid var(--text);
+  border-bottom: 1px solid var(--line);
 }
 
 .month h3 .muted {
@@ -86,7 +86,7 @@
 .history-day .num {
   font-family: var(--font-display);
   font-size: 1.6875rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -99,7 +99,7 @@
   display: block;
   font-family: var(--font-display);
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -177,7 +177,7 @@
   color: var(--on-accent);
   font-family: var(--font-display);
   font-size: 0.9375rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 }
@@ -410,7 +410,7 @@
   display: block;
   font-family: var(--font-display);
   font-size: 1.8125rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 0.92;
   text-wrap: balance;
 }
@@ -467,7 +467,7 @@
 
 .set-table-head {
   padding: 0.5rem 0;
-  border-bottom: 3px solid var(--text);
+  border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
@@ -488,7 +488,7 @@
 .set-n {
   font-family: var(--font-display);
   font-size: 1.4375rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -521,7 +521,7 @@
   background: var(--surface);
   font-family: var(--font-display);
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -647,7 +647,7 @@
   color: var(--ink);
   /* "102.5" has to fit half a phone */
   font-size: clamp(2.5rem, 13vw, 3.25rem);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.01em;
 }
@@ -773,7 +773,7 @@
   flex: 1;
   font-family: var(--font-display);
   font-size: 1.5625rem;
-  font-weight: 900;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -907,7 +907,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   margin: 1.5rem 0 0.75rem;
-  border-top: 3px solid var(--text);
+  border-top: 1px solid var(--line);
 }
 
 :is(.summary-stats, .week-stats, .progress-stats) > div {
@@ -924,7 +924,7 @@
 :is(.summary-stats, .week-stats) dd {
   margin-top: 0.25rem;
   font-size: 1.6875rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .summary-hero .summary-stats {
@@ -965,7 +965,7 @@
 .summary-sets {
   font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .summary-name {
@@ -1031,14 +1031,14 @@
 
 .plan-day {
   padding: 1.25rem 0 2rem;
-  border-top: 3px solid var(--text);
+  border-top: 1px solid var(--line);
 }
 
 .plan-day h3 {
   display: grid;
   gap: 0.25rem;
   font-size: 1.8125rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .plan-day h3 .muted {
@@ -1089,7 +1089,7 @@
 .program-editor .exercise-block {
   gap: 0.75rem;
   padding-top: 1rem;
-  border-top: 3px solid var(--text);
+  border-top: 1px solid var(--line);
 }
 
 .program-editor legend {
@@ -1097,7 +1097,7 @@
   padding: 0;
   font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .program-editor .exercise-head {
@@ -1192,12 +1192,12 @@
     gap: 0.25rem;
     padding-top: 0.875rem;
     border: 0;
-    border-top: 3px solid var(--text);
+    border-top: 1px solid var(--line);
     font-size: 1.8125rem;
   }
 
   .month ul {
-    border-top: 3px solid var(--text);
+    border-top: 1px solid var(--line);
   }
 
   .draft-banner {

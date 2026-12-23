@@ -1,6 +1,7 @@
 import type { BadgeId, Hunter, QuestId, StatId } from './api'
+import Glyph from './Glyph'
 import Icon from './Icon'
-import RankEmblem from './RankEmblem'
+import crest from './art/dash/crest.webp'
 import { useI18n } from './i18n/context'
 import type { MessageKey } from './i18n/i18n'
 import { formatKcal } from './format'
@@ -22,7 +23,7 @@ export function HunterStatus({ hunter, onOpen }: { hunter: Hunter | null; onOpen
     <section className="hunter" aria-labelledby="hunter-level">
       <p className="hunter-hello">{t(greeting(new Date().getHours()))}</p>
       <div className="hunter-id">
-        <RankEmblem level={level} />
+        <img className="emblem crest" src={crest} alt="" width="132" height="136" />
         <div>
           <h2 id="hunter-level">{t('hunter.level', { level: hunter.level })}</h2>
           <p className="hunter-rank">{level === null ? t('rank.none') : t('rank.name', { rank: RANKS[level].id })}</p>
@@ -86,7 +87,10 @@ export function Quests({ hunter }: { hunter: Hunter | null }) {
   return (
     <section className="hud quests" aria-labelledby="quests-title">
       <div className="hud-head">
-        <h2 id="quests-title">{t('quest.title')}</h2>
+        <h2 id="quests-title">
+          <Glyph name="star" />
+          {t('quest.title')}
+        </h2>
         <span className="num">
           {hunter.quests.filter((quest) => quest.done).length}/{hunter.quests.length}
         </span>

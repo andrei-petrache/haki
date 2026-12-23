@@ -774,8 +774,8 @@ export default function WorkoutEditor({
   const later = fields.exercises.findIndex((_, index) => index > at && openIn(index) !== -1)
   const upNext = later !== -1 ? later : firstWithWork
   const tickOpenSet = () => {
-    // The next set's row takes the place of this one, over the dock
-    window.setTimeout(() => form.current?.querySelector('.set-row-wrap.now')?.scrollIntoView({ block: 'nearest' }), 60)
+    // The next set's row takes the place of this one: the same spot for the thumb
+    window.setTimeout(() => form.current?.querySelector('.set-row-wrap.now')?.scrollIntoView({ block: 'center' }), 60)
     // Stays on this exercise when its last set is done: the dock goes on
     setChosenAt(at)
     toggleDone(at, openSet)

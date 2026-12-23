@@ -67,7 +67,7 @@
   padding: 0 0.25rem;
   font-family: var(--font-display);
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -263,7 +263,7 @@
 .calories .big {
   font-family: var(--font-display);
   font-size: 4.1875rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 0.76;
   letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
@@ -365,7 +365,7 @@
 .fuel-macros dd {
   font-family: var(--font-display);
   font-size: 1.5625rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -440,7 +440,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -602,7 +602,7 @@
 .rank-text strong {
   font-family: var(--font-display);
   font-size: 1.6875rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 0.9;
 }
 
@@ -719,7 +719,7 @@
 .recent li strong {
   font-family: var(--font-display);
   font-size: 1.1875rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -736,7 +736,7 @@
 
 .weight-trend .kcal {
   font-size: 2.125rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .weight-trend .muted {
@@ -774,7 +774,7 @@
   .home-top .day-label {
     font-family: var(--font-display);
     font-size: 1.9375rem;
-    font-weight: 900;
+    font-weight: 700;
     line-height: 1;
   }
 

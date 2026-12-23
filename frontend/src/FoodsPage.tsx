@@ -13,6 +13,7 @@ import {
 } from './api'
 import type { Food, FoodInput } from './api'
 import CatalogFoodPicker from './CatalogFoodPicker'
+import Glyph from './Glyph'
 import Icon from './Icon'
 import MacroBar from './MacroBar'
 import FoodPortions from './FoodPortions'
@@ -538,7 +539,12 @@ export default function FoodsPage({ token }: { token: string }) {
           </button>
         )}
         {foods === null && !error && <p className="muted">{t('app.loading')}</p>}
-        {foods?.length === 0 && <p className="muted">{t('foods.none')}</p>}
+        {foods?.length === 0 && panel === null && (
+          <div className="dash-card nothing-yet">
+            <Glyph name="foods" />
+            <p>{t('foods.none')}</p>
+          </div>
+        )}
         {shown && shown.length === 0 && foods && foods.length > 0 && (
           <p className="muted">{t('foods.noMatch', { q: filter.trim() })}</p>
         )}

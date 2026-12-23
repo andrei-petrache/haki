@@ -12,9 +12,13 @@ function volumeText(kg: number, unit: WeightUnit): string {
   return `${formatKcal(Math.round(kgToUnit(kg, unit)))} ${unit}`
 }
 
+// The rest of a long list waits behind a button
+const FIRST_EXERCISES = 4
+
 /** Training over the last twelve weeks: this month, the weeks, and each exercise's top sets. */
 export default function ProgressView({ progress, unit }: { progress: Progress; unit: WeightUnit }) {
   const { t } = useI18n()
+  const [all, setAll] = useState(false)
   const { month, previous_month: before, weeks, exercises } = progress
   if (weeks.every((week) => week.workouts === 0)) {
     return <p className="muted empty">{t('progress.none')}</p>
@@ -53,10 +57,15 @@ export default function ProgressView({ progress, unit }: { progress: Progress; u
             {t('progress.exercises')}
           </h3>
           <ul className="progress-exercises">
-            {exercises.map((item) => (
+            {(all ? exercises : exercises.slice(0, FIRST_EXERCISES)).map((item) => (
               <ExerciseCard key={item.exercise_id} item={item} unit={unit} monthStart={month.month_start} />
             ))}
           </ul>
+          {!all && exercises.length > FIRST_EXERCISES && (
+            <button type="button" className="secondary" onClick={() => setAll(true)}>
+              {t('dash.seeAll')} ({exercises.length})
+            </button>
+          )}
         </section>
       )}
     </>

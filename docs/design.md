@@ -50,8 +50,14 @@ replaced the bone paper and square steel of the day before.
 - **Amber is a problem**, with a bar at its left and words.
 - **Forged metal is what was earned**: the rank's shield and the badges.
 - **Pictures sparingly**: the night scene in the status and behind the head of
-  a workout, the athlete on the mission. None behind lists or numbers. Our own
-  drawing (`frontend/src/art/hero.svg`); the `.webp` files are made from it.
+  a workout, the fighter on the mission, the summit behind the best badge, the
+  castle under the menu. None behind lists.
+- **Today follows one picture.** Later the same day Andrei gave a finished
+  dashboard and asked for exactly that; `Dashboard.tsx` and `styles/dash.css`
+  build it. The illustrations in `frontend/src/art/dash/` are cut from his
+  picture. What the picture shows and Haki does not store is left out or
+  replaced, never invented: no notifications, no water, the weight lifted in
+  place of the active time.
 
 ## Tokens
 
@@ -63,6 +69,7 @@ replaced the bone paper and square steel of the day before.
 | Panel | `--panel`, `--panel-line`, `--radius`, `--crimson`, `--night` | In `system.css`: the panel, its line and corner, the crimson light, the scene. The former paper panels redefine `--bone` and `--ink` to dark ones there |
 | Crimson | `--accent-fill` under white, `--accent-text` as a mark or text | See above |
 | Problem | `--warn` | Errors, over the target |
+| Kinds | `--good`, `--gold`, `--sky`, `--violet`, `--red` | In `dash.css`: done or better, earned, weight and training, weight lifted, live. Always beside a word |
 | Macros | `--protein`, `--carbs`, `--fat` | Always beside the name and the grams |
 | Shape | `--lean`, `--gutter` | The one angle; the page's side margin |
 | Type | `--font-text` (Archivo; `--font-display` is the same) | Everything, as written, never in capitals |
@@ -75,15 +82,16 @@ tapped is at least 44 px high on a phone.
 
 `base.css` (elements, buttons, fields), `shell.css` (header, tabs, sub-tabs),
 `home.css`, `train.css` (workouts, live session, summary, programs),
-`progress.css`, `food.css`, `account.css`, and last `reading.css` (calm type)
-and `system.css` (the hunter's system). The rules for a plain `button` are
+`progress.css`, `food.css`, `account.css`, and last `reading.css` (calm type),
+`system.css` (the hunter's system) and `dash.css` (the dashboard, the menu,
+motion, and the final values of the shared tokens). The rules for a plain `button` are
 in `:where()`, so a row or a tab can restyle one without a fight.
 
 ## The screens
 
 | Screen | What leads it |
 | --- | --- |
-| Today | The status, the day's mission, the calories left as one number; then food, quests |
+| Today | The greeting and status over the night scene, the day's mission, four numbers with their trend; then food, quests, the progress chart. Another day shows only its food |
 | Workouts | The history by month; one tap to a new workout |
 | Live workout | The set to do now, in a lit panel, read from a bench away; one button that says what comes next |
 | Finished workout | The weight moved and the day's XP; each exercise against last time |
@@ -99,8 +107,9 @@ is only wider. From 64 rem a rail on the left and pages in two parts. Under
 
 ## Motion
 
-Something moves only as an answer: a press, a set ticked, food logged, a
-record, a workout saved. Transform and opacity where possible, once, under a
+Something moves as an answer: a press, a set ticked, food logged, a record, a
+workout saved. On Today the charts are also drawn once as they arrive, and
+embers drift over the scene. Transform and opacity where possible, once, under a
 second. The rest bar drains as long as the rest lasts. With reduced motion
 nothing moves.
 
