@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { signUp } from './helpers'
+import { openTraining, signUp } from './helpers'
 
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; " +
@@ -50,15 +50,20 @@ test('no screen breaks it', async () => {
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.fonts.check('16px Inter'))).toBe(true)
 
-  for (const name of ['Foods', 'Workouts', 'Programs', 'Profile', 'Today']) {
+  for (const name of ['Training', 'Nutrition', 'Progress', 'Profile', 'Today']) {
     await nav(name).click()
     await page.waitForLoadState('networkidle')
   }
   // A few screens with their own styles set from code
-  await nav('Workouts').click()
-  await page.getByRole('button', { name: /new workout/i }).first().click()
-  await nav('Programs').click()
-  await page.getByRole('button', { name: /new program/i }).first().click()
+  await nav('Progress').click()
+  for (const view of await page.locator('.sub-tabs button').all()) {
+    await view.click()
+    await page.waitForLoadState('networkidle')
+  }
+  await openTraining(page, 'Programs')
+  await page.getByRole('button', { name: 'New program' }).click()
+  await openTraining(page, 'Workouts')
+  await page.getByRole('button', { name: 'New workout' }).click()
   await nav('Today').click()
   await page.waitForLoadState('networkidle')
 

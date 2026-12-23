@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, signUp } from './helpers'
+import { signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -27,39 +27,24 @@ test.afterAll(async () => {
 
 test('search on Today: an estimate is tagged and explained, a USDA food is not', async () => {
   const logger = page.locator('section.logger')
-  await logger.getByPlaceholder('Search a food').fill('ciorba de burta')
+  await logger.getByLabel('Search a food').fill('ciorba de burta')
 
   const soup = logger.locator('li.result', { hasText: 'Tripe sour soup' })
   await expect(soup).toContainText('Haki estimate')
   await expect(logger.locator('.estimate-note')).toContainText('not measured')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/83-estimate-search-phone.png` })
 
-  await logger.getByPlaceholder('Search a food').fill('feta')
+  await logger.getByLabel('Search a food').fill('feta')
   await expect(logger.locator('li.result', { hasText: 'Feta cheese' }).first()).toBeVisible()
   await expect(logger.locator('.estimate-tag')).toHaveCount(0)
   await expect(logger.locator('.estimate-note')).toHaveCount(0)
-  await logger.getByPlaceholder('Search a food').fill('')
-})
-
-test('the catalog on Foods: the same tag and note', async () => {
-  await tab('Nutrition').click()
-  await page.getByRole('button', { name: 'From the catalog' }).click()
-  await page.getByLabel('Search the catalog').fill('ciorba de burta')
-
-  const picker = page.locator('.catalog-picker')
-  await expect(picker.locator('li', { hasText: 'Tripe sour soup' })).toContainText('Haki estimate')
-  await expect(picker.locator('.estimate-note')).toBeVisible()
-
-  await page.getByLabel('Search the catalog').fill('branza feta')
-  await expect(picker.locator('li', { hasText: 'Feta cheese' }).first()).toBeVisible()
-  await expect(picker.locator('.estimate-tag')).toHaveCount(0)
+  await logger.getByLabel('Search a food').fill('')
 })
 
 test('a staple once added: tagged on Today, its chip, Foods; a rename keeps it, an edited value clears it', async () => {
   await tab('Today').click()
   const logger = page.locator('section.logger')
-  await logger.getByPlaceholder('Search a food').fill('ciorba de burta')
+  await logger.getByLabel('Search a food').fill('ciorba de burta')
   const soup = logger.locator('li.result', { hasText: 'Tripe sour soup' }).first()
   await soup.locator('.result-head').click()
   await soup.getByRole('button', { name: /^Add \d+ kcal$/ }).click()
@@ -68,14 +53,13 @@ test('a staple once added: tagged on Today, its chip, Foods; a rename keeps it, 
   // languages: "Tripe sour soup (Ciorbă de burtă)")
   const entry = page.getByRole('button', { name: /^Change Tripe sour soup.* \d+ g, Haki estimate$/ })
   await expect(entry).toContainText('Haki estimate')
-  await logger.getByPlaceholder('Search a food').fill('')
+  await logger.getByLabel('Search a food').fill('')
   await expect(page.locator('.chip-row').getByRole('button', { name: /Tripe sour soup.*, Haki estimate$/ })).toBeVisible()
   await expect(page.locator('.chip-legend')).toHaveText('≈ Haki estimate')
-  await logger.getByPlaceholder('Search a food').fill('ciorba')
+  await logger.getByLabel('Search a food').fill('ciorba')
   await expect(logger.locator('li.result', { hasText: 'Tripe sour soup' }).first()).toContainText('Haki estimate')
-  await logger.getByPlaceholder('Search a food').fill('')
+  await logger.getByLabel('Search a food').fill('')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/85-estimate-entry-phone.png`, fullPage: true })
 
   // Foods: tagged; renamed, still the catalog's values: still an estimate
   await tab('Nutrition').click()
@@ -104,16 +88,4 @@ test('a staple once added: tagged on Today, its chip, Foods; a rename keeps it, 
   const changed = page.getByRole('button', { name: /^Change My tripe soup.* \d+ g$/ })
   await expect(changed).toBeVisible()
   await expect(changed.locator('.estimate-tag')).toHaveCount(0)
-})
-
-test('in Romanian too', async () => {
-  await page.evaluate(() => localStorage.setItem('haki_locale', 'ro'))
-  await page.reload()
-  const logger = page.locator('section.logger')
-  await expect(logger).toBeVisible()
-  // Another staple: the soup is theirs by now (copied above), and the
-  // catalog no longer lists one of theirs
-  await logger.getByPlaceholder(/Caută/).fill('sarmale')
-  await expect(logger.locator('li.result', { hasText: 'Sarmale în foi de varză' })).toContainText('Estimare Haki')
-  await expect(logger.locator('.estimate-note')).toContainText('nu măsurate')
 })

@@ -9,7 +9,7 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
-import { SHOTS, signUp } from './helpers'
+import { signUp } from './helpers'
 
 const CODE = 'k'.repeat(43)
 const LINK = `https://haki.test/invite#code=${CODE}`
@@ -106,7 +106,6 @@ test('Profile: make a link, copy it, take it back; the limit and a gone one', as
   await plate.getByRole('button', { name: 'Copy link' }).click()
   await expect(plate.getByText('Could not copy it here', { exact: false })).toBeVisible()
   await expect(link).toHaveValue(LINK)
-  await plate.screenshot({ path: `${SHOTS}/invitations-profile-390-en.png` })
 
   // Take back: asked first, then the link goes too
   await plate.getByRole('button', { name: /^Take back the invitation open until / }).click()
@@ -155,7 +154,6 @@ test('Profile on a computer: the plate under the target (RO)', async ({ browser 
   await plate.getByRole('button', { name: 'Fă un link de invitație' }).click()
   await expect(plate.getByLabel('Linkul tău nou')).toHaveValue(LINK)
   await expect(plate.getByText(/^Deschisă până pe .* · linkul de mai sus$/)).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/invitations-profile-1440-ro.png` })
   await page.close()
 })
 
@@ -173,7 +171,6 @@ test('sign-up: by invitation only, a link that leads to it, one cut short, one n
   await expect(page.getByRole('heading', { name: 'Bine ai revenit' })).toBeVisible()
   await page.getByRole('button', { name: 'Ești nou? Fă-ți un cont' }).click()
   await expect(page.getByText('Haki e într-un beta închis', { exact: false })).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/invitations-signup-closed-320-ro.png` })
 
   // A link cut short: sign-up, and what to do
   await page.goto('/invite')
@@ -187,7 +184,6 @@ test('sign-up: by invitation only, a link that leads to it, one cut short, one n
   expect(page.url()).not.toContain(CODE)
   await expect(page.getByRole('heading', { name: 'Fă-ți un cont' })).toBeVisible()
   await expect(page.getByText('Ai o invitație.', { exact: false })).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/invitations-signup-invited-320-ro.png` })
   // A reload keeps it (this tab only)
   await page.reload()
   await expect(page.getByText('Ai o invitație.', { exact: false })).toBeVisible()
@@ -206,7 +202,6 @@ test('sign-up: by invitation only, a link that leads to it, one cut short, one n
   expect(sent).toMatchObject({ email, invitation: CODE })
   // The code is of no more use: no longer said to be there
   await expect(page.getByText('Ai o invitație.', { exact: false })).toHaveCount(0)
-  await page.screenshot({ path: `${SHOTS}/invitations-signup-invalid-320-ro.png` })
   await context.close()
 })
 
@@ -223,7 +218,6 @@ test('sign-up from an invitation link makes the account (EN, 390)', async ({ bro
 
   await page.goto(`/invite#code=${CODE}`)
   await expect(page.getByText('You have an invitation.', { exact: false })).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/invitations-signup-invited-390-en.png` })
   await page.getByLabel('Email').fill(`e2e-${Date.now()}-${randomBytes(3).toString('hex')}@example.com`)
   await page.getByLabel('Password').fill(randomBytes(16).toString('hex'))
   await page.getByRole('button', { name: 'Sign up', exact: true }).click()

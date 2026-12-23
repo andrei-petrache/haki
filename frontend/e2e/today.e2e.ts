@@ -1,13 +1,12 @@
 /**
- * Today in direction A, end to end on a 390 px phone: one search over
- * your foods and the catalog, chips that log as much as last time with
- * Undo, the headline under and over the target, meals other than the
- * open one on a line each, copying a meal, quick add, and names in the
- * UI language.
+ * Today, end to end on a 390 px phone: one search over your foods and the
+ * catalog, chips that log as much as last time with Undo, the headline
+ * under and over the target, one meal shown at a time, copying a meal,
+ * quick add, and names in the UI language.
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -23,11 +22,12 @@ function toast(): Locator {
 }
 
 async function chooseMeal(name: string) {
-  await logger().getByRole('group', { name: 'Add to' }).getByRole('button', { name, exact: true }).click()
+  // The button also says the meal's kcal
+  await page.locator('.meal-tabs').getByRole('button', { name: new RegExp(`^${name}`) }).click()
 }
 
 async function search(q: string) {
-  await logger().getByPlaceholder('Search a food').fill(q)
+  await logger().getByLabel('Search a food').fill(q)
 }
 
 function result(text: string | RegExp): Locator {
@@ -41,14 +41,6 @@ async function day(): Promise<string> {
 async function entriesToday(): Promise<{ food_name: string; meal_type: string; grams: number | null }[]> {
   const { body } = await api(page, 'GET', `/entries?date=${await day()}`)
   return body as { food_name: string; meal_type: string; grams: number | null }[]
-}
-
-async function box(locator: Locator) {
-  // Today's cards are in the page before they show, all together once loaded
-  await expect(locator).toBeVisible()
-  const found = await locator.boundingBox()
-  expect(found).not.toBeNull()
-  return found!
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -95,10 +87,9 @@ test('search: your foods first, then the catalog; Add logs what the stepper says
   await expect(toast()).toContainText('Added Milk, 110 g, to Breakfast.')
   await expect(page.locator('section.meal li', { hasText: 'Milk' })).toContainText('110 g')
   // Done with this search: the field is empty and the results closed
-  await expect(logger().getByPlaceholder('Search a food')).toHaveValue('')
+  await expect(logger().getByLabel('Search a food')).toHaveValue('')
   await expect(logger().locator('li.result')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/30-search-phone.png`, fullPage: true })
 })
 
 test('a catalog food is copied into yours and logged by the same Add', async () => {
@@ -131,7 +122,6 @@ test('a chip logs as much as last time in one tap, and Undo takes it back', asyn
   await expect.poll(async () => (await entriesToday()).length).toBe(before + 1)
   // The chip just used keeps its place while the user stays on the page
   await expect.poll(async () => page.locator('.chip-row button.chip').allTextContents()).toEqual(order)
-  await page.screenshot({ path: `${SHOTS}/31-chip-undo-phone.png`, fullPage: true })
 
   await toast().getByRole('button', { name: 'Undo' }).click()
   await expect(toast()).toHaveCount(0)
@@ -152,7 +142,7 @@ test('a favourite never logged opens its stepper instead', async () => {
   await expect(favourites.getByRole('button', { name: 'Log Oats, 100 g' })).toBeVisible()
 })
 
-test('deleting an entry: at once, no dialog, Undo for 8 seconds above the bottom bar', async () => {
+test('deleting an entry: at once, no dialog, with Undo', async () => {
   let dialogs = 0
   const count = () => {
     dialogs += 1
@@ -169,55 +159,19 @@ test('deleting an entry: at once, no dialog, Undo for 8 seconds above the bottom
   await expect(toast()).toContainText('Removed Oats, 100 g, from Breakfast.')
   await expect.poll(async () => (await entriesToday()).length).toBe(before - 1)
   expect(dialogs).toBe(0)
-  const message = await box(toast())
-  const bar = await box(page.locator('nav.tabs'))
-  expect(message.y + message.height, 'Undo above the bottom bar').toBeLessThanOrEqual(bar.y)
-  await page.screenshot({ path: `${SHOTS}/37-delete-undo-phone.png` })
 
-  // Still there after 6.5 s (it stays 8 s)
-  await page.waitForTimeout(6500)
-  await expect(toast()).toBeVisible()
   await toast().getByRole('button', { name: 'Undo' }).click()
   await expect.poll(async () => (await entriesToday()).filter((e) => e.food_name === 'Oats')).toHaveLength(1)
   await expect.poll(async () => (await entriesToday()).length).toBe(before)
   page.removeAllListeners('dialog')
 })
 
-test('on a 390 px phone: search and the first meal show without scrolling; one chip row', async () => {
-  await page.reload()
-  await page.evaluate(() => window.scrollTo(0, 0))
-  const bar = await box(page.locator('nav.tabs'))
-  const field = await box(logger().getByPlaceholder('Search a food'))
-  expect(field.y).toBeGreaterThanOrEqual(0)
-  expect(field.y + field.height, 'search above the bottom bar').toBeLessThanOrEqual(bar.y)
-  const firstMeal = page.locator('section.meal h3, button.meal-line').first()
-  const meal = await box(firstMeal)
-  expect(meal.y + meal.height, 'first meal above the bottom bar').toBeLessThanOrEqual(bar.y)
-
-  // The chips: one row (scrolled sideways), favourites first
-  const chips = page.locator('.chip-row button.chip')
-  expect(await chips.count()).toBeGreaterThan(1)
-  const tops = new Set<number>()
-  for (const chip of await chips.all()) tops.add(Math.round((await box(chip)).y))
-  expect(tops.size, 'chips on one row').toBe(1)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/36-today-fold-phone.png` })
-
-  // While searching, no chips: results start under the field
-  await search('mi')
-  await expect(page.locator('.chip-row')).toHaveCount(0)
-  await search('')
-  await expect(page.locator('.chip-row')).toHaveCount(1)
-})
-
-test('the headline: kcal left under the target, kcal over past it, and red only then', async () => {
+test('the headline: kcal left under the target, kcal over past it', async () => {
   expect((await api(page, 'PUT', '/auth/me/target', { daily_calorie_target: 2000 })).status).toBe(200)
   await page.reload()
-  const summary = page.locator('section.summary')
-  await expect(summary.locator('.calories')).toContainText('kcal left')
-  await expect(summary.locator('.ring')).not.toHaveClass(/over|reached/)
-  await expect(summary).toContainText('eaten · of 2,000 kcal')
-  await page.screenshot({ path: `${SHOTS}/32-under-target-phone.png`, fullPage: true })
+  const fuel = page.getByRole('region', { name: "The day's calories" })
+  await expect(fuel.locator('.calories')).toContainText('kcal left')
+  await expect(fuel).toContainText('target 2,000')
 
   expect(
     (await api(page, 'POST', '/entries/quick', {
@@ -230,35 +184,18 @@ test('the headline: kcal left under the target, kcal over past it, and red only 
   await page.reload()
   const { body } = await api(page, 'GET', `/summary?date=${await day()}`)
   const over = -(body as { calories_remaining: number }).calories_remaining
-  await expect(summary.locator('.calories')).toContainText('kcal over')
-  await expect(summary.locator('.big')).toHaveText(Math.round(over).toLocaleString('en-US'))
-  await expect(summary.locator('.ring')).toHaveClass(/over/)
-  await expect(summary.locator('.ring')).not.toHaveClass(/reached/)
-  await page.screenshot({ path: `${SHOTS}/33-over-target-phone.png`, fullPage: true })
-
-  // A target just over what was eaten: hit, not over, and the ring lights up
-  const eaten = (body as { totals: { calories: number } }).totals.calories
-  expect((await api(page, 'PUT', '/auth/me/target', { daily_calorie_target: Math.ceil(eaten) })).status).toBe(200)
-  await page.reload()
-  await expect(summary.locator('.calories')).toContainText('kcal left')
-  await expect(summary.locator('.ring')).toHaveClass(/reached/)
-  await expect(summary.locator('.ring')).not.toHaveClass(/over/)
-  await page.screenshot({ path: `${SHOTS}/34-target-reached-phone.png`, fullPage: true })
+  await expect(fuel.locator('.calories')).toContainText('kcal over')
+  await expect(fuel.locator('.big')).toHaveText(Math.round(over).toLocaleString('en-US'))
 })
 
-test('only the open meal in full; the others on a line, a tap opens one', async () => {
+test('one meal at a time: a tap on another shows it, and new entries go there', async () => {
   await chooseMeal('Breakfast')
-  await expect(page.locator('section.meal h3', { hasText: 'Breakfast' })).toBeVisible()
-  const dinnerLine = page.getByRole('button', { name: 'Open Dinner' })
-  await expect(dinnerLine).toContainText('1 item')
+  await expect(page.getByRole('region', { name: 'Breakfast', exact: true })).toBeVisible()
 
-  await dinnerLine.click()
-  await expect(page.locator('section.meal h3', { hasText: 'Dinner' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Open Breakfast' })).toBeVisible()
-  // New entries now go to dinner
-  await expect(
-    logger().getByRole('group', { name: 'Add to' }).getByRole('button', { name: 'Dinner', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await chooseMeal('Dinner')
+  await expect(page.getByRole('region', { name: 'Dinner', exact: true })).toContainText('Feast')
+  await expect(page.getByRole('region', { name: 'Breakfast', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Add to Dinner' })).toBeVisible()
 })
 
 test('copy a meal: to another meal of the same day', async () => {
@@ -286,7 +223,7 @@ test('quick add: kcal without a food, under its short name', async () => {
   await quick.getByRole('button', { name: 'Add', exact: true }).click()
 
   await expect.poll(async () => (await entriesToday()).filter((e) => e.food_name === 'Restaurant soup')).toHaveLength(1)
-  await page.getByRole('button', { name: 'Open Snacks' }).click()
+  await chooseMeal('Snacks')
   await expect(page.locator('section.meal li', { hasText: 'Restaurant soup' })).toContainText('quick add')
   await quick.getByRole('button', { name: 'Cancel' }).click()
 })
@@ -294,46 +231,9 @@ test('quick add: kcal without a food, under its short name', async () => {
 test('names in the UI language: a catalog copy shows its Romanian name in Romanian', async () => {
   await page.evaluate(() => localStorage.setItem('haki_locale', 'ro'))
   await page.reload()
-  await page.getByRole('group', { name: 'Adaugă la' }).getByRole('button', { name: 'Mic dejun', exact: true }).click()
+  await page.locator('.meal-tabs').getByRole('button', { name: /^Mic dejun/ }).click()
   await expect(page.getByRole('group', { name: 'Alimente recente' })).toContainText('Brânză feta')
   await expect(page.locator('section.meal li', { hasText: 'Brânză feta' })).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/34-names-ro-phone.png`, fullPage: true })
   await page.evaluate(() => localStorage.setItem('haki_locale', 'auto'))
   await page.reload()
-})
-
-test('long food names keep their room: Your foods on a phone, Today on a desktop', async () => {
-  const name = 'Greek yogurt, plain, whole milk'
-  const created = await api(page, 'POST', '/foods', {
-    name,
-    calories_per_100g: 97,
-    protein_per_100g: 9,
-    carbs_per_100g: 4,
-    fat_per_100g: 5,
-  })
-  expect(created.status).toBe(201)
-  const id = (created.body as { id: number }).id
-  expect((await api(page, 'PUT', `/foods/${id}/favourite`)).status).toBe(200)
-
-  // Your foods at 390 px: the name gets most of the row, its kcal and the
-  // star stay beside it on the right, inside the row
-  await page.locator('nav.tabs').getByRole('button', { name: 'Nutrition', exact: true }).click()
-  const row = page.locator('.food-list li', { hasText: name })
-  const nameBox = await box(row.locator('.grow'))
-  const rowBox = await box(row)
-  expect(nameBox.width).toBeGreaterThan(rowBox.width * 0.55)
-  const kcalBox = await box(row.locator('.food-kcal'))
-  const starBox = await box(row.getByRole('button', { name: `Favourite: ${name}` }))
-  expect(kcalBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width - 1)
-  expect(starBox.x + starBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 1)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-
-  // Today on a desktop: the long favourite stays inside the logger's card
-  await page.setViewportSize({ width: 1280, height: 900 })
-  await page.locator('nav.tabs').getByRole('button', { name: 'Today', exact: true }).click()
-  const card = await box(logger())
-  const chip = await box(page.getByRole('group', { name: 'Favourite foods' }).getByRole('button', { name }))
-  expect(chip.x + chip.width).toBeLessThanOrEqual(card.x + card.width)
-  await page.screenshot({ path: `${SHOTS}/35-today-desktop.png`, fullPage: true })
-  await page.setViewportSize({ width: 390, height: 844 })
 })

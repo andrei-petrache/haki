@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { SHOTS, signUp } from './helpers'
+import { signUp } from './helpers'
 
 /** A login through the API, waiting out Nginx's login budget (5 a minute). */
 async function tokenFor(page: Page, email: string, password: string): Promise<string> {
@@ -36,7 +36,7 @@ test('log out other devices: this one stays, the other goes to the login screen'
   const theirs = await tokenFor(there, account.email, account.password)
   await there.evaluate((value) => localStorage.setItem('haki_token', value), theirs)
   await there.reload()
-  await expect(nav(there, 'Foods')).toBeVisible()
+  await expect(nav(there, 'Nutrition')).toBeVisible()
 
   await nav(here, 'Profile').click()
   await here.getByRole('button', { name: 'Log out other devices' }).click()
@@ -47,7 +47,6 @@ test('log out other devices: this one stays, the other goes to the login screen'
   await form.getByRole('button', { name: 'Log out the others' }).click()
   await expect(form).toContainText('The password is wrong.')
   expect(await here.evaluate(() => localStorage.getItem('haki_token'))).toBe(before)
-  await here.screenshot({ path: `${SHOTS}/87-logout-others-phone.png`, fullPage: true })
 
   await form.getByLabel('Your password').fill(account.password)
   await form.getByRole('button', { name: 'Log out the others' }).click()
@@ -57,14 +56,14 @@ test('log out other devices: this one stays, the other goes to the login screen'
   expect(after).not.toBe(before)
 
   // The other device's next call is refused: the login screen
-  await nav(there, 'Foods').click()
+  await nav(there, 'Nutrition').click()
   await expect(there.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
   expect(await there.evaluate(() => localStorage.getItem('haki_token'))).toBeNull()
 
   // This one carries on with the new token, across a reload
   await here.reload()
-  await expect(nav(here, 'Foods')).toBeVisible()
-  await nav(here, 'Foods').click()
+  await expect(nav(here, 'Nutrition')).toBeVisible()
+  await nav(here, 'Nutrition').click()
   await expect(here.getByRole('heading', { name: 'Welcome back' })).toHaveCount(0)
   const me = (value: string | null) =>
     here.request.get('/api/auth/me', { headers: { Authorization: `Bearer ${value}` } })

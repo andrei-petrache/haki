@@ -6,7 +6,7 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -60,7 +60,6 @@ test('a new account: units, target, a food and a first set, then Today, in under
   await expect(setup.getByRole('heading', { name: 'How many kcal a day?' })).toBeFocused()
   const pick = setup.getByRole('button', { name: '2200 kcal' })
   expect((await pick.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-  await page.screenshot({ path: `${SHOTS}/79-onboarding-target-phone.png`, fullPage: true })
   // A reload carries on where it was, with the unit chosen
   await page.reload()
   await expect(setup).toContainText('Step 2 of 4')
@@ -78,7 +77,6 @@ test('a new account: units, target, a food and a first set, then Today, in under
   await setup.locator('.catalog-panel li, .catalog-inline li').first().getByRole('button').first().click()
   await setup.getByLabel('Reps').fill('5')
   await setup.getByLabel('Weight (lb)').fill('135')
-  await page.screenshot({ path: `${SHOTS}/80-onboarding-set-phone.png`, fullPage: true })
   await setup.getByRole('button', { name: 'Log it and finish' }).click()
 
   // Today, with the chosen target; everything saved

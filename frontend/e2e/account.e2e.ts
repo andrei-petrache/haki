@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, signUp } from './helpers'
+import { signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -46,7 +46,6 @@ test('change the password: checked here first, then by the server', async () => 
   await expect(form).toContainText('The current password is wrong.')
   await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/25-change-password-phone.png`, fullPage: true })
 
   const oldToken = await page.evaluate(() => localStorage.getItem('haki_token'))
   // A second tab, still holding the old token in memory
@@ -129,7 +128,6 @@ test('delete the account: a step that names it, the password, and nothing withou
   await expect(step).toContainText('The password is wrong. Nothing was deleted.')
   await expect(page.locator('nav.tabs')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/40-delete-account-phone.png`, fullPage: true })
 
   await step.getByLabel('Your password').fill(password)
   await submitPatiently(confirm, step)

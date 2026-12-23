@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { BrowserContext, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -68,7 +68,6 @@ test('with no connection, a chip and a quick entry wait on the device', async ()
   await expect(pending).toContainText('60 g')
   await expect(pending).toContainText('Coffee')
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('haki_outbox') ?? '[]').length)).toBe(2)
-  await page.screenshot({ path: `${SHOTS}/55-offline-pending-phone.png`, fullPage: true })
 })
 
 test('back online, both go by themselves, each once', async () => {
@@ -154,7 +153,6 @@ test('a meal the server refuses stays on screen, across loads and a reload, unti
     await dayReloaded
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     await expect(refused).toContainText('Not saved: Broken (Not a real meal).')
-    await page.screenshot({ path: `${SHOTS}/56-offline-refused-phone.png`, fullPage: true })
 
     // A reload keeps it, and sends nothing again
     await page.reload()

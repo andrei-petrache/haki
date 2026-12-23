@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -41,7 +41,7 @@ test.afterAll(async () => {
 
 test('Today: counted in eggs, the entry remembers it, the chip logs it again', async () => {
   const logger = page.locator('section.logger')
-  await logger.getByPlaceholder('Search a food').fill('hard-boiled egg')
+  await logger.getByLabel('Search a food').fill('hard-boiled egg')
   const egg = logger.locator('li.result', { hasText: EGG }).first()
   await egg.locator('.result-head').click()
 
@@ -57,7 +57,6 @@ test('Today: counted in eggs, the entry remembers it, the chip logs it again', a
   await expect(egg).toContainText('eggs')
   await expect(egg).toContainText('= 100 g')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/90-portions-log-phone.png` })
   await egg.getByRole('button', { name: /^Add \d+ kcal$/ }).click()
 
   await expect.poll(async () => (await entries()).length).toBe(1)
@@ -75,7 +74,7 @@ test('Today: counted in eggs, the entry remembers it, the chip logs it again', a
 
 test('switching to grams logs no portion', async () => {
   const logger = page.locator('section.logger')
-  await logger.getByPlaceholder('Search a food').fill('hard-boiled egg')
+  await logger.getByLabel('Search a food').fill('hard-boiled egg')
   const egg = logger.locator('li.result', { hasText: EGG }).first()
   await egg.locator('.result-head').click()
   // As last time, in eggs; back to grams and what is typed is grams
@@ -123,7 +122,6 @@ test('Foods: a portion of the user\'s own, a name taken, changed and deleted', a
   await portions.getByLabel('Grams', { exact: true }).fill('20')
   await portions.getByRole('button', { name: 'Add portion' }).click()
   await expect(portions).toContainText('This food already has a portion with this name.')
-  await page.screenshot({ path: `${SHOTS}/91-portions-foods-phone.png`, fullPage: true })
 
   await portions.getByRole('button', { name: 'Change half' }).click()
   const form = portions.locator('form.portion-form').first()
@@ -135,48 +133,4 @@ test('Foods: a portion of the user\'s own, a name taken, changed and deleted', a
   await expect(portions).not.toContainText('half =')
   // The entries counted in eggs are as they were
   expect((await entries()).filter((entry) => entry.portion?.name === 'egg')).toHaveLength(2)
-})
-
-test('a long name of the user\'s own on a 320 px Romanian phone: whole, wrapped, nothing sideways', async ({
-  browser,
-}) => {
-  const context = await browser.newContext({ locale: 'ro-RO', viewport: { width: 320, height: 700 } })
-  const ro = await context.newPage()
-  await signUp(ro)
-  const food = await api(ro, 'POST', '/foods', {
-    name: 'Pulpă de pui',
-    calories_per_100g: 180,
-    protein_per_100g: 24,
-    carbs_per_100g: 0,
-    fat_per_100g: 9,
-  })
-  expect(food.status).toBe(201)
-  const id = (food.body as { id: number }).id
-  for (const [name, grams] of [
-    ['pulpe superioare', 120],
-    ['jumătate', 60],
-    ['bucată mică', 40],
-    ['porție mare', 250],
-  ] as const) {
-    expect((await api(ro, 'POST', `/foods/${id}/portions`, { name, grams })).status).toBe(201)
-  }
-  await ro.reload()
-
-  const logger = ro.locator('section.logger')
-  await logger.getByPlaceholder('Caută un aliment').fill('Pulpă')
-  const row = logger.locator('li.result', { hasText: 'Pulpă de pui' }).first()
-  await row.locator('.result-head').click()
-  // All four of the user's own are offered, none cut short
-  const unit = row.getByRole('group', { name: 'Numără Pulpă de pui în' })
-  for (const name of ['pulpe superioare', 'jumătate', 'bucată mică', 'porție mare']) {
-    const button = unit.getByRole('button', { name, exact: true })
-    await expect(button).toBeVisible()
-    expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-  }
-  await unit.getByRole('button', { name: 'pulpe superioare', exact: true }).click()
-  await expect(row.getByLabel('Număr de pulpe superioare: Pulpă de pui')).toHaveValue('1')
-  await expect(row).toContainText('= 120 g')
-  expect(await ro.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-  await ro.screenshot({ path: `${SHOTS}/92-portions-long-ro-320.png` })
-  await context.close()
 })

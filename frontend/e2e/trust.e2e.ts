@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import type { Browser, Locator, Page } from '@playwright/test'
-import { SHOTS, signUp } from './helpers'
+import { signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -112,7 +112,6 @@ test('the reset: request, the e-mailed link, a new password, logged in', async (
   // Logged in with the token the reset returned, back on the app's own address
   await expect(guest.locator('nav.tabs').getByRole('button').first()).toBeVisible()
   expect(new URL(guest.url()).pathname).toBe('/')
-  await guest.screenshot({ path: `${SHOTS}/50-after-reset-phone.png` })
   account.password = 'a-reset-secret-1'
 
   // The same link again: refused, said plainly
