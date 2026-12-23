@@ -52,14 +52,14 @@ main.auth-screen > .poster {
 }
 
 .auth-form h2 {
-  font-size: 2.75rem;
+  font-size: 1.9375rem;
 }
 
 .auth-form > button[type='submit'] {
   width: 100%;
   min-height: 4rem;
   margin-top: 0.25rem;
-  font-size: 1.75rem;
+  font-size: 1.4375rem;
 }
 
 .auth-form > .link {
@@ -102,7 +102,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 }
 
 .onboarding h2 {
-  font-size: clamp(2.75rem, 12vw, 4.5rem);
+  font-size: clamp(1.9375rem, 7.8vw, 2.9375rem);
   line-height: 0.92;
 }
 
@@ -130,7 +130,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 .onboarding-units button {
   min-height: 5rem;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -185,7 +185,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 }
 
 .licence h2 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 
 .licence-rank {
@@ -231,7 +231,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 .licence-number dd {
   margin: 0.25rem 0 0.5rem;
   font-family: var(--font-display);
-  font-size: 7.5rem;
+  font-size: 4.5625rem;
   font-weight: 900;
   line-height: 0.76;
 }
@@ -248,7 +248,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 
 @media (max-width: 22rem) {
   .licence-number dd {
-    font-size: 6rem;
+    font-size: 3.75rem;
   }
 
   .licence-rank .emblem {
@@ -267,7 +267,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 }
 
 .profile h3 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 
 .profile-col > section:not(.licence) > h3:first-child {
@@ -278,7 +278,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 
 .profile-number {
   font-family: var(--font-display);
-  font-size: 5rem;
+  font-size: 3.1875rem;
   font-weight: 900;
   line-height: 0.8;
 }
@@ -305,7 +305,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 }
 
 :is(.goal-form, .consent-profile) h3 {
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
 }
 
 .consent-profile {
@@ -443,7 +443,7 @@ main.auth-screen > :is(section, form, .auth-side) h2 {
 
 .credits h2 {
   margin: 0.5rem 0 0.75rem;
-  font-size: 3rem;
+  font-size: 2.125rem;
 }
 
 .credit {

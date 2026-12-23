@@ -1,0 +1,46 @@
+/*
+ * What is read rather than shown off: names of exercises, days and foods, and
+ * the words on buttons. The text face, as written; the display face stays for
+ * the brand, a page's title and the numbers.
+ */
+.exercise-chosen strong,
+.history-row strong,
+.recent li strong,
+.progress-name h4,
+.workout-exercise h3,
+.plan-day h3,
+.saved-list .food-open strong,
+.food-portions > h3,
+.program-editor legend,
+.program-row strong,
+.licence-rank strong,
+.rank-ladder strong {
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+h3 {
+  font-family: var(--font-text);
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.exercise-chosen strong,
+.live .exercise-chosen strong {
+  font-size: 1.25rem;
+}
+
+:where(button:not([class]), .slab, button[type='submit']:not(.secondary)) {
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.slab {
+  font-size: 1.125rem;
+}

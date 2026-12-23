@@ -568,7 +568,9 @@ function EntryList({
                         aria-controls={editing ? `entry-edit-${entryKey(entry)}` : undefined}
                         // The visible text, after the verb: voice control finds it by what it shows
                         aria-label={[
-                          `${t('edit.open', { food: name })} ${formatDecimal(grams)} g`,
+                          `${t('edit.open', { food: name })} ${
+                            entry.portion ? portionLabel(entry.portion, entry.portion.count, locale) : `${formatDecimal(grams)} g`
+                          }`,
                           ...(entry.estimated ? [t('estimate.tag')] : []),
                         ].join(', ')}
                         onClick={() => onEdit(editing ? null : entry)}

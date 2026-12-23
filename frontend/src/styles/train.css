@@ -11,7 +11,7 @@
 }
 
 .page-head h2 {
-  font-size: clamp(2.25rem, 11vw, 4.5rem);
+  font-size: clamp(1.6875rem, 7.15vw, 2.9375rem);
 }
 
 .page-head p {
@@ -85,20 +85,20 @@
 
 .history-day .num {
   font-family: var(--font-display);
-  font-size: 2.25rem;
+  font-size: 1.6875rem;
   font-weight: 900;
   line-height: 1;
 }
 
 .history-day .muted {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .history-row strong,
 .program-row strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: 1.375rem;
   font-weight: 800;
   line-height: 1;
   text-transform: uppercase;
@@ -144,7 +144,7 @@
 }
 
 .workout-exercise h3 {
-  font-size: 1.875rem;
+  font-size: 1.5rem;
 }
 
 .sets {
@@ -286,7 +286,7 @@
 }
 
 .live .editor-head h2 {
-  font-size: 2.25rem;
+  font-size: 1.6875rem;
 }
 
 .live .editor-head .secondary {
@@ -411,7 +411,7 @@
 .exercise-chosen strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 2.5rem;
+  font-size: 1.8125rem;
   font-weight: 900;
   line-height: 0.92;
   text-transform: uppercase;
@@ -427,7 +427,7 @@
 .choices-head {
   color: var(--muted);
   font-family: var(--font-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-transform: none;
 }
@@ -472,7 +472,7 @@
   padding: 0.5rem 0;
   border-bottom: 3px solid var(--text);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -490,7 +490,7 @@
 
 .set-n {
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: 1.4375rem;
   font-weight: 900;
   line-height: 1;
 }
@@ -503,7 +503,7 @@
 
 .set-note {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .set-note.next,
@@ -523,7 +523,7 @@
   border-color: transparent;
   background: var(--surface);
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: 1.375rem;
   font-weight: 800;
   text-align: center;
 }
@@ -605,7 +605,7 @@
 
 .live .now .set-n {
   grid-area: n;
-  font-size: 2.5rem;
+  font-size: 1.8125rem;
 }
 
 .live .now .set-last {
@@ -774,7 +774,7 @@
 .rest-clock {
   flex: 1;
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.5625rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -816,7 +816,7 @@
   }
 
   .page-head h2 {
-    font-size: 2rem;
+    font-size: 1.5625rem;
   }
 
   .page-head button {
@@ -840,11 +840,11 @@
   }
 
   .live .exercise-chosen strong {
-    font-size: 2.125rem;
+    font-size: 1.625rem;
   }
 
   .rest-clock {
-    font-size: 1.375rem;
+    font-size: 1.1875rem;
   }
 
   .rest-bar .secondary {
@@ -882,7 +882,7 @@
 
 .summary-hero h2 {
   color: var(--on-accent);
-  font-size: clamp(2.75rem, 14vw, 5.5rem);
+  font-size: clamp(1.9375rem, 9.1vw, 3.5rem);
 }
 
 .summary-hero h2:focus-visible {
@@ -925,13 +925,13 @@
 
 :is(.summary-stats, .week-stats, .progress-stats) dt {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 :is(.summary-stats, .week-stats) dd {
   margin-top: 0.25rem;
-  font-size: 2.25rem;
+  font-size: 1.6875rem;
   font-weight: 900;
 }
 
@@ -954,7 +954,7 @@
 }
 
 .summary-hero .summary-volume dd {
-  font-size: clamp(5rem, 26vw, 9rem);
+  font-size: clamp(3.1875rem, 16.9vw, 5.375rem);
   line-height: 0.9;
 }
 
@@ -972,7 +972,7 @@
 
 .summary-sets {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 800;
 }
 
@@ -1004,7 +1004,7 @@
 }
 
 .program-row strong {
-  font-size: 2rem;
+  font-size: 1.5625rem;
 }
 
 .program-row.starter {
@@ -1024,7 +1024,7 @@
 
 .program-detail > h2 {
   margin: 0.5rem 0 1rem;
-  font-size: clamp(2.75rem, 12vw, 5.5rem);
+  font-size: clamp(1.9375rem, 7.8vw, 3.5rem);
 }
 
 .start-day {
@@ -1045,13 +1045,13 @@
 .plan-day h3 {
   display: grid;
   gap: 0.25rem;
-  font-size: 2.5rem;
+  font-size: 1.8125rem;
   font-weight: 900;
 }
 
 .plan-day h3 .muted {
   font-family: var(--font-text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-transform: none;
 }
@@ -1104,7 +1104,7 @@
   float: left;
   padding: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -1202,7 +1202,7 @@
     padding-top: 0.875rem;
     border: 0;
     border-top: 3px solid var(--text);
-    font-size: 2.5rem;
+    font-size: 1.8125rem;
   }
 
   .month ul {
@@ -1246,7 +1246,7 @@
   }
 
   .live .session-head h2 {
-    font-size: 5rem;
+    font-size: 3.1875rem;
   }
 
   .step-name {
@@ -1278,7 +1278,7 @@
   }
 
   .live .exercise-chosen strong {
-    font-size: 3.5rem;
+    font-size: 2.375rem;
   }
 
   .live .movement-panel {
