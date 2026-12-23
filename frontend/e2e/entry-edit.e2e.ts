@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -101,7 +101,6 @@ test('a tap on the name: grams and meal in place; Save says the kcal, Undo puts 
   ]) {
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   }
-  await page.screenshot({ path: `${SHOTS}/81-entry-edit-phone.png` })
 
   await form.getByRole('button', { name: 'Save · 83 kcal' }).click()
   await expect(toast()).toContainText('Changed Apple: 160 g, Dinner.')
@@ -111,7 +110,6 @@ test('a tap on the name: grams and meal in place; Save says the kcal, Undo puts 
   await expect
     .poll(async () => (await entriesToday()).find((e) => e.id === entryId))
     .toMatchObject({ grams: 160, meal_type: 'dinner' })
-  await page.screenshot({ path: `${SHOTS}/82-entry-changed-phone.png` })
 
   await toast().getByRole('button', { name: 'Undo' }).click()
   await expect

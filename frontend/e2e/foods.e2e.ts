@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -74,7 +74,6 @@ test('the list comes first, filtered while typing, diacritics or not', async () 
   await filter.fill('')
   await expect(list().locator('li')).toHaveCount(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/40-foods-phone.png`, fullPage: true })
 })
 
 test('New food opens a panel; adding closes it and says so', async () => {

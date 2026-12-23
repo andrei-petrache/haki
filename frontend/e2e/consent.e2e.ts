@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -36,7 +36,7 @@ test('without consent: the text where the weight goes, the API refuses weights',
   const card = page.locator('section.consent-card')
   // Short first: the whole text, with "I agree", one tap away
   await expect(card.getByRole('button', { name: 'I agree' })).toHaveCount(0)
-  await card.getByRole('button', { name: 'Read the consent ›' }).click()
+  await card.getByRole('button', { name: 'Read the consent' }).click()
   await expect(card.getByRole('heading', { name: 'Your body weight and the adaptive calorie target' })).toBeVisible()
   await expect(card).toContainText('I am 16 or older')
   await expect(card).toContainText('I can withdraw this consent at any time in Profile.')
@@ -45,13 +45,11 @@ test('without consent: the text where the weight goes, the API refuses weights',
   const refused = await api(page, 'PUT', `/weights/${today()}`, { weight_kg: 80 })
   expect(refused.status).toBe(403)
   expect((refused.body as { code: string }).code).toBe('consent_required')
-  await card.scrollIntoViewIfNeeded()
-  await page.screenshot({ path: `${SHOTS}/60-consent-card-phone.png`, fullPage: true })
 
   // "Not now": one line for this visit, the text one tap away
   await card.getByRole('button', { name: 'Not now' }).click()
   await expect(card).toHaveCount(0)
-  await page.locator('section.weight-later').getByRole('button', { name: 'Read the consent ›' }).click()
+  await page.locator('section.weight-later').getByRole('button', { name: 'Read the consent' }).click()
   await expect(page.locator('section.consent-card')).toBeVisible()
 })
 
@@ -60,7 +58,7 @@ test('"I agree": the weight card, and Profile says since when', async () => {
   const weight = page.locator('section.weight-card')
   await expect(weight.getByLabel('Weight (kg)')).toBeVisible()
   await weight.getByLabel('Weight (kg)').fill('80.5')
-  await weight.getByRole('button', { name: 'Save weight' }).click()
+  await weight.getByRole('button', { name: 'Save' }).click()
   await expect(weight.getByRole('status')).toContainText('Saved 80.5 kg')
 
   const status = (await api(page, 'GET', '/auth/me/consents/health_data')).body as { valid: boolean; given_version: string }
@@ -85,7 +83,6 @@ test('withdrawing: a warning and the export first, then the weigh-ins are gone',
   await expect(step).toContainText('This deletes all your weigh-ins and estimates at once')
   await expect(step.getByRole('button', { name: 'Download my data' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/61-consent-withdraw-phone.png`, fullPage: true })
 
   await step.getByRole('button', { name: 'Withdraw and delete my weigh-ins' }).click()
   await expect(profile.getByRole('status')).toHaveText('Consent withdrawn; your weigh-ins and estimates are deleted.')

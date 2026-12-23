@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page, Route } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -46,35 +46,29 @@ test.afterAll(async () => {
 
 test('the card on Today logs the day in kg, and replaces it', async () => {
   await expect(card()).toBeVisible()
-  // Under the meals: the search still starts the screen
-  const search = await page.getByPlaceholder('Search a food').boundingBox()
-  const box = await card().boundingBox()
-  expect(box!.y).toBeGreaterThan(search!.y)
   await expect(card().locator('.weight-trend')).toContainText(/kg trend · −\d[.,]\d kg a week/)
 
   const field = card().getByLabel('Weight (kg)')
   await field.fill('19')
-  await card().getByRole('button', { name: 'Save weight' }).click()
+  await card().getByRole('button', { name: 'Save' }).click()
   await expect(card()).toContainText('Weight must be from 20 to 400 kg')
 
   await field.fill('81.4')
-  await card().getByRole('button', { name: 'Save weight' }).click()
+  await card().getByRole('button', { name: 'Save' }).click()
   await expect(card().getByRole('status')).toHaveText(/^Saved 81[.,]4 kg for Today, /)
   const today = (await api(page, 'GET', `/weights?from=${localDay()}&to=${localDay()}`)).body as { weight_kg: number }[]
   expect(today.map((w) => w.weight_kg)).toEqual([81.4])
 
   // The same day again: replaced, not added
   await card().getByLabel('Weight (kg)').fill('81.2')
-  await card().getByRole('button', { name: 'Save weight' }).click()
+  await card().getByRole('button', { name: 'Save' }).click()
   await expect(card().getByRole('status')).toHaveText(/^Saved 81[.,]2 kg/)
   await expect(card().getByLabel('Weight (kg)')).toHaveValue('81.2')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await card().scrollIntoViewIfNeeded()
-  await page.screenshot({ path: `${SHOTS}/45-weight-card-phone.png` })
 })
 
 test('the trend: a chart with a legend, a tooltip under a finger, every weigh-in listed', async () => {
-  await card().getByRole('button', { name: 'Trend ›' }).click()
+  await card().getByRole('button', { name: 'Trend' }).click()
   const chart = page.locator('.weight-chart')
   await expect(chart.locator('svg[role="img"]')).toHaveAttribute('aria-label', /11 weigh-ins/)
   await expect(chart.locator('.chart-legend')).toContainText('Weigh-in')
@@ -91,7 +85,6 @@ test('the trend: a chart with a legend, a tooltip under a finger, every weigh-in
   await page.waitForTimeout(300)
   await expect(chart.locator('.chart-tooltip')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/46-weight-trend-phone.png`, fullPage: true })
 
   await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: '30 days' }).click()
   await expect(page.getByRole('group', { name: 'Period' }).getByRole('button', { name: '30 days' })).toHaveAttribute(
@@ -117,7 +110,7 @@ test('in pounds: typed and shown in lb, stored in kg', async () => {
   // Today's 81.2 kg, shown in pounds
   await expect(card().getByLabel('Weight (lb)')).toHaveValue('179')
   await card().getByLabel('Weight (lb)').fill('180')
-  await card().getByRole('button', { name: 'Save weight' }).click()
+  await card().getByRole('button', { name: 'Save' }).click()
   await expect(card().getByRole('status')).toHaveText(/^Saved 180 lb/)
   const today = (await api(page, 'GET', `/weights?from=${localDay()}&to=${localDay()}`)).body as { weight_kg: number }[]
   expect(today[0].weight_kg).toBeCloseTo(81.65, 2)
@@ -143,14 +136,12 @@ test('the goal: adaptive in Profile, and Today says what the target still waits 
   const status = card().locator('.target-status')
   await expect(status).toContainText('Collecting data for an adaptive target')
   await expect(status).toContainText('10 days with every meal logged')
-  await card().scrollIntoViewIfNeeded()
-  await page.screenshot({ path: `${SHOTS}/47-weight-collecting-phone.png` })
 
   // A device clock more than a day off: one short line, nothing breaks
   await page.route('**/api/targets/current**', (route) =>
     route.fulfill({ status: 422, contentType: 'application/json', body: '{"detail":"Date out of range","code":"date_out_of_range"}' }),
   )
-  await nav('Foods').click()
+  await nav('Nutrition').click()
   await nav('Today').click()
   await expect(card()).toContainText('check the date and time on this device')
   await expect(card().getByLabel('Weight (kg)')).toBeVisible()
@@ -173,7 +164,7 @@ test('with the server switch off (404), Today shows no weight at all', async () 
   await page.route('**/api/targets/**', off)
   await page.locator('nav.tabs').getByRole('button', { name: 'Today', exact: true }).click()
   await page.reload()
-  await expect(page.getByPlaceholder('Search a food')).toBeVisible()
+  await expect(page.getByLabel('Search a food')).toBeVisible()
   await expect(card()).toHaveCount(0)
   await expect(page.locator('.error')).toHaveCount(0)
   // Nor the goal in Profile

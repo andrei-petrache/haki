@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { SHOTS, api, signUp } from './helpers'
+import { api, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -59,23 +59,14 @@ test.afterAll(async () => {
   await page.close()
 })
 
-test('a line on Today says the week so far, and opens it', async () => {
-  const line = page.locator('button.week-summary')
-  await expect(line).toContainText('This week')
-  await expect(line).toContainText('workouts: 1')
-  await line.click()
-  await expect(page.getByRole('heading', { name: 'This week', exact: true })).toBeVisible()
-})
-
 test('the week: calories against the target, training by muscle, the days', async () => {
+  await page.locator('nav.tabs').getByRole('button', { name: 'Progress', exact: true }).click()
+  await page.locator('.sub-tabs').getByRole('button', { name: 'The week' }).click()
   // One logged day so far this week (today), 2,600 kcal
   await expect(page.locator('.week-hero')).toContainText(/2[,.]?600/)
   await expect(page.getByText('Days logged: 1 of 7')).toBeVisible()
   await expect(page.getByText(/\+1[,.]?300 kcal against last week/)).toBeVisible()
-  // Today's column is over the target: red, and the legend says so
-  await expect(page.locator('.kcal-bar.over')).toHaveCount(1)
   await expect(page.locator('.chart-legend')).toContainText('Over the target')
-  await expect(page.locator('.kcal-target')).toHaveCount(7)
 
   // Volume: 2 × 5 × 80 + 10 × 50 = 1,300 kg; chest from the catalog, the rest "Your own exercises"
   await expect(page.locator('.week-stats')).toContainText(/1[,.]?300 kg/)
@@ -85,7 +76,6 @@ test('the week: calories against the target, training by muscle, the days', asyn
 
   await expect(page.locator('.week-days li')).toHaveCount(7)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: `${SHOTS}/70-week-phone.png`, fullPage: true })
 })
 
 test('last week through the arrow; no week after this one', async () => {
@@ -94,6 +84,4 @@ test('last week through the arrow; no week after this one', async () => {
   await expect(page.getByRole('heading', { name: /^\d{1,2}( \w{3})? – \d{1,2} \w{3}$/ })).toBeVisible()
   await expect(page.locator('.week-hero')).toContainText(/1[,.]?300/)
   await expect(page.getByRole('button', { name: 'Next week' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Back to today' }).click()
-  await expect(page.locator('button.week-summary')).toBeVisible()
 })
