@@ -45,7 +45,7 @@ test('a rest counts down from its end time, on every screen', async () => {
   await page.screenshot({ path: `${SHOTS}/13-rest-phone.png`, fullPage: true })
 
   // Another screen: the same rest, the same time left
-  await openTraining(page, 'Programs')
+  await tab('Today').click()
   await expect(restBar()).toContainText('Rest 1:00')
   await page.clock.fastForward('00:15')
   await expect(restBar()).toContainText('Rest 0:45')

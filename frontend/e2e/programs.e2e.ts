@@ -145,7 +145,7 @@ test('reuses a catalog exercise in a second program', async () => {
 test('lists the programs by name with their day counts', async () => {
   await page.getByRole('button', { name: 'Back to programs' }).click()
 
-  const cards = page.locator('.workout-card')
+  const cards = page.locator('.program-row')
   await expect(cards).toHaveCount(2)
   await expect(cards.nth(0)).toContainText('E2E Full body')
   await expect(cards.nth(0)).toContainText('1 day')
@@ -170,7 +170,7 @@ test('refuses a duplicate name, ignoring case, next to the name', async () => {
 })
 
 test('starts a workout from a day, with the planned sets copied', async () => {
-  await page.locator('.workout-card', { hasText: 'E2E Push/Pull' }).click()
+  await page.locator('.program-row', { hasText: 'E2E Push/Pull' }).click()
 
   await page.getByRole('button', { name: 'Start a workout from day 1, Push' }).click()
 
@@ -200,7 +200,7 @@ test('keeps an exercise a program uses from being deleted (409)', async () => {
 
 test('edits a program in place: renamed, the rest kept exactly', async () => {
   await openTraining(page, 'Programs')
-  await page.locator('.workout-card', { hasText: 'E2E Full body' }).click()
+  await page.locator('.program-row', { hasText: 'E2E Full body' }).click()
   const programId = (await api('GET', '/programs')).body as { id: number; name: string }[]
   const id = programId.find((item) => item.name === 'E2E Full body')!.id
   const before = (await api('GET', `/programs/${id}`)).body as {
@@ -234,11 +234,11 @@ test('edits a program in place: renamed, the rest kept exactly', async () => {
 
 test('deletes a program and keeps the workout started from it', async () => {
   await openTraining(page, 'Programs')
-  await page.locator('.workout-card', { hasText: 'E2E Push/Pull' }).click()
+  await page.locator('.program-row', { hasText: 'E2E Push/Pull' }).click()
 
   await page.getByRole('button', { name: 'Delete' }).click()
 
-  await expect(page.locator('.workout-card')).toHaveCount(1)
-  await expect(page.locator('.workout-card')).toContainText('E2E Full body')
+  await expect(page.locator('.program-row')).toHaveCount(1)
+  await expect(page.locator('.program-row')).toContainText('E2E Full body')
   expect(await ids('/workouts')).toHaveLength(1)
 })

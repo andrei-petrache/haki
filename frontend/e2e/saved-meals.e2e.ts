@@ -218,8 +218,11 @@ test('Foods: rename, take an item out and delete a saved meal, each with Undo (R
     release = done
   })
   const late = page.waitForRequest(isRead)
+  const view = (name: string) => page.locator('.sub-tabs').getByRole('button', { name })
+  await view('Alimentele tale').click()
   await page.getByRole('button', { name: 'Favorit: Oats', exact: true }).click()
   const lateRead = await late
+  await view('Mese salvate').click()
   await card.getByRole('button', { name: 'Scoate Biscuiți din Prânz' }).click()
   await expect(toast).toContainText('Am scos Biscuiți din „Prânz”.')
   const again = page.waitForRequest((request) => isRead(request) && request !== lateRead)
