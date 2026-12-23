@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState,  } from 'react'
 import { createPortal } from 'react-dom'
 import { EstimateTag } from './Estimate'
 import {
@@ -90,9 +90,9 @@ function SummaryCard({ summary, onSetTarget }: { summary: DailySummary; onSetTar
   const { totals, daily_calorie_target: target } = summary
   const head = headline(summary)
   const over = head.kind === 'over'
-  // The target hit: a short glow and a burst of lines around the ring, nothing in it
+  // The target hit: the gauge lights up once
   const reached = targetReached(totals.calories, target)
-  // Food logged on the shown day: a burst around the ring and the number pops.
+  // Food logged on the shown day: the number pops.
   // Keyed by the count, so each one plays afresh; a new day plays none
   const [seen, setSeen] = useState({ day: summary.eaten_on, calories: totals.calories })
   const [bursts, setBursts] = useState(0)
@@ -104,17 +104,14 @@ function SummaryCard({ summary, onSetTarget }: { summary: DailySummary; onSetTar
   const label: MessageKey =
     head.kind === 'over' ? 'today.kcalOver' : head.kind === 'left' ? 'today.kcalLeft' : 'today.kcalEaten'
 
-  // Each macro's share of the day's energy: 4, 4 and 9 kcal per gram
-  const energy = totals.protein * 4 + totals.carbs * 4 + totals.fat * 9
-  const share = (kcal: number) => (energy > 0 ? Math.round((kcal / energy) * 100) : 0)
-  const macros: { id: string; label: MessageKey; grams: number; share: number }[] = [
-    { id: 'protein', label: 'today.protein', grams: totals.protein, share: share(totals.protein * 4) },
-    { id: 'carbs', label: 'today.carbs', grams: totals.carbs, share: share(totals.carbs * 4) },
-    { id: 'fat', label: 'today.fat', grams: totals.fat, share: share(totals.fat * 9) },
+  const macros: { label: MessageKey; grams: number }[] = [
+    { label: 'today.protein', grams: totals.protein },
+    { label: 'today.carbs', grams: totals.carbs },
+    { label: 'today.fat', grams: totals.fat },
   ]
   const calories = (
     <p className={over ? 'calories over' : 'calories'}>
-      <span key={bursts} className={head.kcal >= 10_000 ? 'big long' : 'big'}>
+      <span key={bursts} className={['big', head.kcal >= 10_000 && 'long', bursts > 0 && 'pop'].filter(Boolean).join(' ')}>
         {formatKcal(head.kcal)}
       </span>{' '}
       {t(label)}
@@ -122,48 +119,32 @@ function SummaryCard({ summary, onSetTarget }: { summary: DailySummary; onSetTar
   )
 
   return (
-    <section className="card summary hero">
-      {/* No target yet: the ring still, empty, and the way to set one */}
-      <div className={['ring', over && 'over', reached && 'reached'].filter(Boolean).join(' ')}>
-        <div
-          {...(target !== null && {
-            role: 'progressbar',
-            'aria-label': t('today.caloriesEaten'),
-            'aria-valuemin': 0,
-            'aria-valuemax': target,
-            'aria-valuenow': Math.round(totals.calories),
-          })}
-        >
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <defs>
-              <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" className="ring-from" />
-                <stop offset="1" className="ring-to" />
-              </linearGradient>
-            </defs>
-            <circle cx="60" cy="60" r="53" pathLength={100} />
-            {percent > 0 && (
-              <circle className="ring-value" cx="60" cy="60" r="53" pathLength={100} strokeDasharray={`${percent} 100`} />
-            )}
-          </svg>
-        </div>
-        {/* Beside the bar, not in it: a progressbar's content is not read out */}
-        {calories}
-        {bursts > 0 && <span key={bursts} className="ring-burst" aria-hidden="true" />}
-      </div>
+    <section className="fuel">
+      {calories}
       {target === null ? (
         <button type="button" className="secondary set-target" onClick={onSetTarget}>
           {t('today.setTarget')}
         </button>
       ) : (
-        <p className="muted">
-          {t('today.eatenOf', { eaten: formatKcal(totals.calories), target: formatKcal(target) })}
-        </p>
+        <>
+          <p className="fuel-of">
+            {t('today.eatenOf', { eaten: formatKcal(totals.calories), target: formatKcal(target) })}
+          </p>
+          <div
+            className={['gauge', over && 'over', reached && 'reached'].filter(Boolean).join(' ')}
+            role="progressbar"
+            aria-label={t('today.caloriesEaten')}
+            aria-valuemin={0}
+            aria-valuemax={target}
+            aria-valuenow={Math.round(totals.calories)}
+          >
+            <span style={{ width: `${percent}%` }} />
+          </div>
+        </>
       )}
-
-      <dl className="macros">
-        {macros.map(({ id, label: name, grams, share }) => (
-          <div key={id} className={`macro-${id}`} style={{ '--share': `${share}%` } as CSSProperties}>
+      <dl className="fuel-macros">
+        {macros.map(({ label: name, grams }) => (
+          <div key={name}>
             <dt>{t(name)}</dt>
             <dd>{formatDecimal(grams)} g</dd>
           </div>
@@ -1081,7 +1062,17 @@ export default function TodayPage({
 
       {/* Mounted while hidden, so the cards below start loading at once */}
       <div className="today-cards" hidden={!shown}>
-        {/* Side by side on a wide screen: the ring, logging and the meals, then training, week and weight */}
+        {/* Training leads the page; the food is right under it */}
+        {/* Only on today's page: it starts a workout for today */}
+        {day === localDateString() && (
+          <NextProgramDay
+            token={token}
+            onStarted={onWorkoutStarted}
+            onOpenWorkouts={() => onOpenTab('workouts')}
+            onOpenPrograms={() => onOpenTab('programs')}
+          />
+        )}
+        {/* Side by side on a wide screen: food, then week and weight */}
         <div className="today-main">
         {current && (
           <SummaryCard summary={current.summary} onSetTarget={() => onOpenTab('profile')} />
@@ -1173,16 +1164,6 @@ export default function TodayPage({
         )}
         </div>
         <div className="today-side">
-        {/* Under the meals: logging food stays the first thing on screen */}
-        {/* Only on today's page: it starts a workout for today */}
-        {day === localDateString() && (
-          <NextProgramDay
-            token={token}
-            onStarted={onWorkoutStarted}
-            onOpenWorkouts={() => onOpenTab('workouts')}
-            onOpenPrograms={() => onOpenTab('programs')}
-          />
-        )}
         <WeekSummary token={token} version={version} onOpen={() => setShowWeek(true)} />
         <WeightCard token={token} day={day} unit={weightUnit} onOpen={() => setShowWeight(true)} />
         </div>

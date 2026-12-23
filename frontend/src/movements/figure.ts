@@ -732,10 +732,12 @@ export type Moment = {
   power?: number
   // Seconds, for the flames
   time?: number
+  // The body and its weight alone: no floor, light or path, for a ground of its own
+  bare?: boolean
 }
 
 /** The figure at t, as the inside of an <svg>. Only numbers and constants go in. */
-export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 0 }: Moment = {}): string {
+export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 0, bare = false }: Moment = {}): string {
   const move = MOVEMENTS[id]
   const joints = pose(id, t)
   const { hip, knee, ankle, shoulder, elbow, hand, head } = joints
@@ -747,10 +749,13 @@ export function draw(id: MovementId, t: number, { sway = 0, power = 0.6, time = 
   let s = ''
 
   // Floor, shadow, the light around the body, and what holds it
-  s += `<path d="M-400 0H400V60H-400Z" fill="#0a0a0c"/><path d="M-400 0H400" stroke="${INK.band}" stroke-width="1.6"/>`
-  s += `<ellipse cx="${n((ankle[0] + hip[0]) / 2 + 4)}" cy="3" rx="${long ? 92 : 40}" ry="5" fill="#000" opacity=".5"/>`
-  s += aura(joints, power * (0.55 + 0.45 * effort), time) + speedLines(id, t, sway) + supportOf(move.support)
-  if (move.load !== 'fixed' && move.load !== 'none' && move.load !== 'roller') {
+  if (!bare) {
+    s += `<path d="M-400 0H400V60H-400Z" fill="#0a0a0c"/><path d="M-400 0H400" stroke="${INK.band}" stroke-width="1.6"/>`
+    s += `<ellipse cx="${n((ankle[0] + hip[0]) / 2 + 4)}" cy="3" rx="${long ? 92 : 40}" ry="5" fill="#000" opacity=".5"/>`
+    s += aura(joints, power * (0.55 + 0.45 * effort), time)
+  }
+  s += speedLines(id, t, sway) + supportOf(move.support)
+  if (!bare && move.load !== 'fixed' && move.load !== 'none' && move.load !== 'roller') {
     s += `<path d="M${handPath(id)}" fill="none" stroke="#c5cad3" stroke-width="2.2" stroke-dasharray="1 6" stroke-linecap="round"/>`
   }
   if (move.load === 'cable') {
