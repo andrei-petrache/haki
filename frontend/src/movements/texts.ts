@@ -238,8 +238,8 @@ export const TEXTS: Record<Locale, Record<MovementId, MovementText>> = {
       primary: ['Lats'],
       secondary: ['Biceps', 'Rear shoulders'],
       steps: [
-        'Sit with the pad snug on your thighs, feet flat on the floor.',
-        'Take the bar with straight arms, your chest up.',
+        'Set the thigh pad to your height, then stand to take the bar.',
+        'Sit down with it, thighs under the pad, arms straight, chest up.',
         'Pull your elbows down until the bar reaches your upper chest.',
         'Let it rise slowly until your arms are straight again.',
       ],
@@ -559,12 +559,12 @@ export const TEXTS: Record<Locale, Record<MovementId, MovementText>> = {
       primary: ['Dorsali'],
       secondary: ['Biceps', 'Umeri, partea din spate'],
       steps: [
-        'Așază-te cu perna fixată pe coapse, tălpile pe podea.',
-        'Prinde bara cu brațele întinse, pieptul sus.',
+        'Reglează perna pentru coapse, apoi prinde bara stând în picioare.',
+        'Așază-te cu ea, coapsele sub pernă, brațele întinse, pieptul sus.',
         'Trage coatele în jos până când bara ajunge la partea de sus a pieptului.',
         'Las-o să urce încet până când brațele sunt din nou întinse.',
       ],
-      mistake: 'Să te legeni pe spate ca să miști greutatea.',
+      mistake: 'Să te lași pe spate ca să miști greutatea.',
     },
     straightArmPulldown: {
       primary: ['Dorsali'],
@@ -592,18 +592,18 @@ export const TEXTS: Record<Locale, Record<MovementId, MovementText>> = {
       primary: ['Piept, partea de sus'],
       secondary: ['Umeri', 'Triceps'],
       steps: [
-        'Pune banca la aproximativ 30-45 de grade, cu tălpile pe podea.',
+        'Reglează banca la aproximativ 30-45 de grade și ține tălpile pe podea.',
         'Omoplații strânși, bara deasupra umerilor.',
         'Coboar-o controlat la partea de sus a pieptului.',
         'Împinge până când brațele sunt întinse.',
       ],
-      mistake: 'Banca prea ridicată: preiau umerii.',
+      mistake: 'Banca prea înclinată: umerii preiau efortul.',
     },
     inclineDumbbell: {
       primary: ['Piept, partea de sus'],
       secondary: ['Umeri', 'Triceps'],
       steps: [
-        'Pune banca la aproximativ 30-45 de grade, cu tălpile pe podea.',
+        'Reglează banca la aproximativ 30-45 de grade și ține tălpile pe podea.',
         'Ganterele deasupra umerilor, brațele întinse.',
         'Coboară-le lângă partea de sus a pieptului.',
         'Împinge până când brațele sunt întinse.',
