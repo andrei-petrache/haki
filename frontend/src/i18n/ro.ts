@@ -767,4 +767,5 @@ export const ro: Dictionary = {
   'exercise.instead': 'În locul lui, același mușchi',
   'rest.askNotice': 'Anunță-mă și cu ecranul stins',
   'rest.overNotice': 'E timpul pentru următorul set.',
+  'log.amountHint': 'Poți scrie și cantitatea: „150 orez” sau „2 ouă”.',
 }

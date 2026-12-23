@@ -4,6 +4,7 @@
  * name in their words, shown as "2 × slice". Entries store grams and a
  * copy of the names, so a portion changed later never changes them.
  */
+import type { TypedAmount } from './typedAmount'
 import type { EntryPortion, Portion } from './api'
 import { formatCount } from './format'
 import type { Locale } from './i18n/i18n'
@@ -87,7 +88,15 @@ export type Amount = { portion: Portion | null; count: number; grams: number }
 export function startAmount(
   portions: Portion[],
   last: { grams: number; portion?: EntryPortion | null } | null | undefined,
+  typed: TypedAmount | null = null,
 ): Amount {
+  if (typed && 'grams' in typed) return { portion: null, count: 0, grams: typed.grams }
+  if (typed) {
+    // "2" of what was counted last time, else of the first one offered: asked
+    // for in pieces, with its name and grams shown beside the number
+    const counted = findPortion(portions, last?.portion) ?? offeredPortions(portions, null)[0]
+    if (counted) return { portion: counted, count: typed.count, grams: gramsFor(counted, typed.count) }
+  }
   if (last) {
     const portion = findPortion(portions, last.portion)
     if (portion && last.portion) return { portion, count: last.portion.count, grams: gramsFor(portion, last.portion.count) }

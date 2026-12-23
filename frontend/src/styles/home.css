@@ -1115,3 +1115,7 @@
   background: var(--raised);
   font-size: 0.875rem;
 }
+
+.logger {
+  scroll-margin-top: 0.75rem;
+}
