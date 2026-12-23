@@ -41,7 +41,7 @@ async function submitPatiently(on: Page, button: Locator, form: Locator) {
 }
 
 test('the export: the password first, then the whole account as one file', async () => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Profile', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profile', exact: true }).click()
   await page.getByRole('button', { name: 'Download my data' }).click()
   const form = page.getByRole('form', { name: 'Download my data' })
   const download = form.getByRole('button', { name: 'Download' })
@@ -110,7 +110,7 @@ test('the reset: request, the e-mailed link, a new password, logged in', async (
   await submitPatiently(guest, reset.getByRole('button', { name: 'Save the new password' }), reset)
 
   // Logged in with the token the reset returned, back on the app's own address
-  await expect(guest.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(guest.locator('nav.tabs').getByRole('button').first()).toBeVisible()
   expect(new URL(guest.url()).pathname).toBe('/')
   await guest.screenshot({ path: `${SHOTS}/50-after-reset-phone.png` })
   account.password = 'a-reset-secret-1'
@@ -129,7 +129,7 @@ test('a /reset address without a token says so, and leads back to login', async 
   const guest = await guestPage(browser)
   await guest.goto('/reset')
   await expect(guest.getByText('This link has expired or was already used.')).toBeVisible()
-  await guest.getByRole('button', { name: '‹ Back to login' }).click()
+  await guest.getByRole('button', { name: 'Back to login' }).click()
   await expect(guest.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
   expect(new URL(guest.url()).pathname).toBe('/')
   await guest.context().close()

@@ -22,7 +22,7 @@ async function tokenFor(page: Page, email: string, password: string): Promise<st
 }
 
 const nav = (page: Page, name: string) =>
-  page.getByRole('navigation').getByRole('button', { name, exact: true })
+  page.locator('nav.tabs').getByRole('button', { name, exact: true })
 
 test('log out other devices: this one stays, the other goes to the login screen', async ({ browser }) => {
   test.setTimeout(120_000)

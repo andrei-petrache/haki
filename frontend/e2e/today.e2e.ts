@@ -170,7 +170,7 @@ test('deleting an entry: at once, no dialog, Undo for 8 seconds above the bottom
   await expect.poll(async () => (await entriesToday()).length).toBe(before - 1)
   expect(dialogs).toBe(0)
   const message = await box(toast())
-  const bar = await box(page.getByRole('navigation'))
+  const bar = await box(page.locator('nav.tabs'))
   expect(message.y + message.height, 'Undo above the bottom bar').toBeLessThanOrEqual(bar.y)
   await page.screenshot({ path: `${SHOTS}/37-delete-undo-phone.png` })
 
@@ -186,7 +186,7 @@ test('deleting an entry: at once, no dialog, Undo for 8 seconds above the bottom
 test('on a 390 px phone: search and the first meal show without scrolling; one chip row', async () => {
   await page.reload()
   await page.evaluate(() => window.scrollTo(0, 0))
-  const bar = await box(page.getByRole('navigation'))
+  const bar = await box(page.locator('nav.tabs'))
   const field = await box(logger().getByPlaceholder('Search a food'))
   expect(field.y).toBeGreaterThanOrEqual(0)
   expect(field.y + field.height, 'search above the bottom bar').toBeLessThanOrEqual(bar.y)
@@ -317,7 +317,7 @@ test('long food names keep their room: Your foods on a phone, Today on a desktop
 
   // Your foods at 390 px: the name gets most of the row, its kcal and the
   // star stay beside it on the right, inside the row
-  await page.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Nutrition', exact: true }).click()
   const row = page.locator('.food-list li', { hasText: name })
   const nameBox = await box(row.locator('.grow'))
   const rowBox = await box(row)
@@ -330,7 +330,7 @@ test('long food names keep their room: Your foods on a phone, Today on a desktop
 
   // Today on a desktop: the long favourite stays inside the logger's card
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.getByRole('navigation').getByRole('button', { name: 'Today', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Today', exact: true }).click()
   const card = await box(logger())
   const chip = await box(page.getByRole('group', { name: 'Favourite foods' }).getByRole('button', { name }))
   expect(chip.x + chip.width).toBeLessThanOrEqual(card.x + card.width)

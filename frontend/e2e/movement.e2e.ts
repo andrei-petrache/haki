@@ -36,7 +36,7 @@ const figure = () => page.getByRole('img', { name: 'Barbell Squat, the movement 
 async function openWorkout() {
   await page.reload()
   await openTraining(page, 'Workouts')
-  await page.locator('.workout-card').first().click()
+  await page.locator('.history-row').first().click()
 }
 
 test('opens in place, moves, and stops', async () => {

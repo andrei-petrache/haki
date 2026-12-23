@@ -63,7 +63,7 @@ test('the service worker takes the page over, and opens the app offline', async 
   expect(active).toBe(true)
   // The first visit installed it; from the next load on it serves the page
   await page.reload()
-  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
 
   await context.setOffline(true)
@@ -73,7 +73,7 @@ test('the service worker takes the page over, and opens the app offline', async 
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
   await context.setOffline(false)
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
 })
 
 test('its caches hold the app, never the account', async () => {

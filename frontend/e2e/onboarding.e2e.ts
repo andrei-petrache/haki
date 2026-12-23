@@ -51,7 +51,7 @@ test('a new account: units, target, a food and a first set, then Today, in under
   const setup = page.locator('section.onboarding')
   await expect(setup).toContainText('Step 1 of 4')
   // No tabs during the setup: they would lead nowhere yet
-  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(page.locator('nav.tabs')).toHaveCount(0)
   await setup.getByRole('button', { name: 'Pounds (lb)' }).click()
   await setup.getByRole('button', { name: 'Next' }).click()
 
@@ -83,8 +83,8 @@ test('a new account: units, target, a food and a first set, then Today, in under
 
   // Today, with the chosen target; everything saved
   await expect(setup).toHaveCount(0)
-  await expect(page.getByPlaceholder('Search a food')).toBeVisible()
-  await expect(page.getByRole('navigation').getByRole('button')).toHaveCount(5)
+  await expect(page.getByPlaceholder(/^Add to /)).toBeVisible()
+  await expect(page.locator('nav.tabs').getByRole('button')).toHaveCount(5)
   expect(Date.now() - started).toBeLessThan(60_000)
   const me = (await api(page, 'GET', '/auth/me')).body as { daily_calorie_target: number }
   expect(me.daily_calorie_target).toBe(2200)
@@ -100,7 +100,7 @@ test('a new account: units, target, a food and a first set, then Today, in under
 
   // A reload does not bring the setup back
   await page.reload()
-  await expect(page.getByPlaceholder('Search a food')).toBeVisible()
+  await expect(page.getByPlaceholder(/^Add to /)).toBeVisible()
   await expect(page.locator('section.onboarding')).toHaveCount(0)
 })
 
@@ -116,7 +116,7 @@ test('logging out during the setup: back in, the account goes straight to Today'
   await fresh.getByRole('button', { name: 'Log out', exact: true }).click()
   await fresh.getByLabel('Email').fill(email)
   await fresh.getByLabel('Password').fill(password)
-  const loggedIn = fresh.getByPlaceholder('Search a food')
+  const loggedIn = fresh.getByPlaceholder(/^Add to /)
   const limited = fresh.locator('form .error', { hasText: 'Too many attempts' })
   for (let attempt = 0; ; attempt++) {
     await fresh.getByRole('button', { name: 'Log in', exact: true }).click()
@@ -125,7 +125,7 @@ test('logging out during the setup: back in, the account goes straight to Today'
     await fresh.waitForTimeout(13_000)
   }
 
-  await expect(fresh.getByPlaceholder('Search a food')).toBeVisible()
+  await expect(fresh.getByPlaceholder(/^Add to /)).toBeVisible()
   await expect(fresh.locator('section.onboarding')).toHaveCount(0)
   await fresh.close()
 })
@@ -133,7 +133,7 @@ test('logging out during the setup: back in, the account goes straight to Today'
 test('an existing account goes straight to Today', async ({ browser }) => {
   const other = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await signUp(other)
-  await expect(other.getByPlaceholder('Search a food')).toBeVisible()
+  await expect(other.getByPlaceholder(/^Add to /)).toBeVisible()
   await expect(other.locator('section.onboarding')).toHaveCount(0)
   await other.close()
 })

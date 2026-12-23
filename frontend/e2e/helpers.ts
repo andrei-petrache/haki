@@ -44,7 +44,7 @@ export async function signUp(page: Page): Promise<{ email: string; password: str
   await page.evaluate((value) => localStorage.setItem('haki_token', value), access_token)
   await page.reload()
   // The tabs show once logged in, at the top or (on a phone) at the bottom
-  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
   return { email, password }
 }
 
@@ -72,7 +72,7 @@ export async function api(
 
 /** Training, on one of its two pages: its name in the page's language. */
 export async function openTraining(page: Page, name: string) {
-  await page.getByRole('navigation').first().getByRole('button').nth(1).click()
+  await page.locator('nav.tabs').getByRole('button').nth(1).click()
   await page.locator('.sub-tabs').getByRole('button', { name, exact: true }).click()
 }
 

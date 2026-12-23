@@ -13,7 +13,7 @@ test.describe.configure({ mode: 'serial' })
 let page: Page
 
 function tabs(): Locator {
-  return page.getByRole('navigation').getByRole('button')
+  return page.locator('nav.tabs').getByRole('button')
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -62,7 +62,7 @@ test('on a phone: five tabs in a bar at the bottom, Log out in Profile', async (
   // The last content is not hidden under the bar
   await page.getByRole('button', { name: 'Log out', exact: true }).scrollIntoViewIfNeeded()
   const logout = await page.getByRole('button', { name: 'Log out', exact: true }).boundingBox()
-  const bar = await page.getByRole('navigation').boundingBox()
+  const bar = await page.locator('nav.tabs').boundingBox()
   expect(logout!.y + logout!.height).toBeLessThanOrEqual(bar!.y)
 })
 

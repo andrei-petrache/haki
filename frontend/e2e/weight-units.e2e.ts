@@ -21,7 +21,7 @@ async function storedSets(id: number): Promise<Sets> {
 }
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 function weightField(index: number): Locator {
@@ -30,7 +30,7 @@ function weightField(index: number): Locator {
 
 async function openTheWorkout() {
   await openTraining(page, 'Workouts')
-  await page.locator('.workout-card').first().click()
+  await page.locator('.history-row').first().click()
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -88,7 +88,7 @@ test('saving without changes keeps the saved kilograms exactly', async () => {
 
   await page.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByRole('button', { name: '‹ Back to workouts' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
   // 132.28 lb on its own would be 60.001 kg
   expect(await storedSets(workoutId)).toEqual([
     { reps: 8, weight_kg: 60 },
@@ -170,7 +170,7 @@ test('back to kg, the same weights show in kg', async () => {
   await tab('Profile').click()
   await page.getByLabel('Weights in').selectOption('kg')
   await openTraining(page, 'Programs')
-  await page.locator('.workout-card', { hasText: 'E2E Pounds' }).click()
+  await page.locator('.history-row', { hasText: 'E2E Pounds' }).click()
 
   await expect(page.locator('.plan-list li', { hasText: 'E2E Bench' })).toHaveText(/^E2E Bench3 × 5 × 61[.,]2[34] kg$/)
 })

@@ -66,7 +66,7 @@ function logger(): Locator {
 }
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 async function entriesToday(): Promise<Entry[]> {

@@ -26,7 +26,7 @@ test('sign-up: the password length said up front, in a narrow column', async ({ 
 test('Profile on a computer: two columns, the settings on the right', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   await signUp(page)
-  await page.getByRole('navigation').getByRole('button', { name: 'Profile', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profile', exact: true }).click()
   const account = page.locator('.profile .card.hero')
   const preferences = page.locator('.profile .card', { has: page.getByRole('heading', { name: 'Preferences' }) })
   await expect(account).toBeVisible()
@@ -43,7 +43,7 @@ test('Profile on a 320 px phone in Romanian: one column, nothing sideways', asyn
   const context = await browser.newContext({ locale: 'ro-RO', viewport: { width: 320, height: 700 } })
   const page = await context.newPage()
   await signUp(page)
-  await page.getByRole('navigation').getByRole('button', { name: 'Profil', exact: true }).click()
+  await page.locator('nav.tabs').getByRole('button', { name: 'Profil', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Securitate și datele tale' })).toBeVisible()
   const [account, preferences] = await Promise.all([
     page.locator('.profile .card.hero').boundingBox(),

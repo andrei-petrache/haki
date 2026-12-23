@@ -84,7 +84,7 @@ in `:where()`, so a row or a tab can restyle one without a fight.
 | Live workout | The set to do now, on paper, read from a bench away; one button that says what comes next |
 | Finished workout | The weight moved, on paper; each exercise against last time |
 | Nutrition | Your foods as lines with a macro bar; on a computer what is open stands beside them |
-| Progress | Three questions: strength (the rank), the week, the weight |
+| Progress | The 3D character the logs build, muscle by muscle; then strength (the rank), the week, the weight |
 | Profile | The licence: number, rank, member since; then the settings |
 
 ## Sizes

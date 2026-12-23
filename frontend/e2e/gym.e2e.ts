@@ -12,7 +12,7 @@ test.describe.configure({ mode: 'serial' })
 let page: Page
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 const restBar = () => page.getByRole('region', { name: 'Rest timer' })
@@ -101,7 +101,7 @@ test('the editor shows last time for an exercise, from the history', async () =>
   await page.getByRole('button', { name: 'Discard' }).click()
 
   // Editing that latest one: last time is the one before it
-  await page.locator('.workout-card').first().click()
+  await page.locator('.history-row').first().click()
   await page.getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByText(/^Last time \(.*5.*\): 8 × 60 kg, 8 × 60 kg$/)).toBeVisible()
 })
@@ -116,8 +116,8 @@ test('the workout view marks a new record, and none the first time', async () =>
   await page.screenshot({ path: `${SHOTS}/15-record-phone.png`, fullPage: true })
 
   // The 5 November workout came first: nothing to beat
-  await page.getByRole('button', { name: '‹ Back to workouts' }).click()
-  await page.locator('.workout-card').nth(1).click()
+  await page.getByRole('button', { name: 'Back to workouts' }).click()
+  await page.locator('.history-row').nth(1).click()
   await expect(sets.first()).toHaveText('8 × 60 kg')
   await expect(page.locator('.record')).toHaveCount(0)
 })

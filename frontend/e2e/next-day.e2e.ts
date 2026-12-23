@@ -17,7 +17,7 @@ function card(): Locator {
 }
 
 function tab(name: string): Locator {
-  return page.getByRole('navigation').getByRole('button', { name, exact: true })
+  return page.locator('nav.tabs').getByRole('button', { name, exact: true })
 }
 
 async function workoutsFromProgram(): Promise<{ id: number; program_day_id: number | null }[]> {
@@ -72,7 +72,7 @@ test('the only program: its day 1 on Today; Start opens today\'s workout from it
   await page.screenshot({ path: `${SHOTS}/84-next-day-phone.png` })
 
   await start.click()
-  await expect(tab('Workouts')).toHaveAttribute('aria-current', 'page')
+  await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByText('E2E Squat').first()).toBeVisible()
   const started = await workoutsFromProgram()
   expect(started).toHaveLength(1)
@@ -86,7 +86,7 @@ test("back on Today: today's workout to open, not a second one to start", async 
   await expect(card().getByRole('button', { name: 'Start workout' })).toHaveCount(0)
 
   await card().getByRole('button', { name: 'Open workout' }).click()
-  await expect(tab('Workouts')).toHaveAttribute('aria-current', 'page')
+  await expect(tab('Training')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByText('E2E Squat').first()).toBeVisible()
   expect(await workoutsFromProgram()).toHaveLength(1)
 })

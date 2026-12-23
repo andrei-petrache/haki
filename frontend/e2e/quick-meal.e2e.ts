@@ -20,7 +20,7 @@ test('quick add goes to the meal open on Today, whatever the hour', async ({ bro
   lunchtime.setHours(13, 0, 0, 0)
   await page.clock.setFixedTime(lunchtime)
   await page.reload()
-  await expect(page.getByRole('navigation').getByRole('button').first()).toBeVisible()
+  await expect(page.locator('nav.tabs').getByRole('button').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Just kcal' }).click()
   const quick = page.getByRole('form', { name: 'Quick add' })
