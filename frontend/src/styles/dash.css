@@ -2183,3 +2183,7 @@ section:not(.dash-card, .fuel, .quests, .session-panel) > :is(h2, h3):has(> .gly
 .character-stage .body3d::before {
   display: none;
 }
+
+.character-stage .body3d-turn {
+  background: rgb(12 11 16 / 85%);
+}
