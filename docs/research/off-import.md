@@ -6,7 +6,9 @@ almost nothing. Europe does not fit today's volumes.
 
 - **Date:** every source read, and everything measured, on 22 December 2026,
   on the export of 21 December.
-- **Status:** the import exists (`backend/app/off_import.py`). Nothing runs it.
+- **Status:** Andrei decided on 23 December 2026 to import the Romanian products.
+  A weekly CronJob does, on staging only (`k8s/README.md`, "Open Food Facts
+  import").
 - **Why:** their API allows 15 product reads a minute per IP address [2].
 
 ## The exports
@@ -30,8 +32,8 @@ have another format and a missed fortnight needs a full import anyway: not built
 
 - **Use the exports for bulk needs.** One API call should be one real scan, and
   scraping through the API is likely to be blocked [1].
-- **Name the app in the User-Agent** when calling the API [2]. We do the same for
-  a download.
+- **Name the app in the User-Agent** when calling the API [2]. The live lookup
+  does; the download of the export sends a generic one.
 - **Credit** Open Food Facts in the interface, with links to it and to the ODbL [1].
 - **Send corrections back**, if the app collects them. Telling them about the
   reuse is welcome, not required [1].
@@ -51,11 +53,8 @@ reading, not legal advice:
 - **Users may ask for** the whole table or the method of making it, free of
   charge over the internet (4.6). The method is public code. An imported table
   says less about what users scanned than one made only of lookups.
-- **Before the first real run**, the text offered in
-  [`docs/legal/README.md`](../legal/README.md), section 4, must change: it says
-  the table holds "only products that a user looked up". It should name the
-  import, the region, and that products without a name or all four values are
-  left out.
+- **The text offered** in [`docs/legal/README.md`](../legal/README.md), section 4,
+  names the import, the region, and what is left out.
 
 ## Measured
 

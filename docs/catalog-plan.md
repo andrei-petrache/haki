@@ -16,8 +16,8 @@ scheduled yet.
 | USDA FNDDS 2021-2023 | Prepared foods and dishes as eaten in the US survey | about 5,400 | CC0-1.0 | proposed |
 | USDA Branded Foods | US packaged products | about 450,000 | CC0-1.0 | not proposed: US products |
 | haki-ro-staples | Romanian dishes and staples, our estimates | 109 | CC0-1.0 | names decided (#143), values next |
-| Open Food Facts, Romania | Packaged products sold in Romania | 50,663, of which 15,009 with complete nutrition facts | ODbL + DbCL, images CC-BY-SA 3.0 | proposed: by barcode, phase 5 |
-| Open Food Facts, world | All products | over 4 million | as above | never in bulk |
+| Open Food Facts, Romania | Packaged products sold in Romania | 50,663, of which 15,009 with complete nutrition facts | ODbL + DbCL, images CC-BY-SA 3.0 | 13,457 usable ones imported weekly into `off_products`, on staging first (23 December 2026); the rest by barcode |
+| Open Food Facts, world | All products | over 4 million | as above | not imported: only the Romanian subset is |
 | free-exercise-db | Exercises | about 870 | Unlicense | 333 imported, text only |
 | haki-exercises | Common gym exercises free-exercise-db lacks, written by hand | 5 | CC0-1.0 | imported |
 | wger | Exercises, with translations | 966 exercises, 3,959 translations | per entry: CC-BY-SA 3.0/4.0, CC-BY 4.0, CC0, ODbL | proposed, needs schema |
@@ -90,7 +90,10 @@ What follows from it:
   needs attribution next to each image.
 - **Open Food Facts by barcode (phase 5).** The app asks for one product when
   a user scans it, then keeps a cached copy. That needs outbound access from
-  the cluster and a rate limit toward their API, with no bulk import.
+  the cluster and a rate limit toward their API. **Since 23 December 2026** the
+  usable products sold in Romania are also imported in bulk, every week, into
+  the same separate table (`docs/research/off-import.md`). Europe is not: it
+  does not fit the volumes.
 
 ## Licences and what each asks of us
 
@@ -100,7 +103,7 @@ What follows from it:
 | haki-ro-staples | Credit USDA as the source of the inputs | No, if CC0 is approved | Flag every value as an estimate (proposal in #143: `estimated` on `catalog_sources`, expand-only) |
 | free-exercise-db | Not required | No | Nothing more; images and instruction texts stay out |
 | wger | Required: author and licence of **each entry** (`license_author`) | Yes for the CC-BY-SA entries: our Romanian names for them are shared under the same licence | Per-item `license` and `license_author` columns on `catalog_exercises` (expand-only, nullable), shown in the API and in the UI next to the exercise. Or import only the CC0 and CC-BY entries |
-| Open Food Facts | Required: "Open Food Facts contributors", with a link and the ODbL | Yes, ODbL: a database derived from theirs that we use publicly must be offered under ODbL | Keep their rows in a table of their own (`off_products`), never in the catalog, so the two stay separate databases. The rows are not a plain copy (`backend/app/barcode.py` lists the changes), so that table is offered under the ODbL. A food saved from a product keeps its barcode (`foods.off_gtin`) and so the credit. Whether users' saved foods add up to a derived database is a legal question for Andrei, before barcodes go on in prod (`docs/legal/README.md`, section 4) |
+| Open Food Facts | Required: "Open Food Facts contributors", with a link and the ODbL | Yes, ODbL: a database derived from theirs that we use publicly must be offered under ODbL | Keep their rows in a table of their own (`off_products`), never in the catalog, so the two stay separate databases. The rows are not a plain copy (`backend/app/off_products.py` lists the changes), so that table is offered under the ODbL. A food saved from a product keeps its barcode (`foods.off_gtin`) and so the credit. Whether users' saved foods add up to a derived database is a legal question for Andrei, before barcodes go on in prod (`docs/legal/README.md`, section 4) |
 
 The API already returns `license`, `attribution`, `attribution_required`
 and `share_alike` per source (`GET /catalog/sources`). The frontend shows
@@ -116,7 +119,8 @@ attribution.
    `estimated` flag.
 3. **wger**, after the per-item licence columns and Andrei's choice between
    all licences and CC0/CC-BY only.
-4. **Open Food Facts by barcode**, with phase 5, after the ODbL question.
+4. **Open Food Facts**: by barcode, and the Romanian subset in bulk, both on
+   staging; prod after the ODbL question.
 
 Each step reaches prod only through a promotion with a dump first: a
 catalog import writes data, and on prod that is Andrei's gate.

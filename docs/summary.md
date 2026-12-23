@@ -75,7 +75,8 @@ Follow one tap, and you have met every part of the app.
 The catalog comes from USDA (foods), our own estimates for Romanian dishes
 (marked as such), and free-exercise-db (exercises). Barcodes are looked up in
 Open Food Facts, kept in a table of their own and credited, because their
-licence asks for it.
+licence asks for it. On staging, the products sold in Romania are also imported
+into that table every week.
 
 ## From a change to the running app
 
