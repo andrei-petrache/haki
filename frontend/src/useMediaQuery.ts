@@ -16,5 +16,5 @@ export function useMediaQuery(query: string): boolean {
   return matches
 }
 
-/** A computer: the width where pages put two plates side by side (look.css). */
+/** A computer: the width where pages put two plates side by side. */
 export const WIDE = '(min-width: 64rem)'

@@ -82,7 +82,7 @@ function ProgramList({
   return (
     <section className="history">
       <div className="page-head">
-        <h2>{t('programs.yours')}</h2>
+        <h2>{t('nav.programs')}</h2>
         <button type="button" aria-label={t('programs.new')} onClick={onNew}>
           <Icon name="plus" />
           {t('common.new')}

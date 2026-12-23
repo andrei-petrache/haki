@@ -81,6 +81,10 @@ main.auth-screen > .poster {
 }
 
 .auth-side > .link,
+main.auth-screen > :is(section, form, .auth-side) h2 {
+  margin-top: 1.5rem;
+}
+
 .auth-screen > .link {
   margin-top: 0.75rem;
 }
@@ -240,6 +244,17 @@ main.auth-screen > .poster {
   margin-top: 1.25rem;
   border-color: var(--ink);
   color: var(--ink);
+}
+
+@media (max-width: 22rem) {
+  .licence-number dd {
+    font-size: 6rem;
+  }
+
+  .licence-rank .emblem {
+    width: 7rem;
+    height: 7rem;
+  }
 }
 
 /* ---- Settings ---- */
@@ -408,6 +423,22 @@ main.auth-screen > .poster {
 
 .consent-text h3 {
   margin-top: 0.5rem;
+}
+
+.credit a {
+  color: inherit;
+  text-decoration-color: var(--edge);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.credit h3 {
+  line-height: 1.15;
+}
+
+.credit-facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .credits h2 {

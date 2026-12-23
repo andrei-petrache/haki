@@ -63,38 +63,40 @@ export default function SessionSummary({
       .join(', ')
 
   return (
-    <section className="card session-summary" aria-labelledby="session-summary-title">
-      <h2 id="session-summary-title" ref={heading} tabIndex={-1}>
-        {t('summary.title')}
-      </h2>
-      {/* The records come once the histories load: said when they do */}
-      <p className="muted" role="status">
-        {formatShortDay(workout.performed_on)}
-        {records > 0 && ` · ${t('summary.records', { count: records })}`}
-      </p>
+    <section className="session-summary" aria-labelledby="session-summary-title">
+      <div className="summary-hero">
+        <h2 id="session-summary-title" ref={heading} tabIndex={-1}>
+          {t('summary.title')}
+        </h2>
+        {/* The records come once the histories load: said when they do */}
+        <p role="status">
+          {formatShortDay(workout.performed_on)}
+          {records > 0 && <strong className="summary-records">{t('summary.records', { count: records })}</strong>}
+        </p>
 
-      <dl className="summary-stats">
-        <div>
-          <dt>{t('summary.exercises')}</dt>
-          <dd className="kcal">{totals.exercises}</dd>
-        </div>
-        <div>
-          <dt>{t('summary.sets')}</dt>
-          <dd className="kcal">{totals.sets}</dd>
-        </div>
-        {totals.volumeKg > 0 && (
+        <dl className="summary-stats">
+          {totals.volumeKg > 0 && (
+            <div className="summary-volume">
+              <dt>{t('summary.volume')}</dt>
+              <dd className="kcal">{volume}</dd>
+            </div>
+          )}
           <div>
-            <dt>{t('summary.volume')}</dt>
-            <dd className="kcal">{volume}</dd>
+            <dt>{t('summary.exercises')}</dt>
+            <dd className="kcal">{totals.exercises}</dd>
           </div>
-        )}
-        {minutes !== null && (
           <div>
-            <dt>{t('summary.time')}</dt>
-            <dd className="kcal">{t('summary.minutes', { count: minutes })}</dd>
+            <dt>{t('summary.sets')}</dt>
+            <dd className="kcal">{totals.sets}</dd>
           </div>
-        )}
-      </dl>
+          {minutes !== null && (
+            <div>
+              <dt>{t('summary.time')}</dt>
+              <dd className="kcal">{t('summary.minutes', { count: minutes })}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
       {totals.volumeKg > 0 && <p className="muted small">{t('summary.volumeNote')}</p>}
 
       {lines.length > 0 && (
@@ -111,13 +113,15 @@ export default function SessionSummary({
                     </span>
                   )}
                 </span>
-                <span>{setsText(line.sets)}</span>
+                <span className="summary-sets">{setsText(line.sets)}</span>
                 {line.last && line.trend && (
                   <span className="muted">
                     {t('summary.lastTime', { sets: setsText(line.last) })}{' '}
-                    <span className={`trend ${line.trend}`} aria-hidden="true">
-                      {ARROWS[line.trend]}
-                    </span>
+                    {line.trend !== 'same' && (
+                      <span className={`trend ${line.trend}`} aria-hidden="true">
+                        {ARROWS[line.trend]}
+                      </span>
+                    )}
                     <span className="visually-hidden">, {t(TREND_KEYS[line.trend])}</span>
                   </span>
                 )}

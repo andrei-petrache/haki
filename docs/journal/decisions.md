@@ -7,6 +7,8 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| The look starts again from zero, "ink and steel": one leading panel per screen, lists on lines, bone paper for the moment that matters, crimson only for the action and what is live, amber for problems. Replaces `App.css`, `look.css` and "the plate is the only container" | Two rounds on top of the old look still read as a generic dashboard. New stylesheets per part of the app; data, API and rules unchanged. Details in `docs/design.md` |
+| The local cluster (staging, prod, ArgoCD) is stopped from 23 December until the app is finished; nothing deleted | Nobody uses it yet and it takes the PC's memory. While it is stopped there are no nightly backups; start it again before any staging or prod work |
 | Work is local first from 23 December: one local branch with the app running from source, Docker only for the database, and an occasional push as one larger PR | The PR, CI, staging and promotion round for every small change cost more time than the change. No secrets in git, a dump before a prod migration and Andrei's approval for prod stay |
 | Today opens with the day's training and the athlete, then the calories as one large number; on a phone lists sit on lines, not in cards. Reverses "logging food comes first" | An independent design review and Andrei: equal boxes made every screen look like a dashboard, and the athlete was hidden behind a link |
 | Start S8 with ArgoCD v3.5.7 now, not v3.6.0 in a week | The cluster is local and rebuildable; a known, documented gap (not tested on 1.37) beats a week of waiting. First planned the other way, then changed |
