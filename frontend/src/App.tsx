@@ -52,19 +52,21 @@ import TodayPage from './TodayPage'
 import { loadWeightUnit, parseWeightUnit, saveWeightUnit } from './units'
 import type { WeightUnit } from './units'
 import WorkoutsPage from './WorkoutsPage'
-import './App.css'
-import './look.css'
+import Icon from './Icon'
+import ProgressPage from './ProgressPage'
 import { PASSWORD_MIN_LENGTH } from './passwordChange'
 
-type Tab = 'today' | 'foods' | 'workouts' | 'programs' | 'profile'
+type Tab = 'today' | 'foods' | 'workouts' | 'programs' | 'progress' | 'profile'
+type Section = Exclude<Tab, 'programs'>
 
 const ONBOARDING_KEY = 'haki_onboarding'
 
-const TABS: { id: Tab; label: MessageKey }[] = [
+// Programs is a page of Training, not a section of its own
+const TABS: { id: Section; label: MessageKey }[] = [
   { id: 'today', label: 'nav.today' },
-  { id: 'foods', label: 'nav.foods' },
-  { id: 'workouts', label: 'nav.workouts' },
-  { id: 'programs', label: 'nav.programs' },
+  { id: 'workouts', label: 'nav.training' },
+  { id: 'foods', label: 'nav.nutrition' },
+  { id: 'progress', label: 'nav.progress' },
   { id: 'profile', label: 'nav.profile' },
 ]
 
@@ -354,31 +356,17 @@ function Profile({
   )
 }
 
-/** One line icon per tab, 24 px grid, drawn with the text colour. */
-const TAB_ICONS: Record<Tab, string> = {
-  today: 'M4 7h16v13H4zM4 11h16M8 4v4M16 4v4',
-  foods: 'M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4',
-  workouts: 'M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12',
-  programs: 'M6 4h12v16H6zM9 8h6M9 12h6M9 16h4',
-  profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6',
-}
-
-function TabIcon({ tab }: { tab: Tab }) {
+/** Training's two pages: what was done, and the plans it comes from. */
+function TrainingSwitch({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
+  const { t } = useI18n()
   return (
-    <svg
-      className="tab-icon"
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={TAB_ICONS[tab]} />
-    </svg>
+    <nav className="sub-tabs" aria-label={t('nav.training')}>
+      {(['workouts', 'programs'] as const).map((id) => (
+        <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => onChange(id)}>
+          {t(id === 'workouts' ? 'nav.workouts' : 'nav.programs')}
+        </button>
+      ))}
+    </nav>
   )
 }
 
@@ -402,7 +390,7 @@ function Header({
     <header className={showTabs ? 'app-header' : 'app-header app-header-setup'}>
       <span className="brand">
         <BrandMark />
-        Haki
+        <span>Haki</span>
       </span>
       <div className="header-slot" ref={onSlot} />
       {/* No tabs during the first-run setup: they would lead nowhere yet */}
@@ -412,16 +400,17 @@ function Header({
             key={id}
             type="button"
             className="tab"
-            aria-current={tab === id ? 'page' : undefined}
+            aria-current={(tab === 'programs' ? 'workouts' : tab) === id ? 'page' : undefined}
             onClick={() => onTabChange(id)}
           >
-            <TabIcon tab={id} />
-            {t(label)}
+            <Icon name={id} />
+            <span>{t(label)}</span>
           </button>
         ))}
       </nav>}
-      <button type="button" className="link" onClick={onLogout}>
-        {t('nav.logOut')}
+      <button type="button" className="link header-logout" onClick={onLogout}>
+        <Icon name="exit" />
+        <span>{t('nav.logOut')}</span>
       </button>
     </header>
   )
@@ -465,6 +454,11 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
     return { locale, t: translator(locale) }
   }, [locale])
   const { t } = i18n
+  const changeTab = (next: Tab) => {
+    setOpenWorkoutId(null)
+    setTab(next)
+    window.scrollTo(0, 0)
+  }
   const [loadError, setLoadError] = useState<string | null>(null)
   // Bumped by "Try again", to re-run the effect that loads the profile
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -681,10 +675,7 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
         onSlot={setHeaderSlot}
         showTabs={onboarding === null}
         tab={tab}
-        onTabChange={(next) => {
-          setOpenWorkoutId(null)
-          setTab(next)
-        }}
+        onTabChange={changeTab}
         onLogout={handleLogout}
       />
       {/* Outside the pages: a running rest shows on every screen */}
@@ -734,10 +725,12 @@ function App({ resetToken, inviteCode }: { resetToken?: string | null; inviteCod
             setOpenWorkoutId(workoutId)
             setTab('workouts')
           }}
-          onOpenTab={setTab}
+          onOpenTab={changeTab}
         />
       )}
       {user && tab === 'foods' && <FoodsPage token={token} />}
+      {user && tab === 'progress' && <ProgressPage token={token} unit={weightUnit} />}
+      {user && (tab === 'workouts' || tab === 'programs') && <TrainingSwitch tab={tab} onChange={changeTab} />}
       {user && tab === 'workouts' && (
         <WorkoutsPage token={token} weightUnit={weightUnit} openWorkoutId={openWorkoutId} owner={user.id} />
       )}

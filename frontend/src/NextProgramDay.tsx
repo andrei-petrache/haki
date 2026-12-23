@@ -1,159 +1,182 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { describeError, fetchProgram, fetchPrograms, fetchWorkouts, startWorkout } from './api'
-import type { Program, ProgramDay } from './api'
-import { localDateString } from './format'
+import { useId, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import Athlete from './Athlete'
-import { movementFor } from './movements/names'
+import Icon from './Icon'
+import { describeError, startWorkout } from './api'
+import type { ProgramDay } from './api'
+import { formatPlanned, localDateString } from './format'
 import { useI18n } from './i18n/context'
-import { dayAfter, programToFollow } from './nextDay'
+import { movementFor } from './movements/names'
+import type { MovementId } from './movements/names'
+import type { WeightUnit } from './units'
+import { loadDraft } from './workoutDraft'
+import type { Next, Training } from './useTraining'
 
-// The day to start, or today's workout from the program, to open again
-type Next =
-  | { kind: 'next'; program: Program; day: ProgramDay }
-  | { kind: 'today'; program: Program; day: ProgramDay; workoutId: number }
-  // Loaded, and no program to follow
-  | { kind: 'none' }
+/** Longest word: the title is set as large as that one allows. */
+function widest(text: string): number {
+  return Math.max(4, ...text.split(/\s+/).map((word) => word.length))
+}
 
 /**
- * "Next in <program>: Day 2 · Pull, 5 exercises, Start workout": the day
- * after the one last done (nextDay.ts), started for today in one tap. Once
- * today's is started, "Today from <program>: Day 1 · Legs, Open workout",
- * so a second tap does not start another. With no program to follow, the
- * two ways to begin training. Nothing while it loads or when the lookup
- * fails: a shortcut, Programs still has every day.
+ * The page's one big panel, ink on paper: the title across it, the athlete
+ * over it, the plan as a ledger, one action. Its ground says the state:
+ * bone when planned, crimson while the workout runs, steel once saved.
+ */
+function Panel({
+  state,
+  kicker,
+  count,
+  title,
+  label,
+  titleId,
+  movement,
+  children,
+}: {
+  state: 'planned' | 'live' | 'done'
+  kicker: string
+  count?: string
+  title: string
+  label?: string
+  titleId: string
+  movement: MovementId
+  children: ReactNode
+}) {
+  return (
+    <section className={`session-panel ${state}`} aria-labelledby={titleId}>
+      <p className="session-kicker">
+        <span>{kicker}</span>
+        {count && <span aria-hidden="true">{count}</span>}
+      </p>
+      <h2 id={titleId} aria-label={label} style={{ '--letters': widest(title) } as CSSProperties}>
+        {title}
+      </h2>
+      <div className="session-art" aria-hidden="true">
+        <Athlete id={movement} bare ink />
+      </div>
+      <div className="session-body">{children}</div>
+    </section>
+  )
+}
+
+/**
+ * The next day of the followed program, started for today in one tap. Once
+ * today's is started it opens that one, so a second tap does not start
+ * another. With no program to follow, the two ways to begin.
  */
 export default function NextProgramDay({
   token,
+  unit,
+  userId,
+  training,
   onStarted,
+  onStartFailed,
   onOpenWorkouts,
   onOpenPrograms,
 }: {
   token: string
+  unit: WeightUnit
+  userId: number
+  training: Training | 'loading' | null
   onOpenWorkouts: () => void
   onOpenPrograms: () => void
   onStarted: (workoutId: number) => void
+  // The day may be gone: look again
+  onStartFailed: () => void
 }) {
   const { t } = useI18n()
   const titleId = useId()
-  const [next, setNext] = useState<Next | 'loading' | null>('loading')
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Bumped after a failed start: the day may be gone, so look again
-  const [version, setVersion] = useState(0)
   const busy = useRef(false)
 
-  useEffect(() => {
-    let cancelled = false
-    const today = localDateString()
-    Promise.all([fetchWorkouts(token), fetchPrograms(token)])
-      .then(async ([workouts, programs]): Promise<Next | null> => {
-        const follow = programToFollow(workouts, programs, today)
-        if (!follow) return { kind: 'none' }
-        const program = await fetchProgram(token, follow.programId)
-        const done = program.days.find((day) => day.id === follow.lastDayId)
-        if (follow.todayWorkoutId !== null && done) {
-          return { kind: 'today', program, day: done, workoutId: follow.todayWorkoutId }
-        }
-        const day = dayAfter(program, follow.lastDayId)
-        return day ? { kind: 'next', program, day } : { kind: 'none' }
-      })
-      .then((found) => {
-        if (!cancelled) setNext(found)
-      })
-      .catch(() => {
-        if (!cancelled) setNext(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [token, version])
-
-  if (!next) return null
+  if (!training) return null
   // Its place is kept, so that nothing under it moves when it comes
-  if (next === 'loading') return <div className="opener" aria-hidden="true" />
+  if (training === 'loading') return <div className="session-panel loading" aria-hidden="true" />
+  const next: Next = training.next
   if (next.kind === 'none') {
     return (
-      <section className="opener" aria-labelledby={titleId}>
-        <div className="opener-stage">
-          <div className="opener-text">
-            <h3 id={titleId}>{t('next.training')}</h3>
-            <p>{t('next.noProgram')}</p>
-          </div>
-          <Athlete id="deadlift" bare />
-        </div>
-        <div className="actions">
-          <button type="button" onClick={onOpenPrograms}>
-            {t('next.choosePrograms')}
-          </button>
-          <button type="button" className="secondary" onClick={onOpenWorkouts}>
-            {t('next.openWorkouts')}
-          </button>
-        </div>
-      </section>
+      <Panel state="planned" kicker={t('next.training')} title={t('next.begin')} titleId={titleId} movement="deadlift">
+        <p className="session-say">{t('next.noProgram')}</p>
+        <button type="button" className="slab" onClick={onOpenPrograms}>
+          {t('next.choosePrograms')}
+          <Icon name="arrow" />
+        </button>
+        <button type="button" className="link" onClick={onOpenWorkouts}>
+          {t('next.openWorkouts')}
+        </button>
+      </Panel>
     )
   }
 
-  async function start(program: Program, day: ProgramDay) {
+  async function start(programId: number, day: ProgramDay) {
     if (busy.current) return
     busy.current = true
     setStarting(true)
     setError(null)
     try {
-      const workout = await startWorkout(token, program.id, day.id, localDateString())
+      const workout = await startWorkout(token, programId, day.id, localDateString())
       onStarted(workout.id)
     } catch (err) {
       setError(describeError(err))
       setStarting(false)
-      setVersion((v) => v + 1)
+      onStartFailed()
     } finally {
       busy.current = false
     }
   }
 
   const { program, day } = next
-  const names = day.exercises.map((exercise) => exercise.exercise_name)
+  // Started today and still open on this device: it is running
+  const live = next.kind === 'today' && loadDraft(localStorage, userId, next.workoutId) !== null
   // The first exercise that has a drawing stands for the day
-  const movement = names.map(movementFor).find((id) => id !== null)
+  const movement = day.exercises.map((exercise) => movementFor(exercise.exercise_name)).find((id) => id !== null)
+  const shown = day.exercises.length > 5 ? day.exercises.slice(0, 4) : day.exercises
   return (
-    <section className="opener" aria-labelledby={titleId}>
-      <div className="opener-stage">
-        <div className="opener-text">
-          <p className="overline">
-            {next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name })}
-          </p>
-          {/* Its number too for a screen reader; on screen the name has the room */}
-          <h3 id={titleId} className={day.name.length > 14 ? 'long' : undefined} aria-label={t('programs.dayTitle', { position: day.position, name: day.name })}>
-            {day.name}
-          </h3>
-          <ul role="list">
-            {names.slice(0, 3).map((name, index) => (
-              <li key={index}>{name}</li>
-            ))}
-          </ul>
-          {names.length > 3 && <p>{t('next.exercises', { count: names.length })}</p>}
-        </div>
-        {movement && <Athlete id={movement} bare />}
-      </div>
+    <Panel
+      state={next.kind === 'next' ? 'planned' : live ? 'live' : 'done'}
+      kicker={next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name })}
+      count={`${day.position}/${program.days.length}`}
+      title={day.name}
+      label={t('programs.dayTitle', { position: day.position, name: day.name })}
+      titleId={titleId}
+      movement={movement ?? 'deadlift'}
+    >
+      <ol className="session-ledger">
+        {shown.map((exercise, index) => (
+          <li key={index}>
+            <span>{exercise.exercise_name}</span>
+            <span className="num">{formatPlanned(exercise.sets, exercise.reps, exercise.weight_kg, unit)}</span>
+          </li>
+        ))}
+        {shown.length < day.exercises.length && (
+          <li>
+            <span>{t('next.more', { count: day.exercises.length - shown.length })}</span>
+          </li>
+        )}
+      </ol>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      {/* Named by what it shows; the day comes from the card's title */}
+      {/* Named by what it shows; the day comes from the panel's title */}
       {next.kind === 'today' ? (
-        <button type="button" aria-describedby={titleId} onClick={() => onStarted(next.workoutId)}>
-          {t('next.open')}
+        <button type="button" className="slab" aria-describedby={titleId} onClick={() => onStarted(next.workoutId)}>
+          {live ? t('next.continue') : t('next.open')}
+          <Icon name="arrow" />
         </button>
       ) : (
         <button
           type="button"
+          className="slab"
           disabled={starting}
           aria-describedby={titleId}
-          onClick={() => void start(program, day)}
+          onClick={() => void start(program.id, day)}
         >
-          {starting ? t('programs.starting') : t('programs.start')}
+          {starting ? t('programs.starting') : t('next.start')}
+          <Icon name="arrow" />
         </button>
       )}
-    </section>
+    </Panel>
   )
 }

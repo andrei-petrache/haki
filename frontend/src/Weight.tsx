@@ -235,8 +235,8 @@ function WeighInForm({
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <button type="submit" disabled={busy}>
-        {busy ? t('common.saving') : t('weight.save')}
+      <button type="submit" className="secondary" disabled={busy}>
+        {busy ? t('common.saving') : t('common.save')}
       </button>
       {error && <p className="error">{error}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
