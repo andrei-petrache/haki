@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { describeError, fetchProgram, fetchPrograms, fetchWorkouts, startWorkout } from './api'
 import type { Program, ProgramDay } from './api'
 import { localDateString } from './format'
+import Athlete from './Athlete'
+import { movementFor } from './movements/names'
 import { useI18n } from './i18n/context'
 import { dayAfter, programToFollow } from './nextDay'
 
@@ -33,7 +35,7 @@ export default function NextProgramDay({
 }) {
   const { t } = useI18n()
   const titleId = useId()
-  const [next, setNext] = useState<Next | null>(null)
+  const [next, setNext] = useState<Next | 'loading' | null>('loading')
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Bumped after a failed start: the day may be gone, so look again
@@ -67,13 +69,18 @@ export default function NextProgramDay({
   }, [token, version])
 
   if (!next) return null
+  // Its place is kept, so that nothing under it moves when it comes
+  if (next === 'loading') return <div className="opener" aria-hidden="true" />
   if (next.kind === 'none') {
     return (
-      <section className="card next-day-none" aria-labelledby={titleId}>
-        <h3 id={titleId} className="overline">
-          {t('next.training')}
-        </h3>
-        <p>{t('next.noProgram')}</p>
+      <section className="opener" aria-labelledby={titleId}>
+        <div className="opener-stage">
+          <div className="opener-text">
+            <h3 id={titleId}>{t('next.training')}</h3>
+            <p>{t('next.noProgram')}</p>
+          </div>
+          <Athlete id="deadlift" bare />
+        </div>
         <div className="actions">
           <button type="button" onClick={onOpenPrograms}>
             {t('next.choosePrograms')}
@@ -104,13 +111,29 @@ export default function NextProgramDay({
   }
 
   const { program, day } = next
+  const names = day.exercises.map((exercise) => exercise.exercise_name)
+  // The first exercise that has a drawing stands for the day
+  const movement = names.map(movementFor).find((id) => id !== null)
   return (
-    <section className="card next-day" aria-labelledby={titleId}>
-      <p className="overline">
-        {next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name })}
-      </p>
-      <h3 id={titleId}>{t('programs.dayTitle', { position: day.position, name: day.name })}</h3>
-      <p className="muted small">{t('next.exercises', { count: day.exercises.length })}</p>
+    <section className="opener" aria-labelledby={titleId}>
+      <div className="opener-stage">
+        <div className="opener-text">
+          <p className="overline">
+            {next.kind === 'today' ? t('next.today', { program: program.name }) : t('next.in', { program: program.name })}
+          </p>
+          {/* Its number too for a screen reader; on screen the name has the room */}
+          <h3 id={titleId} className={day.name.length > 14 ? 'long' : undefined} aria-label={t('programs.dayTitle', { position: day.position, name: day.name })}>
+            {day.name}
+          </h3>
+          <ul role="list">
+            {names.slice(0, 3).map((name, index) => (
+              <li key={index}>{name}</li>
+            ))}
+          </ul>
+          {names.length > 3 && <p>{t('next.exercises', { count: names.length })}</p>}
+        </div>
+        {movement && <Athlete id={movement} bare />}
+      </div>
       {error && (
         <p className="error" role="alert">
           {error}
