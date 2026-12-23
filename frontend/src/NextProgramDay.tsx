@@ -121,9 +121,10 @@ export default function NextProgramDay({
       onOpen(workout.id, true)
     } catch (err) {
       setError(describeError(err))
-      setStarting(false)
       onStartFailed()
     } finally {
+      // This page stays behind the workout: ready for the next start
+      setStarting(false)
       busy.current = false
     }
   }

@@ -7,6 +7,10 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| A page stays alive (React `<Activity>`) while another tab shows, and refreshes in the background; Today chooses its day and meal again after 20 minutes away | Every tap threw the page away: blank, "Loading", then a jump. This was why the app felt heavy, not the size of its files. Caught on the way: a canvas gets a 3D context only once, so the character is kept too |
+| Barcodes are read by the browser's own `BarcodeDetector`, with the digits typed as the way out; no decoder library yet | No new dependency, and the picture never leaves the phone. iPhones cannot read with the camera until a decoder is added |
+| A heavier weight is only offered, one step up, after every planned set was done in full, and the reason is written beside it | An opaque number is not trusted; the person decides |
+| On a phone the training panel on Today is a band, so calories and meals are on the first screen | Food is logged several times a day, training once |
 | The look starts again from zero, "ink and steel": one leading panel per screen, lists on lines, bone paper for the moment that matters, crimson only for the action and what is live, amber for problems. Replaces `App.css`, `look.css` and "the plate is the only container" | Two rounds on top of the old look still read as a generic dashboard. New stylesheets per part of the app; data, API and rules unchanged. Details in `docs/design.md` |
 | The local cluster (staging, prod, ArgoCD) is stopped from 23 December until the app is finished; nothing deleted | Nobody uses it yet and it takes the PC's memory. While it is stopped there are no nightly backups; start it again before any staging or prod work |
 | Work is local first from 23 December: one local branch with the app running from source, Docker only for the database, and an occasional push as one larger PR | The PR, CI, staging and promotion round for every small change cost more time than the change. No secrets in git, a dump before a prod migration and Andrei's approval for prod stay |

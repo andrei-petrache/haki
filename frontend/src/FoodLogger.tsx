@@ -3,7 +3,9 @@ import {
   copyCatalogFood,
   createFood,
   describeError,
+  fetchBarcode,
   fetchCatalogSources,
+  fetchFeatures,
   searchFoods,
   searchProducts,
 } from './api'
@@ -15,6 +17,7 @@ import { formatDecimal, formatKcal } from './format'
 import { EstimateMark, EstimateNote, EstimateTag } from './Estimate'
 import { useI18n } from './i18n/context'
 import Icon from './Icon'
+import Scanner from './Scanner'
 import { MAX_GRAMS, MEAL_LABELS, displayName, kcalFor, stepGrams } from './logging'
 import {
   MAX_COUNT,
@@ -206,12 +209,23 @@ export default function FoodLogger({
   const [sources, setSources] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  // Barcodes are looked up only where the server has that on
+  const [canScan, setCanScan] = useState(false)
+  useEffect(() => {
+    fetchFeatures().then(
+      (features) => setCanScan(features.barcode === true),
+      () => {},
+    )
+  }, [])
   // Saved meals past the first few, shown under the row when asked for
   const [allSaved, setAllSaved] = useState(false)
   const query = q.trim()
   const picks = foodPicks(foods, recent)
   const favouriteChips = picks.favourites.slice(0, MAX_CHIPS)
-  const recentChips = picks.recent.slice(0, MAX_CHIPS - favouriteChips.length)
+  // What is usually eaten at this meal comes first
+  const atMeal = (food: Food) => (food.usual_meal === meal ? 0 : 1)
+  const recentChips = picks.recent.toSorted((a, b) => atMeal(a) - atMeal(b)).slice(0, MAX_CHIPS - favouriteChips.length)
   const chips = [...favouriteChips, ...recentChips]
 
   // Search as the user types, a moment after they stop
@@ -397,10 +411,22 @@ export default function FoodLogger({
   }
 
   // A chip without a last time opens here, above the search
-  const openPick = open && open.origin === 'own' && !own.some((r) => r.id === open.food.id) ? open : null
+  // A scanned product opens there too
+  const openPick = open && open.origin !== 'catalog' && !own.some((r) => r.id === open.food.id) ? open : null
+
+  const offCredit = (
+    <p className="muted small">
+      {t('log.source', { source: '' })}
+      <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
+        Open Food Facts
+      </a>{' '}
+      (ODbL)
+    </p>
+  )
 
   return (
     <section className="logger" aria-label={t('log.title', { meal: t(MEAL_LABELS[meal]) })}>
+      <div className="search-line">
       <label className="search-field">
         <span className="visually-hidden">{t('log.search')}</span>
         <Icon name="search" />
@@ -415,6 +441,34 @@ export default function FoodLogger({
           }}
         />
       </label>
+      {canScan && (
+        <button type="button" className="icon scan-open" aria-label={t('scan.open')} title={t('scan.open')} onClick={() => setScanning(true)}>
+          <Icon name="scan" />
+        </button>
+      )}
+      </div>
+      {scanning && (
+        <Scanner
+          onClose={() => setScanning(false)}
+          onCode={async (code) => {
+            const found = await fetchBarcode(token, code)
+            const mine = foods.find((food) => food.id === found.own_food?.id)
+            const { calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, name } = found
+            if (mine) setOpen({ origin: 'own', food: mine })
+            else if (name && calories_per_100g !== null && protein_per_100g !== null && carbs_per_100g !== null && fat_per_100g !== null)
+              setOpen({
+                origin: 'product',
+                food: productFood({ ...found, name, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g }, locale),
+              })
+            else throw new Error(t('scan.incomplete'))
+            setQ('')
+            setResults(null)
+            setScanning(false)
+            // Its amount is asked for lower down, past the chips
+            window.setTimeout(() => document.querySelector('.logger .log-row')?.scrollIntoView({ block: 'center' }), 60)
+          }}
+        />
+      )}
 
       {/* One row, scrolled sideways: saved meals, then favourites and recent
           foods (8 at most). Hidden while searching, so results start right
@@ -460,6 +514,7 @@ export default function FoodLogger({
         </p>
       )}
       {query === '' && openPick && <ul className="results">{resultRow(openPick)}</ul>}
+      {query === '' && openPick?.origin === 'product' && offCredit}
 
       {error && <p className="error">{error}</p>}
 
@@ -486,13 +541,7 @@ export default function FoodLogger({
           <ul className="results">
             {products.map((product) => resultRow({ origin: 'product', food: productFood(product, locale) }))}
           </ul>
-          <p className="muted small">
-            {t('log.source', { source: '' })}
-            <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
-              Open Food Facts
-            </a>{' '}
-            (ODbL)
-          </p>
+          {offCredit}
         </>
       )}
     </section>

@@ -64,6 +64,8 @@ export type Food = FoodInput & {
   favourite?: boolean
   // How the user last logged it, for one-tap logging; null if never
   last_logged?: LastLogged | null
+  /** Recent foods only: the meal it is logged at most */
+  usual_meal?: MealType | null
   // The catalog's names of the food it was copied from (null: typed by hand)
   catalog_name?: string | null
   catalog_name_ro?: string | null
@@ -939,6 +941,21 @@ export function searchFoods(
 /** A packaged product, from Open Food Facts: its credit must show with it. */
 export type Product = Per100g & { barcode: string; name: string; name_ro: string | null; brand: string | null; quantity: string | null }
 
+/** The product with this barcode; fields it lacks are null. `own_food`: the user's food made from it. */
+export type ScannedProduct = { [K in keyof Per100g]: number | null } & {
+  barcode: string
+  name: string | null
+  name_ro: string | null
+  brand: string | null
+  quantity: string | null
+  complete: boolean
+  own_food: { id: number } | null
+}
+
+export function fetchBarcode(token: string, code: string): Promise<ScannedProduct> {
+  return request<ScannedProduct>(`/barcode/${encodeURIComponent(code)}`, {}, token)
+}
+
 /** Packaged products by name and brand; none where the server has them off. */
 export async function searchProducts(token: string, q: string): Promise<Product[]> {
   try {
@@ -1116,7 +1133,7 @@ export async function exportAccount(token: string, password: string, today: stri
 
 /** Which optional features the server has switched on; no account needed, cached a minute. */
 // invitations: on, signup needs an invitation (missing from an older server: off)
-export type Features = { password_reset: boolean; body_weight: boolean; export: boolean; invitations?: boolean }
+export type Features = { password_reset: boolean; body_weight: boolean; export: boolean; invitations?: boolean; barcode?: boolean }
 
 export function fetchFeatures(): Promise<Features> {
   return request<Features>('/features')
