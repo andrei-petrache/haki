@@ -72,8 +72,14 @@ export async function api(
 
 /** Training, on one of its two pages: its name in the page's language. */
 export async function openTraining(page: Page, name: string) {
-  await page.locator('nav.tabs').getByRole('button').nth(1).click()
-  await page.locator('.sub-tabs').getByRole('button', { name, exact: true }).click()
+  // A page stays where it was left: a second tap goes to its first screen
+  for (const choice of [
+    page.locator('nav.tabs').getByRole('button').nth(1),
+    page.locator('.sub-tabs').getByRole('button', { name, exact: true }),
+  ]) {
+    await choice.click()
+    await choice.click()
+  }
 }
 
 /** The ids in a list the API returns, e.g. /workouts. */

@@ -801,7 +801,7 @@
 }
 
 /* In a session the rest counts beside its button instead */
-.container:has(.session-dock) > .rest-bar {
+.container[data-tab='workouts']:has(.session-dock) > .rest-bar {
   display: none;
 }
 
@@ -1316,7 +1316,7 @@
 }
 
 /* Training now: nothing else to choose from */
-.container:has(.session.live) > .sub-tabs {
+.container[data-tab='workouts']:has(.session.live) > .sub-tabs {
   display: none;
 }
 
