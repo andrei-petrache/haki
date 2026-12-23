@@ -668,24 +668,23 @@ button.tab[aria-current='page']:hover:not(:disabled) {
   stroke-linejoin: round;
 }
 
-/* Beside a button on a phone the words need the room: no plate around it */
+/* On a phone the names need the room: no plate around the drawing */
 @media (max-width: 30rem) {
-  .food-list .food-icon {
-    width: 2rem;
-    height: 2rem;
-  }
-
+  .food-list .food-icon,
   .catalog-picker .food-icon {
-    align-self: start;
     width: 1.375rem;
     height: 1.375rem;
     border: 0;
     background: none;
   }
 
+  .catalog-picker .food-icon {
+    align-self: start;
+  }
+
   button.food-open,
   .catalog-picker .rows > li {
-    gap: 0.6rem;
+    gap: 0.5rem;
   }
 }
 
