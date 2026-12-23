@@ -7,7 +7,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import * as session from './helpers'
-import { SHOTS } from './helpers'
+import { SHOTS, openTraining } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -73,7 +73,7 @@ test('sign up a fresh test account', async () => {
 })
 
 test('starts with no programs', async () => {
-  await tab('Programs').click()
+  await openTraining(page, 'Programs')
 
   await expect(page.getByText('No programs yet')).toBeVisible()
 })
@@ -199,7 +199,7 @@ test('keeps an exercise a program uses from being deleted (409)', async () => {
 })
 
 test('edits a program in place: renamed, the rest kept exactly', async () => {
-  await tab('Programs').click()
+  await openTraining(page, 'Programs')
   await page.locator('.workout-card', { hasText: 'E2E Full body' }).click()
   const programId = (await api('GET', '/programs')).body as { id: number; name: string }[]
   const id = programId.find((item) => item.name === 'E2E Full body')!.id
@@ -233,7 +233,7 @@ test('edits a program in place: renamed, the rest kept exactly', async () => {
 })
 
 test('deletes a program and keeps the workout started from it', async () => {
-  await tab('Programs').click()
+  await openTraining(page, 'Programs')
   await page.locator('.workout-card', { hasText: 'E2E Push/Pull' }).click()
 
   await page.getByRole('button', { name: 'Delete' }).click()

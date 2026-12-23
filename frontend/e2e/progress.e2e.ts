@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, signUp } from './helpers'
+import { SHOTS, api, deleteEverything, openTraining, signUp } from './helpers'
 
 let page: Page
 
@@ -39,7 +39,7 @@ test.afterAll(async () => {
 
 test('shows the weeks and the record, and reads them by keyboard', async () => {
   await page.reload()
-  await page.getByRole('navigation').getByRole('button', { name: 'Workouts' }).click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'Your progress' }).click()
 
   await expect(page.getByText('+10 kg')).toBeVisible()
@@ -56,7 +56,7 @@ test('shows the weeks and the record, and reads them by keyboard', async () => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.evaluate(() => localStorage.setItem('haki_locale', 'ro'))
   await page.reload()
-  await page.getByRole('navigation').getByRole('button', { name: 'Antrenamente' }).click()
+  await openTraining(page, 'Antrenamente')
   await page.getByRole('button', { name: 'Progresul tău' }).click()
   await expect(page.getByRole('slider').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)

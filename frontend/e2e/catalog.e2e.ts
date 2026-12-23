@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, signUp } from './helpers'
+import { SHOTS, api, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -48,7 +48,7 @@ test('Credits lists the catalog sources with licence and version', async () => {
 })
 
 test('a food from the catalog: search, add, add again, and a name taken by hand', async () => {
-  await tab('Foods').click()
+  await tab('Nutrition').click()
   await page.getByRole('button', { name: 'From the catalog' }).click()
   const search = page.getByLabel('Search the catalog')
 
@@ -96,7 +96,7 @@ test('a food from the catalog: search, add, add again, and a name taken by hand'
 })
 
 test('a catalog food over 900 kcal (lard, 902) can be edited and saved', async () => {
-  await tab('Foods').click()
+  await tab('Nutrition').click()
   // Still open from the test before: Foods keeps its panel while the tab shows
   if ((await page.getByLabel('Search the catalog').count()) === 0) {
     await page.getByRole('button', { name: 'From the catalog' }).click()
@@ -125,7 +125,7 @@ test('a catalog food over 900 kcal (lard, 902) can be edited and saved', async (
 })
 
 test('an exercise from the catalog in the workout editor: new, again, and a name taken', async () => {
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
   const blocks = page.locator('fieldset.exercise-block')
 
@@ -206,7 +206,7 @@ test('an exercise from the catalog in the workout editor: new, again, and a name
 })
 
 test('an exercise from the catalog in the program editor', async () => {
-  await tab('Programs').click()
+  await openTraining(page, 'Programs')
   await page.getByRole('button', { name: 'New program' }).click()
   const row = page.locator('.planned').first()
 

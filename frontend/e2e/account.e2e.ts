@@ -67,7 +67,7 @@ test('change the password: checked here first, then by the server', async () => 
   // The other tab's next call is refused (401): it takes up the new token
   // instead of logging out, and leaves it in storage for this tab
   const refused = other.waitForResponse((response) => response.status() === 401)
-  await other.getByRole('navigation').getByRole('button', { name: 'Foods', exact: true }).click()
+  await other.getByRole('navigation').getByRole('button', { name: 'Nutrition', exact: true }).click()
   await refused
   await expect(other.getByText('No foods yet. Take your first from the catalog, or add one of your own.')).toBeVisible()
   await expect(other.locator('.error')).toHaveCount(0)

@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, chooseExercise, deleteEverything, signUp } from './helpers'
+import { SHOTS, api, chooseExercise, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -29,7 +29,7 @@ test.afterAll(async () => {
 })
 
 test('the logging screen fits a phone with the rest buttons', async () => {
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
 
   await expect(page.getByRole('button', { name: 'Start a 1:30 rest' })).toBeVisible()
@@ -45,7 +45,7 @@ test('a rest counts down from its end time, on every screen', async () => {
   await page.screenshot({ path: `${SHOTS}/13-rest-phone.png`, fullPage: true })
 
   // Another screen: the same rest, the same time left
-  await tab('Programs').click()
+  await openTraining(page, 'Programs')
   await expect(restBar()).toContainText('Rest 1:00')
   await page.clock.fastForward('00:15')
   await expect(restBar()).toContainText('Rest 0:45')
@@ -63,7 +63,7 @@ test('it survives a reload, and says when it is over', async () => {
 })
 
 test('Skip ends a rest early', async () => {
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
   await page.getByRole('button', { name: 'Start a 1:00 rest' }).click()
   await expect(restBar()).toContainText('Rest 1:00')
@@ -90,7 +90,7 @@ test('the editor shows last time for an exercise, from the history', async () =>
 
   // Through another tab: the previous test left the editor open
   await tab('Today').click()
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
   await chooseExercise(page.locator('fieldset.exercise-block').first(), 'E2E Bench')
 
@@ -124,7 +124,7 @@ test('the workout view marks a new record, and none the first time', async () =>
 
 test('the editor shows a record while typing, and takes it back', async () => {
   await tab('Today').click()
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: 'New workout' }).click()
   const block = page.locator('fieldset.exercise-block').first()
   await chooseExercise(block, 'E2E Bench')

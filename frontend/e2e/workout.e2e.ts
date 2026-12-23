@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, chooseExercise, signUp } from './helpers'
+import { SHOTS, api, chooseExercise, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -56,7 +56,7 @@ test.afterAll(async () => {
 })
 
 test('a workout started from a program: the plan, last time per row, and which set is next', async () => {
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.locator('.workout-card').first().click()
   await page.getByRole('button', { name: 'Edit' }).click()
 
@@ -131,7 +131,7 @@ test('the day is words under the title, not a native field, and the picker moves
   await expect(label).toHaveText(/^Yesterday, /)
   await page.getByRole('button', { name: 'Save' }).click()
   // In the list: weekday, day and month, no year within this one
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.getByRole('button', { name: /Back to workouts/ }).click()
   await expect(page.locator('.workout-card strong').first()).toHaveText(
     new RegExp(`^[A-Z][a-z]{2} ${Number(localDay(-1).slice(8))} [A-Z][a-z]{2}`),

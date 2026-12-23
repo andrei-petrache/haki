@@ -109,7 +109,7 @@ test('Undo after a delete or an edit brings the entry back counted in eggs', asy
 })
 
 test('Foods: a portion of the user\'s own, a name taken, changed and deleted', async () => {
-  await tab('Foods').click()
+  await tab('Nutrition').click()
   await page.locator('.food-list li', { hasText: EGG }).locator('button.food-open').click()
   const portions = page.locator('.food-list li.food-editing section.food-portions')
   await expect(portions).toContainText('From the catalog: 1 egg = 50 g')

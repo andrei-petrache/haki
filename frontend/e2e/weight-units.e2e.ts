@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything, signUp } from './helpers'
+import { SHOTS, api, deleteEverything, openTraining, signUp } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -29,7 +29,7 @@ function weightField(index: number): Locator {
 }
 
 async function openTheWorkout() {
-  await tab('Workouts').click()
+  await openTraining(page, 'Workouts')
   await page.locator('.workout-card').first().click()
 }
 
@@ -139,7 +139,7 @@ test('a typed 61 lb is valid for the browser too, and saved to the gram', async 
 })
 
 test('a program planned in lb is stored in kg and starts a workout in lb', async () => {
-  await tab('Programs').click()
+  await openTraining(page, 'Programs')
   await page.getByRole('button', { name: 'New program' }).click()
   await page.getByLabel('Name', { exact: true }).first().fill('E2E Pounds')
   const day = page.locator('fieldset.exercise-block').first()
@@ -169,7 +169,7 @@ test('a program planned in lb is stored in kg and starts a workout in lb', async
 test('back to kg, the same weights show in kg', async () => {
   await tab('Profile').click()
   await page.getByLabel('Weights in').selectOption('kg')
-  await tab('Programs').click()
+  await openTraining(page, 'Programs')
   await page.locator('.workout-card', { hasText: 'E2E Pounds' }).click()
 
   await expect(page.locator('.plan-list li', { hasText: 'E2E Bench' })).toHaveText(/^E2E Bench3 × 5 × 61[.,]2[34] kg$/)

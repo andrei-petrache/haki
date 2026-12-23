@@ -43,7 +43,7 @@ test('search on Today: an estimate is tagged and explained, a USDA food is not',
 })
 
 test('the catalog on Foods: the same tag and note', async () => {
-  await tab('Foods').click()
+  await tab('Nutrition').click()
   await page.getByRole('button', { name: 'From the catalog' }).click()
   await page.getByLabel('Search the catalog').fill('ciorba de burta')
 
@@ -78,7 +78,7 @@ test('a staple once added: tagged on Today, its chip, Foods; a rename keeps it, 
   await page.screenshot({ path: `${SHOTS}/85-estimate-entry-phone.png`, fullPage: true })
 
   // Foods: tagged; renamed, still the catalog's values: still an estimate
-  await tab('Foods').click()
+  await tab('Nutrition').click()
   const row = () => page.locator('.food-list li', { hasText: /Tripe sour soup|My tripe soup/ })
   await expect(row()).toContainText('Haki estimate')
   await expect(page.locator('.estimate-note')).toBeVisible()

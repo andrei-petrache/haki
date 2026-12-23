@@ -6,7 +6,7 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { SHOTS, api, deleteEverything } from './helpers'
+import { SHOTS, api, deleteEverything, openTraining } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -114,7 +114,7 @@ test('the header fits a phone in Romanian', async () => {
 test('Foods and Today in Romanian fit a phone', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
 
-  await tab('Alimente').click()
+  await tab('Nutriție').click()
   await expect(page.getByPlaceholder('Caută în alimentele tale')).toBeVisible()
   await page.getByRole('button', { name: '+ Aliment nou' }).click()
   await expect(page.getByRole('heading', { name: 'Adaugă un aliment' })).toBeVisible()
@@ -136,7 +136,7 @@ test('Foods and Today in Romanian fit a phone', async () => {
 
 test('the workout editor in Romanian fits a phone', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await tab('Antrenamente').click()
+  await openTraining(page, 'Antrenamente')
   await expect(page.getByText('Niciun antrenament încă')).toBeVisible()
 
   await page.getByRole('button', { name: 'Antrenament nou' }).click()
@@ -167,7 +167,7 @@ test('the workout editor in Romanian fits a phone', async () => {
 
 test('the program editor in Romanian fits a phone', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await tab('Programe').click()
+  await openTraining(page, 'Programe')
   await expect(page.getByText('Niciun program încă')).toBeVisible()
 
   await page.getByRole('button', { name: 'Program nou' }).click()
