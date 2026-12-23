@@ -1004,6 +1004,11 @@
   font-size: 2rem;
 }
 
+/* A name of one long word breaks instead of widening the page */
+:is(.program-detail, .program-editor, .editor-head) h2 {
+  overflow-wrap: anywhere;
+}
+
 .program-detail > h2 {
   margin: 0.5rem 0 1rem;
   font-size: clamp(2.75rem, 12vw, 5.5rem);
