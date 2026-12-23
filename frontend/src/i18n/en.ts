@@ -758,4 +758,5 @@ export const en = {
   'cooked.done': '"{name}" is in your foods; {grams} g logged.',
   'cooked.impossible': 'That weight is too small for what went in: check the grams.',
   'cooked.tooMuch': 'Your portion cannot weigh more than the whole dish.',
+  'app.offline': 'No connection: showing what this device saw last.',
 } satisfies Record<string, string | Plural>
