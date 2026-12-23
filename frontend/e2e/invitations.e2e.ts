@@ -68,8 +68,21 @@ async function invitationsOn(page: Page) {
 
 test('Profile: make a link, copy it, take it back; the limit and a gone one', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await context.newPage()
+  // The test stack is plain http, where a browser has no clipboard: a
+  // stand-in keeps what is copied, or refuses when told to
+  await page.addInitScript(() => {
+    const kept = window as unknown as { copied?: string; copyFails?: boolean }
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          if (kept.copyFails) throw new Error('not allowed')
+          kept.copied = text
+        },
+      },
+    })
+  })
   await signUp(page)
   await mayInvite(page)
   const fake = await fakeInvitations(page)
@@ -85,7 +98,14 @@ test('Profile: make a link, copy it, take it back; the limit and a gone one', as
   await expect(plate.getByText(/^Open until .* · the link above$/)).toBeVisible()
   await plate.getByRole('button', { name: 'Copy link' }).click()
   await expect(plate.getByText('Copied.', { exact: false })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(LINK)
+  expect(await page.evaluate(() => (window as unknown as { copied?: string }).copied)).toBe(LINK)
+  // No clipboard allowed: said, and the link is there to copy by hand
+  await page.evaluate(() => {
+    ;(window as unknown as { copyFails?: boolean }).copyFails = true
+  })
+  await plate.getByRole('button', { name: 'Copy link' }).click()
+  await expect(plate.getByText('Could not copy it here', { exact: false })).toBeVisible()
+  await expect(link).toHaveValue(LINK)
   await plate.screenshot({ path: `${SHOTS}/invitations-profile-390-en.png` })
 
   // Take back: asked first, then the link goes too
