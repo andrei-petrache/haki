@@ -764,4 +764,5 @@ export const ro: Dictionary = {
   'cooked.impossible': 'Greutatea e prea mică pentru ce ai pus în oală: verifică gramele.',
   'cooked.tooMuch': 'Porția ta nu poate cântări mai mult decât toată mâncarea.',
   'app.offline': 'Fără semnal: vezi ce era pe telefon la ultima conexiune.',
+  'exercise.instead': 'În locul lui, același mușchi',
 }

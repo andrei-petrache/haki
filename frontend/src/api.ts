@@ -912,6 +912,15 @@ export function searchCatalogExercises(
   )
 }
 
+export function fetchCatalogExercise(token: string, id: number): Promise<CatalogExercise> {
+  return request<CatalogExercise>(`/catalog/exercises/${id}`, {}, token)
+}
+
+/** Catalog exercises whose main muscles include this one, named as the source names it. */
+export function fetchExercisesFor(token: string, muscle: string): Promise<CatalogExercise[]> {
+  return request<CatalogExercise[]>(`/catalog/exercises?${new URLSearchParams({ muscle, limit: '50' })}`, {}, token)
+}
+
 type Per100g = Pick<FoodInput, 'calories_per_100g' | 'protein_per_100g' | 'carbs_per_100g' | 'fat_per_100g'>
 
 /** One result of GET /foods/search: the user's own food, or a catalog food. */

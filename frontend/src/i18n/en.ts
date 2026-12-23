@@ -759,4 +759,5 @@ export const en = {
   'cooked.impossible': 'That weight is too small for what went in: check the grams.',
   'cooked.tooMuch': 'Your portion cannot weigh more than the whole dish.',
   'app.offline': 'No connection: showing what this device saw last.',
+  'exercise.instead': 'Instead of it, same muscle',
 } satisfies Record<string, string | Plural>

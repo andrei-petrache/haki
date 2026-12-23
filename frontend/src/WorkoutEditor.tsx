@@ -556,7 +556,15 @@ export default function WorkoutEditor({
     return liveRecordIndex(typed, history.best)
   }
 
-  function setExercise(index: number, item: ExerciseFields) {
+  function setExercise(index: number, next: ExerciseFields) {
+    // Swapped while training: the other exercise's weights say nothing about
+    // this one, so the sets still to do wait for their own. Correcting a
+    // saved workout keeps them.
+    const before = fields?.exercises[index].exercise ?? ''
+    const item =
+      live && before !== '' && next.exercise !== before
+        ? { ...next, sets: next.sets.map((set, i) => (done[index]?.[i] ? set : { ...set, weight: '' })) }
+        : next
     // The error of what changed goes away; the rest wait for the next Save
     if (fields) setErrors((old) => clearExerciseErrors(old, index, fields.exercises[index], item))
     setFields(
