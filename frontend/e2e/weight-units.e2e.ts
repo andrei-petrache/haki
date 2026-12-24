@@ -90,8 +90,8 @@ test('saving without changes keeps the saved kilograms exactly', async () => {
   await expect(page.getByRole('button', { name: 'Back to workouts' })).toBeVisible()
   // 132.28 lb on its own would be 60.001 kg
   expect(await storedSets(workoutId)).toEqual([
-    { reps: 8, weight_kg: 60 },
-    { reps: 10, weight_kg: 0 },
+    { reps: 8, weight_kg: 60, warmup: false },
+    { reps: 10, weight_kg: 0, warmup: false },
   ])
 })
 
@@ -119,7 +119,7 @@ test('a typed 61 lb is valid for the browser too, and saved to the gram', async 
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.locator('.workout-exercise .sets li').nth(0)).toHaveText('8 × 61 lb')
-  expect((await storedSets(workoutId))[0]).toEqual({ reps: 8, weight_kg: 27.669 })
+  expect((await storedSets(workoutId))[0]).toEqual({ reps: 8, weight_kg: 27.669, warmup: false })
 })
 
 test('a program planned in lb is stored in kg and starts a workout in lb', async () => {
