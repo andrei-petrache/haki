@@ -827,6 +827,7 @@ class Exercise(Base):
             "catalog_exercise_id",
             name="uq_exercises_user_id_catalog_exercise_id",
         ),
+        CheckConstraint("rest_seconds > 0", name="ck_exercises_positive_rest"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -841,6 +842,8 @@ class Exercise(Base):
         ForeignKey("catalog_exercises.id", name="fk_exercises_catalog_exercise_id"),
         default=None,
     )
+    # How long the user rests between its sets; null: as long as the last rest
+    rest_seconds: Mapped[int | None] = mapped_column(default=None)
     # What it is done with, as the catalog says; read with the exercise, not kept
     equipment: Mapped[str | None] = column_property(
         select(CatalogExercise.equipment)
@@ -967,6 +970,8 @@ class WorkoutSet(Base):
     reps: Mapped[int]
     # 0 for bodyweight exercises
     weight_kg: Mapped[float]
+    # Done to get ready: kept and shown, but in no record, total or level
+    warmup: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     workout_exercise: Mapped[WorkoutExercise] = relationship(back_populates="sets")
 

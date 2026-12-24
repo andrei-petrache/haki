@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchBestSet, fetchLastSession } from './api'
 import type { BestSet, LastSession, Workout, WorkoutSet } from './api'
+import { workingSets } from './warmup'
 
 export type ExerciseHistory = { last: LastSession | null; best: BestSet | null }
 
@@ -23,11 +24,11 @@ export function topSet(sets: WorkoutSet[]): WorkoutSet | null {
   return sets.reduce<WorkoutSet | null>((best, set) => (best === null || beats(set, best) ? set : best), null)
 }
 
-/** Every set of an exercise in one workout (it may appear in several blocks). */
+/** Every set of an exercise in one workout but its warm-ups (it may appear in several blocks). */
 function setsOf(workout: Workout, exerciseId: number): WorkoutSet[] {
   return workout.exercises
     .filter((item) => item.exercise_id === exerciseId)
-    .flatMap((item) => item.sets)
+    .flatMap((item) => workingSets(item.sets))
 }
 
 /**
@@ -49,7 +50,7 @@ export function recordPositions(
     if (!best || !top || !beats(top, best)) continue
     const at = workout.exercises.flatMap((item, block) =>
       item.exercise_id === exerciseId
-        ? item.sets.map((set, index) => ({ set, key: `${block}.${index}` }))
+        ? item.sets.flatMap((set, index) => (set.warmup ? [] : [{ set, key: `${block}.${index}` }]))
         : [],
     )
     const first = at.find(({ set }) => set.reps === top.reps && set.weight_kg === top.weight_kg)

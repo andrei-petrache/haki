@@ -7,6 +7,7 @@ import type { PlannedExercise, ProgramDay, WorkoutSet } from './api'
 import { formatSet } from './format'
 import type { WeightUnit } from './units'
 import { weightFieldText } from './units'
+import { workingIndex, workingSets } from './warmup'
 import type { SetFields } from './workoutForm'
 
 /**
@@ -76,6 +77,7 @@ export function lastSetText(sets: WorkoutSet[] | null | undefined, index: number
  * What a row's blank fields stand for until they are typed: last time's set
  * in the same place, or else the row above (as typed, or as it would be
  * filled itself). Null when nothing is known: a first row with no history.
+ * Warm-ups stand apart: they get none and give none.
  *
  * The weight carries last time's kilograms as savedKg, so a set confirmed
  * as it was sends them unchanged, even in pounds (see weightToSend).
@@ -86,6 +88,10 @@ export function suggestedSet(
   lastSets: WorkoutSet[] | null | undefined,
   unit: WeightUnit,
 ): SetFields | null {
+  if (rows[index].warmup) return null
+  if (rows.some((row) => row.warmup)) {
+    return suggestedSet(workingSets(rows), workingIndex(rows, index), lastSets, unit)
+  }
   const last = lastSets?.[index]
   if (last) {
     return { reps: String(last.reps), weight: weightFieldText(last.weight_kg, unit), savedKg: last.weight_kg }

@@ -14,6 +14,10 @@ export const REST_KEY = 'haki_rest'
 // The length last started, which ticking a set starts again
 export const REST_LAST_KEY = 'haki_rest_last'
 export const DEFAULT_REST = 90
+/** After a warm-up set, at most */
+export const WARMUP_REST = 60
+/** What an exercise can have as its own rest, in seconds. */
+export const OWN_RESTS = [30, 45, 60, 90, 120, 150, 180, 240, 300]
 /** How much −/+ on the bar move a running rest. */
 export const REST_STEP = 15
 
@@ -97,8 +101,11 @@ export function createRestStore(storage: RestStorage | null = browserStorage()) 
       }
       write({ endsAt: now + seconds * 1000, seconds })
     },
-    /** Start the length started last (90 s at first), as a ticked set does. */
-    startLast(now: number = Date.now()): void {
+    /**
+     * Start the length started last (90 s at first), as a ticked set does, or
+     * the exercise's own; never longer than `most`.
+     */
+    startLast(now: number = Date.now(), own: number | null = null, most = Infinity): void {
       let seconds = DEFAULT_REST
       try {
         const kept = Number(storage?.getItem(REST_LAST_KEY))
@@ -106,6 +113,7 @@ export function createRestStore(storage: RestStorage | null = browserStorage()) 
       } catch {
         // The default
       }
+      seconds = Math.min(own ?? seconds, most)
       write({ endsAt: now + seconds * 1000, seconds })
     },
     /** Move a running rest by some seconds; never ends before now. */

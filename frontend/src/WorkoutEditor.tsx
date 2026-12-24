@@ -8,6 +8,7 @@ import {
   describeError,
   fetchExercises,
   fetchProgram,
+  saveExerciseRest,
   updateWorkout,
 } from './api'
 import type { Exercise, PlannedExercise, ProgramDay, Workout, WorkoutSet } from './api'
@@ -25,7 +26,8 @@ import ExerciseChoice from './ExerciseChoice'
 import { RestBar, RestStart } from './RestTimer'
 import { clearStarted, isJustStarted } from './justStarted'
 import { isNetworkError, newKey } from './outbox'
-import { restStore } from './restTimer'
+import { OWN_RESTS, WARMUP_REST, formatClock, restStore } from './restTimer'
+import { leadingWarmups, warmupSet, workingIndex, workingSets } from './warmup'
 import { nextWeight } from './progression'
 import { useWakeLock } from './useWakeLock'
 import { stillAsStarted, withTick } from './sessionSummary'
@@ -106,6 +108,8 @@ function ExerciseBlock({
   planned,
   done,
   onToggleDone,
+  onAddWarmup,
+  onRest,
   showMovement,
 }: {
   index: number
@@ -128,14 +132,21 @@ function ExerciseBlock({
   /** Which rows are ticked as done (this visit only) */
   done: boolean[]
   onToggleDone: (setIndex: number) => void
+  onAddWarmup: () => void
+  /** The exercise's own rest, in seconds; null for the usual one */
+  onRest: (seconds: number | null) => void
   showMovement: boolean
 }) {
   const { t } = useI18n()
   const firstOpen = firstOpenRow(done, item.sets.length)
-  const onBar = isBarbell(catalog.find((exercise) => String(exercise.id) === item.exercise))
+  const known = catalog.find((exercise) => String(exercise.id) === item.exercise)
+  const onBar = isBarbell(known)
+  const rest = known?.rest_seconds ?? null
+  // The sets that count have begun: too late to warm up
+  const begun = item.sets.some((set, i) => !set.warmup && done[i])
   // Offered until a set is ticked, and only over the weights now in the rows
-  const heavier = done.some(Boolean) ? null : nextWeight(planned, lastSets, unit)
-  const goHeavier = heavier && item.sets.every((set) => Number(set.weight.replace(',', '.')) < Number(weightFieldText(heavier.to, unit)))
+  const heavier = begun ? null : nextWeight(planned, lastSets, unit)
+  const goHeavier = heavier && workingSets(item.sets).every((set) => Number(set.weight.replace(',', '.')) < Number(weightFieldText(heavier.to, unit)))
 
   // The set just ticked, whose row answers the press: not the ones already
   // done when a draft opens again
@@ -147,7 +158,7 @@ function ExerciseBlock({
     // A plan with no weight: the one typed holds for the sets still to do
     const was = item.sets[setIndex].weight
     const follows = (set: SetFields, i: number) =>
-      planned?.weight_kg === 0 && i > setIndex && !done[i] && set.weight === was
+      planned?.weight_kg === 0 && !item.sets[setIndex].warmup && !set.warmup && i > setIndex && !done[i] && set.weight === was
     onChange({
       ...item,
       sets: item.sets.map((set, i) => {
@@ -187,7 +198,7 @@ function ExerciseBlock({
           className="go-heavier"
           onClick={() => {
             const weight = weightFieldText(heavier.to, unit)
-            onChange({ ...item, sets: item.sets.map((set) => ({ ...set, weight, savedKg: heavier.to })) })
+            onChange({ ...item, sets: item.sets.map((set) => (set.warmup ? set : { ...set, weight, savedKg: heavier.to })) })
           }}
         >
           <span>{t('progression.why', { weight: formatWeightIn(heavier.from, unit) })}</span>
@@ -205,8 +216,9 @@ function ExerciseBlock({
       )}
       {item.sets.map((set, setIndex) => {
         const isDone = done[setIndex] ?? false
-        const note = rowNote(setIndex, isDone, firstOpen, untouchedPlan(set, planned, unit))
-        const lastText = lastSetText(lastSets, setIndex, unit)
+        const note = rowNote(setIndex, isDone, firstOpen, !set.warmup && untouchedPlan(set, planned, unit))
+        const place = workingIndex(item.sets, setIndex)
+        const lastText = set.warmup ? t('warmup.label') : lastSetText(lastSets, place, unit)
         // Shown in the blank fields; the tick takes it (see toggleDone)
         const suggestion = isDone ? null : suggestedSet(item.sets, setIndex, lastSets, unit)
         return (
@@ -214,8 +226,17 @@ function ExerciseBlock({
           // index is a safe key even when a row in the middle is removed
           // The one to do now is blown up in a live session (see train.css)
           <div key={setIndex} className={`set-row-wrap${setIndex === firstOpen ? ' now' : ''}`}>
-            <div className={`set-row${isDone ? ' done' : ''}${isDone && struck === setIndex ? ' struck' : ''}${note === 'plan' ? ' plan' : ''}`}>
-              <span className="set-n">{setIndex + 1}</span>
+            <div className={`set-row${isDone ? ' done' : ''}${isDone && struck === setIndex ? ' struck' : ''}${note === 'plan' ? ' plan' : ''}${set.warmup ? ' warmup' : ''}`}>
+              <button
+                type="button"
+                className="set-n"
+                aria-pressed={set.warmup ?? false}
+                aria-label={t('warmup.mark', { set: setIndex + 1, exercise: index + 1 })}
+                title={t('warmup.label')}
+                onClick={() => setSet(setIndex, { warmup: !set.warmup })}
+              >
+                {set.warmup ? t('warmup.short') : place + 1}
+              </button>
               <span className="set-last">
                 <span className="cell-label">{t('workouts.colLast')}</span>
                 {lastText ?? '—'}
@@ -304,12 +325,30 @@ function ExerciseBlock({
         >
           {t('workouts.addSet')}
         </button>
+        {!begun && (
+          <button type="button" className="link" disabled={item.sets.length >= MAX_SETS} onClick={onAddWarmup}>
+            {t('warmup.add')}
+          </button>
+        )}
         {item.sets.length > 1 && (
           <button type="button" className="link" onClick={() => onRemoveSet(item.sets.length - 1)}>
             {t('session.removeLast')}
           </button>
         )}
       </div>
+      {known && (
+        <label className="own-rest">
+          <span>{t('rest.own')}</span>
+          <select value={rest ?? ''} onChange={(event) => onRest(event.target.value === '' ? null : Number(event.target.value))}>
+            <option value="">{t('rest.usual')}</option>
+            {[...new Set([...OWN_RESTS, ...(rest ? [rest] : [])])].sort((a, b) => a - b).map((seconds) => (
+              <option key={seconds} value={seconds}>
+                {formatClock(seconds)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </fieldset>
   )
 }
@@ -517,8 +556,12 @@ export default function WorkoutEditor({
         setExercise(block, { ...item, sets: item.sets.map((set, i) => (i === setIndex ? fill.before : set)) })
       }
     }
-    // A set done: the rest between sets starts, as long as last time
-    if (now) restStore.startLast()
+    // A set done: the rest between sets starts, as long as last time, or
+    // the exercise's own if it has one, and short after a warm-up
+    if (now) {
+      const own = catalog?.find((exercise) => String(exercise.id) === item?.exercise)?.rest_seconds
+      restStore.startLast(undefined, own ?? null, row?.warmup ? WARMUP_REST : undefined)
+    }
     if (now) setTicks((old) => withTick(old, new Date()))
     // The last tick taken back: the time starts again from the next one
     else if (done.every((sets, b) => (sets ?? []).every((ticked, i) => !ticked || (b === block && i === setIndex))))
@@ -535,6 +578,37 @@ export default function WorkoutEditor({
 
   function lastSetsOf(item: ExerciseFields): WorkoutSet[] | null {
     return histories.get(Number(item.exercise))?.last?.sets ?? null
+  }
+
+  /** One more warm-up after those there, before the first set that counts. */
+  function addWarmup(index: number) {
+    const item = fields?.exercises[index]
+    if (!item) return
+    const place = leadingWarmups(item.sets)
+    const first = item.sets[place]
+    const weight = first ? filledSet(first, suggestedSet(item.sets, place, lastSetsOf(item), weightUnit)).weight : ''
+    // Rows move down, and each keeps its own tick
+    tickFilled.current.clear()
+    setDone((old) => {
+      const next = fields.exercises.map((_, i) => [...(old[i] ?? [])])
+      if (next[index].length > place) next[index].splice(place, 0, false)
+      return next
+    })
+    setExercise(index, { ...item, sets: item.sets.toSpliced(place, 0, warmupSet(place, weight, weightUnit)) })
+  }
+
+  /** Kept with the exercise at once, for every workout; shown before the answer. */
+  function setRest(item: ExerciseFields, seconds: number | null) {
+    const id = Number(item.exercise)
+    const before = catalog?.find((exercise) => exercise.id === id)?.rest_seconds ?? null
+    const show = (rest: number | null) =>
+      setCatalog((old) => old && old.map((exercise) => (exercise.id === id ? { ...exercise, rest_seconds: rest } : exercise)))
+    show(seconds)
+    setSaveError(null)
+    saveExerciseRest(token, id, seconds).catch((err) => {
+      show(before)
+      setSaveError(describeError(err))
+    })
   }
 
   /** A catalog pick: the user's copy joins the choices, and the row uses it. */
@@ -556,6 +630,7 @@ export default function WorkoutEditor({
     const history = histories.get(Number(item.exercise))
     if (!history) return null
     const typed = item.sets.map((set, setIndex) =>
+      !set.warmup &&
       setError(set, weightUnit) === null &&
       ((doneRows[setIndex] ?? false) || !untouchedPlan(set, planned, weightUnit))
         ? { reps: Number(set.reps), weight_kg: weightToSend(set.weight, weightUnit, set.savedKg) }
@@ -645,8 +720,11 @@ export default function WorkoutEditor({
     const started = initial && isJustStarted(initial.id) ? workoutToFields(initial, weightUnit).exercises : []
     const doneOnly = withoutSkipped(typed, done, (index, setIndex) => {
       const { exercise, sets } = typed.exercises[index]
-      const asStarted = started.find((item) => item.exercise === exercise)?.sets[setIndex]
-      return asStarted !== undefined && filledIn(sets, setIndex, asStarted)
+      // A warm-up not ticked was not done, unless it was saved before
+      if (sets[setIndex].warmup) return !initial || isJustStarted(initial.id)
+      const place = workingIndex(sets, setIndex)
+      const asStarted = started.find((item) => item.exercise === exercise)?.sets[place]
+      return asStarted !== undefined && filledIn(workingSets(sets), place, asStarted)
     })
     // What is still wrong is shown on the form as it is, by its own rows
     const current = Object.keys(validateWorkout(doneOnly, undefined, weightUnit)).length === 0 ? doneOnly : typed
@@ -856,6 +934,8 @@ export default function WorkoutEditor({
           planned={plans[index]}
           done={done[index] ?? []}
           onToggleDone={(setIndex) => toggleDone(index, setIndex)}
+          onAddWarmup={() => addWarmup(index)}
+          onRest={(seconds) => setRest(item, seconds)}
           showMovement={live && wide}
           index={index}
           item={item}
@@ -913,7 +993,9 @@ export default function WorkoutEditor({
               own click would save the workout with that click */}
           {openSet !== -1 ? (
             <button key="set" type="button" className="slab" disabled={!fields.exercises[at]?.exercise && !fields.exercises[at]?.newName} onClick={tickOpenSet}>
-              {t('session.setDone', { n: String(openSet + 1) })}
+              {fields.exercises[at].sets[openSet].warmup
+                ? t('warmup.done')
+                : t('session.setDone', { n: String(workingIndex(fields.exercises[at].sets, openSet) + 1) })}
               <Icon name="check" />
             </button>
           ) : upNext !== -1 ? (

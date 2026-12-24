@@ -7,6 +7,7 @@ can be verified, even when it is slower.
 
 | Decision | Why |
 | --- | --- |
+| A set can be a warm-up: kept in the workout, left out of records, totals, last time, XP and muscle growth; each exercise can have its own rest | A light set before the real ones made averages and "last time" wrong, and heavy lifts need longer rests than small ones |
 | The 3D character is drawn as inked animation: flat tones with hard edges, ink where muscles meet, red trunks and white wraps, sculpted again by our own script; fibres and veins show as a muscle grows and sink under fat | Andrei asked for the manner of Baki, and found smooth shading looked like modelling clay. Only the manner: the fighter is ours, and nothing was copied from the pictures looked at |
 | Every page wears Today's look: a scene behind its head, a picture before each title, colours by what is measured (food gold, lifting violet, body blue) | Andrei liked Today and found the rest unfinished; one language is also quicker to read |
 | Today is rebuilt after one finished picture from Andrei, with illustrations cut from it; numbers the app does not have are left out or replaced | He asked for exactly this design. Weight lifted stands where the picture has active time, because workout durations are not stored; no bell and no water for the same reason. "Best achievement" and not "latest": badges have no date. The greeting's name is kept on the device only, so no new personal data reaches the server |

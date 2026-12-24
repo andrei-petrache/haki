@@ -165,7 +165,7 @@ class Training:
             .outerjoin(
                 CatalogExercise, CatalogExercise.id == Exercise.catalog_exercise_id
             )
-            .where(*in_range)
+            .where(*in_range, WorkoutSet.warmup.is_(False))
         )
         for day, reps, weight, muscles in rows:
             volume = reps * weight

@@ -8,6 +8,7 @@ import type { ProgramDay, Workout, WorkoutSet } from './api'
 import { localDateString } from './format'
 import { beats, recordPositions, topSet } from './history'
 import type { ExerciseHistory } from './history'
+import { workingSets } from './warmup'
 
 /** This session against the last one with the same exercise. */
 export type Trend = 'up' | 'same' | 'down'
@@ -15,7 +16,7 @@ export type Trend = 'up' | 'same' | 'down'
 export type ExerciseLine = {
   exerciseId: number
   name: string
-  /** Its sets in this workout, from every block that has it, in order */
+  /** Its sets in this workout without the warm-ups, from every block that has it, in order */
   sets: WorkoutSet[]
   /** Its sets last time; null when there was none or it could not load */
   last: WorkoutSet[] | null
@@ -46,7 +47,7 @@ export function volumeKg(sets: WorkoutSet[]): number {
 }
 
 export function sessionTotals(workout: Workout): SessionTotals {
-  const sets = workout.exercises.flatMap((item) => item.sets)
+  const sets = workout.exercises.flatMap((item) => workingSets(item.sets))
   return { exercises: workout.exercises.length, sets: sets.length, volumeKg: volumeKg(sets) }
 }
 
@@ -89,6 +90,8 @@ export function exerciseLines(
   )
   const lines = new Map<number, ExerciseLine>()
   workout.exercises.forEach((item, block) => {
+    const sets = workingSets(item.sets)
+    if (sets.length === 0) return
     let line = lines.get(item.exercise_id)
     if (!line) {
       const last = histories.get(item.exercise_id)?.last?.sets ?? null
@@ -102,7 +105,7 @@ export function exerciseLines(
       }
       lines.set(item.exercise_id, line)
     }
-    line.sets.push(...item.sets)
+    line.sets.push(...sets)
     if (recordBlocks.has(block)) line.record = true
   })
   return [...lines.values()].map((line) => ({

@@ -141,7 +141,11 @@ class Training:
             )
             .join(WorkoutExercise, WorkoutExercise.workout_id == Workout.id)
             .join(WorkoutSet, WorkoutSet.workout_exercise_id == WorkoutExercise.id)
-            .where(Workout.user_id == user.id, Workout.performed_on <= today)
+            .where(
+                Workout.user_id == user.id,
+                Workout.performed_on <= today,
+                WorkoutSet.warmup.is_(False),
+            )
             .group_by(Workout.performed_on, WorkoutExercise.exercise_id)
             .order_by(Workout.performed_on)
         )
@@ -158,7 +162,11 @@ class Training:
                 select(func.count(func.distinct(Workout.id)))
                 .join(WorkoutExercise, WorkoutExercise.workout_id == Workout.id)
                 .join(WorkoutSet, WorkoutSet.workout_exercise_id == WorkoutExercise.id)
-                .where(Workout.user_id == user.id, Workout.performed_on <= today)
+                .where(
+                    Workout.user_id == user.id,
+                    Workout.performed_on <= today,
+                    WorkoutSet.warmup.is_(False),
+                )
             )
             or 0
         )

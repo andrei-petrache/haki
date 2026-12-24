@@ -23,6 +23,7 @@ from app.schemas import (
     CatalogExerciseCopyIn,
     ExerciseIn,
     ExerciseResponse,
+    ExerciseRestIn,
     IdPath,
     LastSession,
     WorkoutSetResponse,
@@ -136,6 +137,21 @@ def rename_exercise(
     return exercise
 
 
+@router.put("/{exercise_id}/rest", response_model=ExerciseResponse)
+def set_exercise_rest(
+    exercise_id: IdPath,
+    data: ExerciseRestIn,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> Exercise:
+    """Set how long the user rests between this exercise's sets."""
+    lock_account(session, current_user)
+    exercise = get_own_exercise(session, current_user, exercise_id)
+    exercise.rest_seconds = data.rest_seconds
+    session.commit()
+    return exercise
+
+
 @router.delete("/{exercise_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_exercise(
     exercise_id: IdPath, current_user: CurrentUser, session: SessionDep
@@ -183,8 +199,8 @@ def last_session(
     session: SessionDep,
     before_workout: BeforeWorkout = None,
 ) -> LastSession | None:
-    """The exercise's sets in the user's latest workout with it, or null
-    if they never did it. With before_workout, the latest one before that
+    """The exercise's sets in the user's latest workout with it, warm-ups left
+    out, or null if they never did it. With before_workout, the latest one before that
     workout, so editing a workout shows the session before it."""
     exercise = get_own_exercise(session, current_user, exercise_id)
     latest = session.execute(
@@ -193,6 +209,7 @@ def last_session(
         .where(
             Workout.user_id == current_user.id,
             WorkoutExercise.exercise_id == exercise.id,
+            WorkoutExercise.sets.any(WorkoutSet.warmup.is_(False)),
             *earlier_than(session, current_user, before_workout),
         )
         .order_by(Workout.performed_on.desc(), Workout.id.desc())
@@ -206,6 +223,7 @@ def last_session(
         .where(
             WorkoutExercise.workout_id == latest.id,
             WorkoutExercise.exercise_id == exercise.id,
+            WorkoutSet.warmup.is_(False),
         )
         .order_by(WorkoutExercise.id, WorkoutSet.id)
     )
@@ -240,6 +258,7 @@ def best_set(
         .where(
             Workout.user_id == current_user.id,
             WorkoutExercise.exercise_id == exercise.id,
+            WorkoutSet.warmup.is_(False),
             *earlier_than(session, current_user, before_workout),
         )
         .order_by(

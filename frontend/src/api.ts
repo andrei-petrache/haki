@@ -170,11 +170,14 @@ export type Exercise = {
   catalog_exercise_id?: number | null
   // The catalog's word, "barbell" for one; missing in a list kept from before
   equipment?: string | null
+  // The user's own rest between its sets; null or missing: as long as the last one
+  rest_seconds?: number | null
 }
 
 export type WorkoutSet = {
   reps: number
   weight_kg: number // 0 for bodyweight exercises
+  warmup?: boolean // in no record and no total
 }
 
 /** A whole workout as the client sends it: POST creates, PUT replaces all of it. */
@@ -696,6 +699,11 @@ export function fetchBestSet(
 
 export function createExercise(token: string, name: string): Promise<Exercise> {
   return request<Exercise>('/exercises', json('POST', { name }), token)
+}
+
+/** The rest between this exercise's sets; null for the usual one. */
+export function saveExerciseRest(token: string, id: number, seconds: number | null): Promise<Exercise> {
+  return request<Exercise>(`/exercises/${id}/rest`, json('PUT', { rest_seconds: seconds }), token)
 }
 
 /** The API's default page size: a full page means there may be more. */

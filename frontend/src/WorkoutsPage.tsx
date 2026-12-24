@@ -14,6 +14,7 @@ import { formatSet, formatShortDay, shorten } from './format'
 import Movement from './Movement'
 import { useI18n } from './i18n/context'
 import { recordPositions, useExerciseHistory } from './history'
+import { workingSets } from './warmup'
 import Icon from './Icon'
 import { monthName } from './progress'
 import SessionSummary from './SessionSummary'
@@ -261,7 +262,7 @@ function WorkoutDetail({
                   <br />
                 </>
               )}
-              {t('count.sets', { count: workout.exercises.reduce((sum, item) => sum + item.sets.length, 0) })}
+              {t('count.sets', { count: workout.exercises.reduce((sum, item) => sum + workingSets(item.sets).length, 0) })}
             </p>
           </div>
           {workout.note && <p className="workout-note">{workout.note}</p>}
@@ -274,8 +275,9 @@ function WorkoutDetail({
               {/* The role: without list markers Safari would not call it a list */}
               <ol className="sets" role="list">
                 {item.sets.map((set, setIndex) => (
-                  <li key={setIndex} className={records.has(`${index}.${setIndex}`) ? 'best' : undefined}>
+                  <li key={setIndex} className={set.warmup ? 'warmup' : records.has(`${index}.${setIndex}`) ? 'best' : undefined}>
                     {formatSet(set.reps, set.weight_kg, weightUnit)}
+                    {set.warmup && <span className="warmup-label">{t('warmup.label')}</span>}
                     {records.has(`${index}.${setIndex}`) && (
                       <span
                         className="record"
