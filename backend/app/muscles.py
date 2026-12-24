@@ -231,7 +231,10 @@ def read_gains(
             Workout.user_id == user.id,
             Workout.performed_on <= today,
             select(WorkoutSet.id)
-            .where(WorkoutSet.workout_exercise_id == WorkoutExercise.id)
+            .where(
+                WorkoutSet.workout_exercise_id == WorkoutExercise.id,
+                WorkoutSet.warmup.is_(False),
+            )
             .exists(),
         )
     ).all()

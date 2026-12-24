@@ -55,6 +55,7 @@ def last_weight(session: Session, user: User, exercise_id: int) -> Decimal:
             Workout.user_id == user.id,
             WorkoutExercise.exercise_id == exercise_id,
             WorkoutSet.weight_kg > 0,
+            WorkoutSet.warmup.is_(False),
         )
         .order_by(
             Workout.performed_on.desc(), Workout.id.desc(), WorkoutSet.weight_kg.desc()

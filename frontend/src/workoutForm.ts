@@ -32,6 +32,7 @@ export type SetFields = {
   // The kilograms the row was filled with, when editing a saved workout:
   // sent back unchanged unless the weight is edited (see weightToSend)
   savedKg?: number | null
+  warmup?: boolean
 }
 
 export type ExerciseFields = {
@@ -76,6 +77,7 @@ export function workoutToFields(workout: Workout, unit: WeightUnit = 'kg'): Work
         reps: String(set.reps),
         weight: weightFieldText(set.weight_kg, unit),
         savedKg: set.weight_kg,
+        ...(set.warmup && { warmup: true }),
       })),
     })),
   }
@@ -275,6 +277,7 @@ export function toWorkoutInput(
       sets: item.sets.map((set) => ({
         reps: Number(set.reps),
         weight_kg: weightToSend(set.weight, unit, set.savedKg),
+        ...(set.warmup && { warmup: true }),
       })),
     })),
   }

@@ -8,7 +8,9 @@ from tests.test_workouts import create_workout
 
 
 def sets(*pairs: tuple[int, float]) -> list[dict[str, Any]]:
-    return [{"reps": reps, "weight_kg": weight} for reps, weight in pairs]
+    return [
+        {"reps": reps, "weight_kg": weight, "warmup": False} for reps, weight in pairs
+    ]
 
 
 def log(

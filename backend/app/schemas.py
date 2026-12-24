@@ -464,6 +464,12 @@ class ExerciseIn(BaseModel):
     name: ExerciseName
 
 
+class ExerciseRestIn(BaseModel):
+    """The rest between sets of one exercise; null goes back to the usual one."""
+
+    rest_seconds: int | None = Field(ge=15, le=900)
+
+
 class ExerciseResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -471,6 +477,8 @@ class ExerciseResponse(BaseModel):
     id: int
     # The catalog exercise this one was copied from; null when typed in by hand
     catalog_exercise_id: int | None = None
+    # The user's own rest between its sets; null when they set none
+    rest_seconds: int | None = None
     # "barbell", "dumbbell"...: the catalog's word; null when it has none
     equipment: str | None = None
 
@@ -561,6 +569,8 @@ WeightKg = Annotated[float, Field(ge=0, le=1000)]
 class WorkoutSetIn(BaseModel):
     reps: Reps
     weight_kg: WeightKg
+    # Left out by an older client
+    warmup: bool = False
 
 
 class WorkoutExerciseIn(BaseModel):
@@ -602,10 +612,12 @@ class WorkoutSetResponse(BaseModel):
 
     reps: int
     weight_kg: float
+    warmup: bool = False
 
 
 class LastSession(BaseModel):
-    """An exercise's sets in the user's latest earlier workout with it."""
+    """An exercise's sets in the user's latest earlier workout with it, without
+    the warm-ups."""
 
     workout_id: int
     performed_on: date
@@ -647,6 +659,7 @@ class WorkoutSummary(BaseModel):
     performed_on: date
     note: str | None
     exercise_count: int
+    # Without the warm-ups
     set_count: int
     # As in WorkoutResponse
     program_day_id: int | None = None

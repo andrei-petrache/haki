@@ -524,17 +524,17 @@ def test_start_workout_copies_the_days_plan_in_order(
             {
                 "exercise_id": deadlift,
                 "exercise_name": "Deadlift",
-                "sets": [{"reps": 5, "weight_kg": 120.5}] * 2,
+                "sets": [{"reps": 5, "weight_kg": 120.5, "warmup": False}] * 2,
             },
             {
                 "exercise_id": pull_up,
                 "exercise_name": "Pull-up",
-                "sets": [{"reps": 10, "weight_kg": 0}] * 3,
+                "sets": [{"reps": 10, "weight_kg": 0, "warmup": False}] * 3,
             },
             {
                 "exercise_id": squat,
                 "exercise_name": "Squat",
-                "sets": [{"reps": 8, "weight_kg": 60}],
+                "sets": [{"reps": 8, "weight_kg": 60, "warmup": False}],
             },
         ],
         "program_day_id": created["days"][0]["id"],
@@ -565,7 +565,7 @@ def test_start_workout_without_a_planned_weight_goes_on_from_the_last_one(
     )
 
     sets = response.json()["exercises"][0]["sets"]
-    assert sets == [{"reps": 8, "weight_kg": 62.5}] * 2
+    assert sets == [{"reps": 8, "weight_kg": 62.5, "warmup": False}] * 2
 
 
 def test_start_workout_uses_only_the_chosen_day(

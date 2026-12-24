@@ -28,6 +28,7 @@ def test_create_exercise_returns_it_with_id(
         "id": body["id"],
         "catalog_exercise_id": None,
         "equipment": None,
+        "rest_seconds": None,
     }
 
 
@@ -68,6 +69,7 @@ def test_rename_exercise_changes_its_name(
         "id": exercise["id"],
         "catalog_exercise_id": None,
         "equipment": None,
+        "rest_seconds": None,
     }
 
 

@@ -133,7 +133,11 @@ def build_exercises(
         WorkoutExercise(
             exercise=own[item.exercise_id],
             sets=[
-                WorkoutSet(reps=set_in.reps, weight_kg=set_in.weight_kg)
+                WorkoutSet(
+                    reps=set_in.reps,
+                    weight_kg=set_in.weight_kg,
+                    warmup=set_in.warmup,
+                )
                 for set_in in item.sets
             ],
         )
@@ -175,7 +179,7 @@ def list_workouts(
     set_count = (
         select(func.count(WorkoutSet.id))
         .join(WorkoutExercise)
-        .where(WorkoutExercise.workout_id == Workout.id)
+        .where(WorkoutExercise.workout_id == Workout.id, WorkoutSet.warmup.is_(False))
         .scalar_subquery()
     )
     query = (

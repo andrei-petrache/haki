@@ -80,12 +80,18 @@ def test_create_workout_returns_it_with_exercises_and_sets(
             {
                 "exercise_id": squat,
                 "exercise_name": "Squat",
-                "sets": [{"reps": 8, "weight_kg": 60}, {"reps": 6, "weight_kg": 70}],
+                "sets": [
+                    {"reps": 8, "weight_kg": 60, "warmup": False},
+                    {"reps": 6, "weight_kg": 70, "warmup": False},
+                ],
             },
             {
                 "exercise_id": deadlift,
                 "exercise_name": "Deadlift",
-                "sets": [{"reps": 8, "weight_kg": 60}, {"reps": 6, "weight_kg": 70}],
+                "sets": [
+                    {"reps": 8, "weight_kg": 60, "warmup": False},
+                    {"reps": 6, "weight_kg": 70, "warmup": False},
+                ],
             },
         ],
         "program_day_id": None,
@@ -128,7 +134,9 @@ def test_create_workout_accepts_bodyweight_sets(
 
     created = create_workout(client, auth_headers, body)
 
-    assert created["exercises"][0]["sets"] == [{"reps": 10, "weight_kg": 0}]
+    assert created["exercises"][0]["sets"] == [
+        {"reps": 10, "weight_kg": 0, "warmup": False}
+    ]
 
 
 @pytest.mark.parametrize(
@@ -267,7 +275,7 @@ def test_replace_workout_replaces_everything(
             {
                 "exercise_id": deadlift,
                 "exercise_name": "Deadlift",
-                "sets": [{"reps": 5, "weight_kg": 120.5}],
+                "sets": [{"reps": 5, "weight_kg": 120.5, "warmup": False}],
             }
         ],
         "program_day_id": None,

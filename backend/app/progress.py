@@ -93,7 +93,11 @@ def exercise_progress(
         .join(WorkoutExercise, WorkoutExercise.id == WorkoutSet.workout_exercise_id)
         .join(Workout, Workout.id == WorkoutExercise.workout_id)
         .join(Exercise, Exercise.id == WorkoutExercise.exercise_id)
-        .where(Workout.user_id == user.id, Workout.performed_on.between(start, end))
+        .where(
+            Workout.user_id == user.id,
+            Workout.performed_on.between(start, end),
+            WorkoutSet.warmup.is_(False),
+        )
     )
     names: dict[int, str] = {}
     top: dict[int, dict[date, tuple[float, int]]] = defaultdict(dict)
@@ -131,6 +135,7 @@ def exercise_progress(
             Workout.user_id == user.id,
             Workout.performed_on <= end,
             WorkoutExercise.exercise_id.in_(shown),
+            WorkoutSet.warmup.is_(False),
         )
         .subquery()
     )
